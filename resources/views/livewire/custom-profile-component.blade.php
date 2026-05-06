@@ -1,4 +1,6 @@
 <div>
+    {{-- Form & tombol simpan dinonaktifkan --}}
+    {{-- 
     @if(Auth::check() && Auth::user()->id_roles === 1)
         <x-filament-panels::form wire:submit="save">
             {{ $this->form }}
@@ -12,6 +14,7 @@
             </div>
         </x-filament-panels::form>
     @endif
+    --}}
 
     <x-filament-actions::modals />
 </div>

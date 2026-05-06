@@ -5,19 +5,26 @@ namespace App\Filament\Resources;
 use Filament\Forms;
 use Filament\Tables;
 use App\Models\Employe;
+use App\Models\Division;
 use Filament\Forms\Form;
 use Filament\Tables\Table;
 use Filament\Resources\Resource;
 use Filament\Forms\Components\Textarea;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Select;
 use Filament\Tables\Columns\ImageColumn;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\Database\Eloquent\Builder;
 use App\Filament\Resources\EmployeResource\Pages;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use App\Filament\Resources\EmployeResource\RelationManagers;
+use Filament\Forms\Components\Grid;
 
 class EmployeResource extends Resource
 {
@@ -29,60 +36,80 @@ class EmployeResource extends Resource
 
     protected static ?string $pluralLabel = 'Karyawan';
 
-    public static function form(Form $form): Form
-    {
-        return $form
-            ->schema([
-                FileUpload::make('avatar')
-                    ->required()
-                    ->disk('karyawan')
-                    ->image()
-                    ->label('Foto')
-                    ->validationMessages([
-                        'required' => 'Foto wajib diisi.',
-                    ])
-                    ->columnSpanFull(),
+   public static function form(Form $form): Form
+{
+    return $form
+        ->schema([
+            // FOTO
+            FileUpload::make('avatar')
+                ->disk('karyawan')
+                ->image()
+                ->label('Foto')
+                ->columnSpanFull(),
+
+            // DATA IDENTITAS
+            Grid::make(2)
+                ->schema([
                     TextInput::make('nip')
-                    ->required()
-                    ->maxLength(16)
-                    ->unique(ignoreRecord: true)
-                    ->validationMessages([
-                        'unique' => 'NIP sudah digunakan oleh akun lain.',
-                    ])
-                    ->dehydrated(true)
-                    ->columnSpanFull(),
-                TextInput::make('name')
-                    ->required()
-                    ->label('Nama')
-                    ->maxLength(64),
-                TextInput::make('position')
-                    ->required()
-                    ->label('Jabatan')
-                    ->maxLength(64),
-                TextInput::make('email')
-                    ->label('Email')
-                    ->email()
-                    ->required()
-                    ->maxLength(64)
-                    ->unique(ignoreRecord: true)
-                    ->dehydrated(true) // tetap mengirimkan value meskipun disabled
-                    ->validationMessages([
-                        'unique' => 'Email sudah digunakan.',
-                        'email' => 'Format email tidak valid.',
-                        'required' => 'Email wajib diisi.',
-                        'max' => 'Email tidak boleh lebih dari 64 karakter.',
-                    ]),  
-                DatePicker::make('join_date')
-                    ->required()
-                    ->label('Tanggal Bergabung')
-                    ->native(false),
-                TextInput::make('education')
-                    ->label('Pendidikan')
-                    ->required()
-                    ->maxLength(64)
-                    ->columnSpanFull(),
-            ]);
-    }
+                        ->label('NIP')
+                        ->required()
+                        ->maxLength(16),
+
+                    TextInput::make('name')
+                        ->label('Nama')
+                        ->required()
+                        ->maxLength(64),
+                ]),
+
+            // JABATAN & EMAIL
+            Grid::make(2)
+                ->schema([
+                    TextInput::make('position')
+                        ->label('Jabatan')
+                        ->required()
+                        ->maxLength(64),
+
+                    TextInput::make('email')
+                        ->label('Email')
+                        ->email()
+                        ->required()
+                        ->maxLength(64),
+                ]),
+
+            // DIVISI & CABANG
+            Grid::make(2)
+                ->schema([
+                    Select::make('division_id')
+                        ->label('Divisi')
+                        ->relationship('division', 'name')
+                        ->searchable()
+                        ->required(),
+
+                    Select::make('cabang_id')
+                        ->label('Cabang')
+                        ->relationship('cabang', 'name')
+                        ->searchable()
+                        ->required(),
+                ]),
+
+            // TANGGAL & PENDIDIKAN
+            Grid::make(2)
+                ->schema([
+                    DatePicker::make('join_date')
+                        ->label('Tanggal Bergabung')
+                        ->required()
+                        ->native(false)
+                        ->displayFormat('d/m/Y')
+                        ->prefixIcon('heroicon-o-calendar'),
+
+                    TextInput::make('education')
+                        ->label('Pendidikan')
+                        ->default('-')
+                        ->required()
+                        ->maxLength(64),
+                ]),
+        ]);
+}
 
     public static function table(Table $table): Table
     {
@@ -100,6 +127,12 @@ class EmployeResource extends Resource
                     ->label('Nama'),
                 TextColumn::make('email')
                     ->searchable(),
+                TextColumn::make('division.name')
+                    ->label('Divisi')
+                    ->searchable(),
+                TextColumn::make('cabang.name')
+                    ->label('Cabang')
+                    ->searchable(),
                 // TextColumn::make('position')
                 //     ->searchable()
                 //     ->label('Jabatan'),
@@ -112,10 +145,10 @@ class EmployeResource extends Resource
                 //     ->sortable(),
                 TextColumn::make('createdBy.name')
                     ->label('Created By'),
-                TextColumn::make('updatedBy.name')
-                    ->label("Updated by"),
-                TextColumn::make('deletedBy.name')
-                    ->label("Deleted by"),
+                // TextColumn::make('updatedBy.name')
+                //     ->label("Updated by"),
+                // TextColumn::make('deletedBy.name')
+                //     ->label("Deleted by"),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -135,7 +168,9 @@ class EmployeResource extends Resource
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\DeleteAction::make()
+                    ->requiresConfirmation()
+                    ->action(fn ($record) => $record->forceDelete()),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

@@ -15,153 +15,143 @@ use Filament\Widgets\TableWidget as BaseWidget;
 
 class AbsensiTable extends BaseWidget
 {
-    protected int | string | array $columnSpan = 'full';// Menentukan lebar tabel agar penuh
-    protected static ?int $sort = 3;  // Menentukan urutan widget dalam tampilan
+    protected int | string | array $columnSpan = 'full'; // Lebar tabel penuh
+    protected static ?int $sort = 3;  // Urutan widget
 
     public function table(Table $table): Table
     {
         return $table
-            ->query(
-                AbsensiHarian::query()
-                  // Jika user memiliki role ID 2, hanya tampilkan data absen miliknya sendiri
-                    ->when(Auth::check() && Auth::user()->id_roles == 2, function ($query) {
-                        $query->where(function ($q) {
-                            $q->whereIn('id_attendance_in', function ($subQuery) {
+            ->query(function () {
+                $query = AbsensiHarian::query();
+                $user = Auth::user();
+
+                if ($user) {
+                    if ($user->id_roles == 2) {
+                        // User biasa: hanya data absensinya sendiri
+                        $query->where(function ($q) use ($user) {
+                            $q->whereIn('id_attendance_in', function ($subQuery) use ($user) {
                                 $subQuery->select('id')
                                     ->from('attendance_in')
-                                    ->where('user_id', Auth::id());
-                            })->orWhereIn('id_attendance_out', function ($subQuery) {
+                                    ->where('user_id', $user->id);
+                            })->orWhereIn('id_attendance_out', function ($subQuery) use ($user) {
                                 $subQuery->select('id')
                                     ->from('attendance_out')
-                                    ->where('user_id', Auth::id());
+                                    ->where('user_id', $user->id);
                             });
                         });
-                    })
-            )
-            ->filters([ 
-                    Filter::make('tanggal')
-                        ->form([
-                            DatePicker::make('from')->label('Dari'),
-                            DatePicker::make('to')->label('Sampai'),
-                        ])
-                        ->query(function (Builder $query, array $data) {
-                            return $query
-                                ->when($data['from'] ?? null, fn ($query) => 
-                                    $query->whereDate('created_at', '>=', $data['from']))
-                                ->when($data['to'] ?? null, fn ($query) => 
-                                    $query->whereDate('created_at', '<=', $data['to']));
-                        }),
-            ])            
-            ->defaultPaginationPageOption(10)// Menentukan jumlah data yang ditampilkan per halaman
+                    } elseif ($user->id_roles == 3) {
+                        // HRD: hanya data karyawan dalam divisinya
+                        $query->whereHas('user.employe', function ($q) use ($user) {
+                            $q->where('division_id', $user->employe->division_id);
+                        });
+                    }
+                    // Admin lihat semua
+                }
+
+                return $query;
+            })
+            ->filters([
+                Filter::make('tanggal')
+                    ->form([
+                        DatePicker::make('from')->label('Dari'),
+                        DatePicker::make('to')->label('Sampai'),
+                    ])
+                    ->query(function (Builder $query, array $data) {
+                        return $query
+                            ->when($data['from'] ?? null, fn($query) => $query->whereDate('created_at', '>=', $data['from']))
+                            ->when($data['to'] ?? null, fn($query) => $query->whereDate('created_at', '<=', $data['to']));
+                    }),
+            ])
+            ->defaultPaginationPageOption(10)
             ->columns(
-                Auth::user()->id_roles == 2 ? [ // Jika user biasa, hanya tampilkan data tanpa pencarian
-                    // TextColumn::make('user.nip')
-                    //     ->label('NIP'),
-                    TextColumn::make('user.name')
-                        ->label('Nama Karyawan'),
-                    // TextColumn::make('user.employe.position')
-                    //     ->label('Jabatan'),
+                Auth::user()->id_roles == 2 ? [
+                    TextColumn::make('user.name')->label('Nama Karyawan'),
                     TextColumn::make('tanggal_absen')
                         ->label('Tanggal')
-                        ->getStateUsing(fn ($record) => \Carbon\Carbon::parse($record->created_at)->translatedFormat('d M Y'))
+                        ->getStateUsing(fn($record) => \Carbon\Carbon::parse($record->created_at)->translatedFormat('d M Y'))
                         ->sortable(),
                     TextColumn::make('absenMasuk.time_attendance')
                         ->label('Waktu Masuk')
-                        ->dateTime('H:i:s')
-                        ->sortable(),
+                        ->getStateUsing(fn($record) => $record->absenMasuk?->time_attendance 
+                            ? \Carbon\Carbon::parse($record->absenMasuk->time_attendance)->format('H:i:s') 
+                            : 'Belum absen masuk'),
+                    TextColumn::make('absenMasuk.desc')
+                        ->label('Keterangan Masuk')
+                        ->getStateUsing(fn($record) => $record->absenMasuk?->desc ?? '-'),
                     TextColumn::make('absenKeluar.time_attendance')
                         ->label('Waktu Keluar')
-                        ->dateTime('H:i:s')
-                        ->sortable(),
-                    // TextColumn::make('durasi_kerja')
-                    //     ->label('Durasi Kerja')
-                    //     ->sortable(),
+                        ->getStateUsing(fn($record) => $record->absenKeluar?->time_attendance 
+                            ? \Carbon\Carbon::parse($record->absenKeluar->time_attendance)->format('H:i:s') 
+                            : 'Belum absen keluar'),
+                    TextColumn::make('absenKeluar.desc')
+                        ->label('Keterangan Keluar')
+                        ->getStateUsing(fn($record) => $record->absenKeluar?->desc ?? '-'),
+                    TextColumn::make('work_time')
+                        ->label('Durasi Waktu Kerja')
+                        ->getStateUsing(fn($record) => 
+                            $record->absenMasuk
+                            ? ($record->absenKeluar?->time_attendance 
+                                ? $record->work_time 
+                                : 'Belum selesai')
+                            : 'Belum absen masuk'),
                     // TextColumn::make('lokasi_masuk')
                     //     ->label('Lokasi Masuk')
                     //     ->icon('heroicon-o-map-pin')
-                    //     ->getStateUsing(fn($record) => 
-                    //         "<a href='https://www.google.com/maps?q={$record->absenMasuk?->latitude},{$record->absenMasuk?->longitude}' 
-                    //             target='_blank' >Maps</a>")
+                    //     ->getStateUsing(fn($record) => "<a href='https://www.google.com/maps?q={$record->absenMasuk?->latitude},{$record->absenMasuk?->longitude}' target='_blank'>Lihat Lokasi</a>")
                     //     ->html()
                     //     ->tooltip('Klik untuk melihat lokasi'),
                     // TextColumn::make('lokasi_keluar')
                     //     ->label('Lokasi Keluar')
                     //     ->icon('heroicon-o-map-pin')
-                    //     ->getStateUsing(fn($record) => 
-                    //         "<a href='https://www.google.com/maps?q={$record->absenKeluar?->latitude},{$record->absenKeluar?->longitude}' 
-                    //         target='_blank' >Maps</a>")
+                    //     ->getStateUsing(fn($record) => "<a href='https://www.google.com/maps?q={$record->absenKeluar?->latitude},{$record->absenKeluar?->longitude}' target='_blank'>Lihat Lokasi</a>")
                     //     ->html()
-                    //     ->tooltip('Klik untuk melihat lokasi'),                
-                    // ImageColumn::make('absenMasuk.foto')
-                    //     ->label('Foto Absen')
-                    //     ->disk('public'),
-                    // TextColumn::make('absenMasuk.desc')
-                    //     ->label('Keterangan'), 
-                    TextColumn::make('status')
-                        ->label('Status')
-                        ->formatStateUsing(fn ($state) => $state == '1' ? 'Approve' : 'Pending')
-                        ->extraAttributes(fn ($state) => [
-                            'style' => $state == '1' 
-                                ? 'border: 2px solid #22c55e; background-color: #22c55e; color: white; padding: 4px 8px; border-radius: 4px;' 
-                                : 'border: 2px solid #dc2626; background-color: #ff2d2d; color: white; padding: 4px 8px; border-radius: 4px;',
-                        ]),
-                    TextColumn::make('updatedBy.name')
-                        ->label('Di Approve Oleh'),
-                ] : [ // Jika admin, tambahkan fitur pencarian
-                    TextColumn::make('user.nip')
-                        ->label('NIP')
-                        ->searchable(),
-                    TextColumn::make('user.name')
-                        ->label('Nama Karyawan')
-                        ->searchable(),
-                    TextColumn::make('user.employe.position')
-                        ->label('Jabatan')
-                        ->searchable(),
+                    //     ->tooltip('Klik untuk melihat lokasi'),
+                    // ImageColumn::make('absenMasuk.foto')->label('Foto Masuk')->disk('public'),
+                    // ImageColumn::make('absenKeluar.foto')->label('Foto Keluar')->disk('public'),
+                ] : [
+                    TextColumn::make('user.nip')->label('NIP')->searchable(),
+                    TextColumn::make('user.name')->label('Nama Karyawan')->searchable(),
+                    TextColumn::make('user.employe.position')->label('Jabatan')->searchable(),
+                    TextColumn::make('user.employe.cabang.name')->label('Cabang')->searchable()->sortable(),
+                    TextColumn::make('user.employe.division.name')->label('Divisi')->searchable()->sortable(),
                     TextColumn::make('tanggal_absen')
                         ->label('Tanggal')
-                        ->getStateUsing(fn ($record) => \Carbon\Carbon::parse($record->created_at)->translatedFormat('d M Y'))
+                        ->getStateUsing(fn($record) => \Carbon\Carbon::parse($record->created_at)->translatedFormat('d M Y'))
                         ->sortable(),
-                    TextColumn::make('absenMasuk.time_attendance')
-                        ->label('Waktu Masuk')
-                        ->dateTime('H:i:s')
-                        ->sortable(),
-                    TextColumn::make('absenKeluar.time_attendance')
-                        ->label('Waktu Keluar')
-                        ->dateTime('H:i:s')
-                        ->sortable(),
-                    TextColumn::make('work_time')
-                        ->label('Durasi Kerja')
-                        ->sortable(),
-                    TextColumn::make('lokasi_masuk')
-                        ->label('Lokasi Masuk')
-                        ->icon('heroicon-o-map-pin')
+                    TextColumn::make('absenMasuk.time_attendance')->label('Waktu Masuk')
+                        ->getStateUsing(fn($record) => $record->absenMasuk?->time_attendance 
+                            ? \Carbon\Carbon::parse($record->absenMasuk->time_attendance)->format('H:i:s') 
+                            : 'Belum absen masuk'),
+                    TextColumn::make('absenMasuk.desc')->label('Keterangan Masuk')
+                        ->getStateUsing(fn($record) => $record->absenMasuk?->desc ?? '-'),
+                    TextColumn::make('absenKeluar.time_attendance')->label('Waktu Keluar')
+                        ->getStateUsing(fn($record) => $record->absenKeluar?->time_attendance 
+                            ? \Carbon\Carbon::parse($record->absenKeluar->time_attendance)->format('H:i:s') 
+                            : 'Belum absen keluar'),
+                    TextColumn::make('absenKeluar.desc')->label('Keterangan Keluar')
+                        ->getStateUsing(fn($record) => $record->absenKeluar?->desc ?? '-'),
+                    TextColumn::make('work_time')->label('Durasi Waktu Kerja')
                         ->getStateUsing(fn($record) => 
-                            "<a href='https://www.google.com/maps?q={$record->absenMasuk?->latitude},{$record->absenMasuk?->longitude}' 
-                                target='_blank' >Maps</a>")
+                            $record->absenMasuk
+                            ? ($record->absenKeluar?->time_attendance 
+                                ? $record->work_time 
+                                : 'Belum selesai')
+                            : 'Belum absen masuk'),
+                    TextColumn::make('lokasi_masuk')->label('Lokasi Masuk')
+                        ->icon('heroicon-o-map-pin')
+                        ->getStateUsing(fn($record) => "<a href='https://www.google.com/maps?q={$record->absenMasuk?->latitude},{$record->absenMasuk?->longitude}' target='_blank'>Lihat Lokasi</a>")
                         ->html()
                         ->tooltip('Klik untuk melihat lokasi'),
-                    TextColumn::make('lokasi_keluar')
-                        ->label('Lokasi Keluar')
+                    TextColumn::make('lokasi_keluar')->label('Lokasi Keluar')
                         ->icon('heroicon-o-map-pin')
-                        ->getStateUsing(fn($record) => 
-                            "<a href='https://www.google.com/maps?q={$record->absenKeluar?->latitude},{$record->absenKeluar?->longitude}' 
-                            target='_blank' >Maps</a>")
+                        ->getStateUsing(fn($record) => "<a href='https://www.google.com/maps?q={$record->absenKeluar?->latitude},{$record->absenKeluar?->longitude}' target='_blank'>Lihat Lokasi</a>")
                         ->html()
-                        ->tooltip('Klik untuk melihat lokasi'),                
-                    ImageColumn::make('absenMasuk.foto')
-                        ->label('Foto Absen')
-                        ->disk('public'),
-                    TextColumn::make('absenMasuk.desc')
-                        ->label('Keterangan'), 
-                    SelectColumn::make('status')
-                        ->options([
-                            '0' => 'Pending',
-                            '1' => 'Approve',
-                        ])
-                        ->disabled(fn () => Auth::user()?->id_roles === 2),
-                        TextColumn::make('updatedBy.name')
-                            ->label('Di Approve Oleh')
-                            ->searchable(),                        
-                ]);
+                        ->tooltip('Klik untuk melihat lokasi'),
+                    ImageColumn::make('absenMasuk.foto')->label('Foto Masuk')->disk('public'),
+                    ImageColumn::make('absenKeluar.foto')->label('Foto Keluar')->disk('public'),
+                    // SelectColumn::make('status')->options(['0' => 'Pending','1' => 'Approve'])->disabled(fn () => Auth::user()?->id_roles === 2),
+                    // TextColumn::make('updatedBy.name')->label('Di Approve Oleh')->searchable(),
+                ]
+            );
     }
 }

@@ -182,8 +182,19 @@ class AbsenMasukResource extends Resource
     {
         $query = parent::getEloquentQuery()->withoutGlobalScopes([SoftDeletingScope::class]);
     
-        if (Auth::check() && Auth::user()->role->id === 2) {
-            $query->where('user_id', Auth::id());
+        $user = Auth::user();
+    
+        if ($user) {
+            if ($user->id_roles == 2) {
+                // User biasa hanya bisa lihat dirinya sendiri
+                $query->where('user_id', $user->id);
+            } elseif ($user->id_roles == 3) {
+                // HRD hanya bisa lihat karyawan di divisinya
+                $query->whereHas('user.employe', function ($q) use ($user) {
+                    $q->where('division_id', $user->employe->division_id);
+                });
+            }
+            // Admin (id_roles == 1) lihat semua, tidak perlu filter
         }
     
         return $query;

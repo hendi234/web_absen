@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Role;
+use App\Models\Employe;
+use App\Models\Division;
 use Illuminate\Support\Facades\Storage;
 use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Notifications\Notifiable;
@@ -11,13 +13,12 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class User extends Authenticatable implements HasAvatar
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
      *
-     * @var list<string>
+     * @var array<int, string>
      */
     protected $fillable = [
         'name',
@@ -27,12 +28,14 @@ class User extends Authenticatable implements HasAvatar
         'id_employes',
         'id_roles',
         'avatar_url',
+        'division_id',
+        'cabang_id'
     ];
 
     /**
-     * The attributes that should be hidden for serialization.
+     * The attributes that should be hidden.
      *
-     * @var list<string>
+     * @var array<int, string>
      */
     protected $hidden = [
         'password',
@@ -40,9 +43,7 @@ class User extends Authenticatable implements HasAvatar
     ];
 
     /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
+     * The attributes that should be cast.
      */
     protected function casts(): array
     {
@@ -51,6 +52,12 @@ class User extends Authenticatable implements HasAvatar
             'password' => 'hashed',
         ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
 
     public function role()
     {
@@ -62,15 +69,52 @@ class User extends Authenticatable implements HasAvatar
         return $this->belongsTo(Employe::class, 'id_employes');
     }
 
+    public function division()
+    {
+        return $this->belongsTo(Division::class, 'division_id');
+    }
+
+    public function cabang()
+    {
+        return $this->belongsTo(cabang::class, 'cabang_id');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Filament Avatar
+    |--------------------------------------------------------------------------
+    */
+
     public function getFilamentAvatarUrl(): ?string
     {
         $avatarColumn = config('filament-edit-profile.avatar_column', 'avatar_url');
-        return $this->$avatarColumn ? Storage::disk('karyawan')->url($this->$avatarColumn) : null;
+
+        if (! $this->$avatarColumn) {
+            return null;
+        }
+
+        // 🔥 FIX Intelephense: pakai helper asset()
+        return asset('storage/karyawan/' . $this->$avatarColumn);
     }
 
- public function isAdmin()
-{
-    return in_array($this->id_roles, [1]);
-}
+    /*
+    |--------------------------------------------------------------------------
+    | Role Helpers
+    |--------------------------------------------------------------------------
+    */
 
+    public function isAdmin(): bool
+    {
+        return (int) $this->id_roles === 1;
+    }
+
+    public function isHRD(): bool
+    {
+        return (int) $this->id_roles === 3;
+    }
+
+    public function hasRole(string $roleName): bool
+    {
+        return $this->role?->name === $roleName;
+    }
 }

@@ -40,35 +40,35 @@ class CustomProfileComponent extends Component implements HasForms
         ]);
     }
 
-    public function form(Form $form): Form
-    {
-        return $form
-            ->schema([
-                Section::make('Informasi Data Karyawan')
-                    ->aside('Data Karyawan')
-                    ->description('Pastikan data Anda sudah sesuai.')
-                    ->schema(
-                        Auth::user()->id_roles === 1 ? [ // Cek jika user adalah admin
-                            TextInput::make('nip')
-                                ->label('NIP')
-                                ->disabled(),
-                            TextInput::make('position')
-                                ->label('Jabatan'),
-                            Grid::make()
-                                ->schema([
-                                    TextInput::make('education')
-                                        ->label('Pendidikan')
-                                        ->disabled(),
-                                    DatePicker::make('join_date')
-                                        ->native(false)
-                                        ->label('Tanggal Bergabung')
-                                        ->disabled(),
-                                ])->columns(2),
-                        ] : [] // Jika bukan admin, elemen tidak ada
-                    ),
-            ])
-            ->statePath('data');
-    }
+    // public function form(Form $form): Form
+    // {
+    //     return $form
+    //         ->schema([
+    //             Section::make('Informasi Data Karyawan')
+    //                 ->aside('Data Karyawan')
+    //                 ->description('Pastikan data Anda sudah sesuai.')
+    //                 ->schema(
+    //                     Auth::user()->id_roles === 1 ? [ // Cek jika user adalah admin
+    //                         TextInput::make('nip')
+    //                             ->label('NIP')
+    //                             ->disabled(),
+    //                         TextInput::make('position')
+    //                             ->label('Jabatan'),
+    //                         Grid::make()
+    //                             ->schema([
+    //                                 TextInput::make('education')
+    //                                     ->label('Pendidikan')
+    //                                     ->disabled(),
+    //                                 DatePicker::make('join_date')
+    //                                     ->native(false)
+    //                                     ->label('Tanggal Bergabung')
+    //                                     ->disabled(),
+    //                             ])->columns(2),
+    //                     ] : [] // Jika bukan admin, elemen tidak ada
+    //                 ),
+    //         ])
+    //         ->statePath('data');
+    // }
     
     public function save(): void
     {

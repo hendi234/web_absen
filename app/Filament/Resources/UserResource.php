@@ -7,6 +7,8 @@ use App\Models\Role;
 use App\Models\User;
 use Filament\Tables;
 use App\Models\Employe;
+use App\Models\Division;
+use App\Models\cabang;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
 use Filament\Forms\Form;
@@ -47,23 +49,22 @@ class UserResource extends Resource
                         $set('nip', $employe->nip ?? 0);
                         $set('email', $employe->email ?? 0);
                         $set('avatar_url', $employe->avatar ?? 0);
+                        $set('division_id', $employe->division_id ?? 0); // otomatis set division_id
+                        $set('cabang_id', $employe->cabang_id ?? 0);
                     }),
                 Select::make('id_roles')
-                    ->required()
                     ->label('Role')
-                    ->options(Role::all()->pluck('name', 'id'))
-                    ->default('karyawan'),
+                    ->relationship('role', 'name')
+                    ->required(),
                 TextInput::make('avatar_url')
                     ->required()
                     ->label('Foto')
-                    ->columnSpanFull()
                     ->disabled()  // ini bikin field read-only (disabled)
                     ->dehydrated(true),
                 TextInput::make('name')
                     ->required()
                     ->label('Nama')
                     ->maxLength(64)
-                    ->columnSpanFull()
                     ->disabled()  // ini bikin field read-only (disabled)
                     ->dehydrated(true),
                 TextInput::make('nip')
@@ -76,20 +77,35 @@ class UserResource extends Resource
                     ->disabled()  // ini bikin field read-only (disabled)
                     ->dehydrated(true),
                 TextInput::make('email')
+                    ->label('Email')
                     ->email()
                     ->required()
-                    ->maxLength(64)
-                    ->disabled()  // ini bikin field read-only (disabled)
+                    ->disabled()
                     ->dehydrated(true),
+                Select::make('division_id')
+                    ->label('Divisi')
+                    ->options(Division::all()->pluck('name', 'id'))
+                    ->searchable()
+                    ->required()
+                    ->disabled()  // ← TAMBAHKAN INI
+                    ->dehydrated(true), // ← DAN INI
+                Select::make('cabang_id')
+                    ->label('Cabang')
+                    ->options(Cabang::all()->pluck('name', 'id'))
+                    ->searchable()
+                    ->required()
+                    ->disabled()  // ← TAMBAHKAN INI
+                    ->dehydrated(true), // ← DAN INI
                 DateTimePicker::make('email_verified_at')
                     ->hidden(),
                 TextInput::make('password')
                     ->password()
+                    ->columnSpanFull()
                     ->minLength(8) // ⬅️ minimal 8 karakter
                     ->dehydrated(fn ($state) => filled($state))
                     ->required(fn (string $context): bool => $context === 'create')
                     ->revealable()
-                    ->columnSpanFull()
+                    // ->columnSpanFull()
             ]);
     }
 
@@ -97,7 +113,7 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('avatar_url')
+                ImageColumn::make('employe.avatar')
                     ->disk('karyawan')
                     ->circular()
                     ->size(80)
@@ -109,6 +125,16 @@ class UserResource extends Resource
                 TextColumn::make('role.name')
                     ->label('Role')
                     ->sortable(),
+                TextColumn::make('division.name')
+                    ->label('Divisi')
+                    ->sortable()
+                    ->searchable(),
+                TextColumn::make('cabang.name')
+                    ->label('cabang')
+                    ->sortable()
+                    ->searchable(),
+                // TextColumn::make('createdBy.name')
+                //     ->label('Created By'),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

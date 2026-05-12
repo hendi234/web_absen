@@ -122,7 +122,7 @@ class AbsenKeluarResource extends Resource
                 ]),
             ])
             ->headerActions(array_filter([
-                Auth::user()->id_roles == 2 ?
+                in_array(Auth::user()->id_roles, [2,3]) ?
                 Action::make('create')
                     ->label('Tambah Presensi')
                     ->icon('heroicon-o-plus')
@@ -180,17 +180,21 @@ class AbsenKeluarResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->withoutGlobalScopes([SoftDeletingScope::class]);
+        $query = parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class]);
+
         $user = Auth::user();
 
         if ($user) {
-            if ($user->id_roles == 2) {
+
+            // karyawan & manager hanya lihat data sendiri
+            if (in_array($user->id_roles, [2, 3])) {
+
                 $query->where('user_id', $user->id);
-            } elseif ($user->id_roles == 3) {
-                $query->whereHas('user.employe', function ($q) use ($user) {
-                    $q->where('division_id', $user->employe->division_id);
-                });
+
             }
+
+            // admin lihat semua
         }
 
         return $query;

@@ -352,22 +352,31 @@ class AbsensiHarianResource extends Resource
     // Filter user karyawan berdasarkan divisi
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->withoutGlobalScopes([SoftDeletingScope::class]);
+        $query = parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class]);
 
         $user = Auth::user();
 
         if ($user) {
-            if ($user->id_roles == 2) {
+
+            // karyawan & manager hanya lihat data sendiri
+            if (in_array($user->id_roles, [2, 3])) {
+
                 $query->where(function ($q) use ($user) {
-                    $q->whereHas('absenMasuk', fn($q1) => $q1->where('user_id', $user->id))
-                    ->orWhereHas('absenKeluar', fn($q2) => $q2->where('user_id', $user->id));
+
+                    $q->whereHas('absenMasuk', function ($q1) use ($user) {
+                        $q1->where('user_id', $user->id);
+                    })
+
+                    ->orWhereHas('absenKeluar', function ($q2) use ($user) {
+                        $q2->where('user_id', $user->id);
+                    });
+
                 });
-            } elseif ($user->id_roles == 3) {
-                $query->whereHas('absenMasuk.user.employe', fn($q1) =>
-                    $q1->where('division_id', $user->employe->division_id))
-                    ->orWhereHas('absenKeluar.user.employe', fn($q2) =>
-                    $q2->where('division_id', $user->employe->division_id));
+
             }
+
+            // admin lihat semua
         }
 
         // ===============================
@@ -394,17 +403,17 @@ class AbsensiHarianResource extends Resource
         );
 
         // ===============================
-        // SORT TANGGAL (dd MMM yyyy)
-        // Pasti berurutan: tahun → bulan → hari
+        // SORT TANGGAL
         // ===============================
         $query->orderByRaw("
-        SUBSTRING_INDEX(tanggal, ' ', -1) ASC,
-        FIELD(
-            SUBSTRING_INDEX(SUBSTRING_INDEX(tanggal, ' ', 2), ' ', -1),
-            'Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'
-        ) ASC,
-        SUBSTRING_INDEX(tanggal, ' ', 1) ASC");
-        
+            SUBSTRING_INDEX(tanggal, ' ', -1) ASC,
+            FIELD(
+                SUBSTRING_INDEX(SUBSTRING_INDEX(tanggal, ' ', 2), ' ', -1),
+                'Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'
+            ) ASC,
+            SUBSTRING_INDEX(tanggal, ' ', 1) ASC
+        ");
+
         return $query;
     }
 

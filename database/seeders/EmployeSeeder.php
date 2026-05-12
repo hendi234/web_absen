@@ -16,12 +16,13 @@ class EmployeSeeder extends Seeder
             'id' => 1,
             'nip' => '1234',
             'name' => 'Admin',
-            'avatar' => '1234',
+            'avatar' => 'default.png', // Sesuaikan dengan nama file default Anda
             'email' => 'admin@gmail.com',
-            'position' => 'Admin',
-            'education' => 'SMA',
+            'position' => 'Administrator',
+            'education' => 'S1',
             'join_date' => '2023-01-01',
-            'division_id' => 1, // ✅ Wajib isi (pastikan divisi id=1 ada)
+            'division_id' => 1, 
+            'cabang_id' => 1,   // Tambahkan jika kolom ini required di migration
             'created_by' => 1,
         ]);
     }

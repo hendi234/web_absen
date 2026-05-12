@@ -5,37 +5,41 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
-use App\Models\Division; // ⬅️ ini yang kurang
-use App\Models\Role;      // 🔥 tambahkan ini
-use App\Models\Employe;   // kalau dipakai
+use App\Models\Division;
+use App\Models\Role;
+use App\Models\Employe;
+use App\Models\Cabang; // Tambahkan Cabang kalau ada
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-            // Jalankan RoleSeeder dulu
-            $this->call(RoleSeeder::class);
-    
-            // Kalau ada seeder division dan employe, panggil juga
-            $this->call(DivisionSeeder::class);
-            $this->call(EmployeSeeder::class);
-    
-            // Ambil role admin
-            $roleAdmin = Role::where('name', 'admin')->first();
-    
-            // Ambil division & employe pertama (biar nggak null)
-            $division = Division::first();
-            $employe  = Employe::first();
-    
-            User::create([
-                'name' => 'Admin',
-                'nip' => '1234',
-                'email' => 'admin@gmail.com',
-                'password' => bcrypt('12345678'),
-                'role' => 'admin',
-                'division_id' => $division?->id,   // pakai null safe operator
-                'id_employes' => $employe?->id,    // biar tidak error kalau kosong
-                'id_roles' => $roleAdmin?->id,     // aman walau null
-            ]);
+        // 1. Jalankan Master Data Seeder dulu
+        $this->call([
+            RoleSeeder::class,
+            DivisionSeeder::class,
+            CabangSeeder::class, // Panggil seeder cabang jika ada
+            EmployeSeeder::class,
+        ]);
+
+        // 2. Ambil data pendukung untuk User Admin
+        $roleAdmin = Role::where('name', 'admin')->first();
+        $division  = Division::first();
+        $employe   = Employe::first();
+        $cabang    = Cabang::first();
+
+        // 3. Buat User Admin
+        User::create([
+            'name' => 'Admin',
+            'nip' => '1234',
+            'email' => 'admin@gmail.com',
+            'password' => Hash::make('12345678'),
+            // 'role' => 'admin',  <-- HAPUS baris ini, sudah tidak ada di migration
+            'division_id' => $division?->id,
+            'id_employes' => $employe?->id,
+            'id_roles'    => $roleAdmin?->id, // Ini pengganti kolom 'role'
+            'cabang_id'   => $cabang?->id,
+            'avatar_url'  => 'default.png',
+        ]);
     }
 }

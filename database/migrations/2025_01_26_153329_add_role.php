@@ -10,21 +10,26 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up(): void
-    {
+{
+    // Cek dulu apakah kolom sudah ada supaya tidak error lagi
+    if (!Schema::hasColumn('users', 'id_roles')) {
         Schema::table('users', function (Blueprint $table) {
-            $table->unsignedBigInteger('id_roles')->default(2);
-            $table->foreign('id_roles')->references('id')->on('roles')->onDelete("CASCADE")->onUpdate("CASCADE");
+            $table->unsignedBigInteger('id_roles')->default(2)->after('password');
+            $table->foreign('id_roles')
+                  ->references('id')
+                  ->on('roles')
+                  ->onDelete("CASCADE")
+                  ->onUpdate("CASCADE");
         });
     }
+}
 
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
-    {
-        Schema::table('users', function (Blueprint $table) {
-            $table->unsignedBigInteger('id_roles')->default(2);
-            $table->foreign('id_roles')->references('id')->on('roles')->onDelete("CASCADE")->onUpdate("CASCADE");
-        });
-    }
+public function down(): void
+{
+    Schema::table('users', function (Blueprint $table) {
+        // Cara membatalkan: hapus foreign key dulu, baru hapus kolomnya
+        $table->dropForeign(['id_roles']);
+        $table->dropColumn('id_roles');
+    });
+}
 };

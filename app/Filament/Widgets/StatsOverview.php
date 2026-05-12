@@ -11,6 +11,8 @@ use Filament\Support\Enums\IconPosition;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Illuminate\Support\Facades\Auth;
+use App\Models\Request;
+
 
 class StatsOverview extends BaseWidget
 {
@@ -22,7 +24,9 @@ class StatsOverview extends BaseWidget
 
         $stats = [];
 
+        // ===============================
         // Semua role
+        // ===============================
         $stats[] = Stat::make('Selamat Beraktivitas', $jam)
             ->description($tanggal)
             ->descriptionIcon('heroicon-m-calendar-days', IconPosition::Before)
@@ -31,11 +35,12 @@ class StatsOverview extends BaseWidget
             ->chart([7, 2, 10, 3, 15, 4, 17]);
 
         // ===============================
-        // Admin (Role = 1)
+        // ADMIN (role 1)
         // ===============================
         if ($user->id_roles === 1) {
+
             $karyawan = User::where('id_roles', 2)->count();
-            $absensiHarian = AbsensiHarian::count(); // ambil semua data, bukan cuma hari ini
+            $absensiHarian = AbsensiHarian::count();
             $sudahAcc = AbsensiHarian::where('status', 1)->count();
             $belumAcc = AbsensiHarian::where('status', 0)->count();
             $kepalaDivisi = User::where('id_roles', 3)->count();
@@ -53,49 +58,58 @@ class StatsOverview extends BaseWidget
                 ->chart([3, 4, 6, 5, $absensiHarian, 7, 6]);
 
             // ===============================
-            // Widget Cabang khusus admin
+            // CABANG
             // ===============================
             $colors = ['primary', 'success', 'danger', 'warning', 'info'];
 
-            $cabangs = Cabang::all();
-
-            foreach ($cabangs as $cabang) {
+            foreach (Cabang::all() as $cabang) {
 
                 $jumlahKaryawanCabang = Employe::where('cabang_id', $cabang->id)->count();
 
                 $stats[] = Stat::make($cabang->name, $jumlahKaryawanCabang . ' Karyawan')
                     ->description("Jumlah karyawan di cabang {$cabang->name}")
                     ->icon('heroicon-o-building-office')
-                    ->color($colors[array_rand($colors)]) // 🔥 warna random
+                    ->color($colors[array_rand($colors)])
                     ->chart([3, 4, 6, 5, $jumlahKaryawanCabang, 7, 6]);
             }
 
-            // ===============================
-            // Contoh widget tambahan (komentar)
-            // ===============================
-            // $stats[] = Stat::make('Sudah ACC', $sudahAcc . ' Orang')
-            //     ->description('Absensi yang sudah disetujui')
-            //     ->color('success')
-            //     ->icon('heroicon-s-check-circle')
-            //     ->chart([$sudahAcc, 0, 1, 0, 2, 0, 1]);
+            $pengajuanPending = Request::where('manager_status', 'pending')
+    ->orWhere('hrd_status', 'pending')
+    ->count();
 
-            // $stats[] = Stat::make('Belum ACC', $belumAcc . ' Orang')
-            //     ->description('Menunggu persetujuan ACC')
-            //     ->color('danger')
-            //     ->icon('heroicon-s-exclamation-circle')
-            //     ->chart([0, $belumAcc, 0, 0, 0, 0, 0]);
+$pengajuanApproved = Request::where('manager_status', 'approved')
+    ->where('hrd_status', 'approved')
+    ->count();
 
-            // $stats[] = Stat::make('Kepala Divisi', $kepalaDivisi . ' Orang')
-            //     ->description('Jumlah Data pengguna')
-            //     ->color('info')
-            //     ->icon('heroicon-s-user-circle')
-            //     ->chart([0, 0, $kepalaDivisi, 0, 0, 0, 0]);
+$pengajuanRejected = Request::where(function ($q) {
+    $q->where('manager_status', 'rejected')
+      ->orWhere('hrd_status', 'rejected');
+})->count();
+
+$stats[] = Stat::make('Pengajuan Pending', $pengajuanPending . ' Data')
+    ->description('Pengajuan menunggu approval')
+    ->icon('heroicon-o-clock')
+    ->color('warning')
+    ->chart([3, 5, 7, 4, 6, 8, $pengajuanPending]);
+
+$stats[] = Stat::make('Pengajuan Approved', $pengajuanApproved . ' Data')
+    ->description('Pengajuan sudah disetujui')
+    ->icon('heroicon-o-check-circle')
+    ->color('success')
+    ->chart([2, 4, 6, 8, 10, 12, $pengajuanApproved]);
+
+$stats[] = Stat::make('Pengajuan Rejected', $pengajuanRejected . ' Data')
+    ->description('Pengajuan ditolak')
+    ->icon('heroicon-o-x-circle')
+    ->color('danger')
+    ->chart([8, 6, 4, 5, 3, 2, $pengajuanRejected]);
         }
 
         // ===============================
-        // Karyawan (Role = 2)
+        // KARYAWAN (role 2)
         // ===============================
-        if ($user->id_roles === 2) {
+        if (in_array($user->id_roles, [2, 3])) {
+
             $stats[] = Stat::make('', 'Absen Masuk')
                 ->description('Klik Untuk Absen Masuk')
                 ->descriptionIcon('heroicon-m-user', IconPosition::Before)
@@ -120,34 +134,81 @@ class StatsOverview extends BaseWidget
         }
 
         // ===============================
-        // Kepala Divisi / HRD (Role = 3)
+        // KEPALA DIVISI (role 3) - FIXED
         // ===============================
         if ($user->id_roles === 3) {
+
             $divisionId = $user->employe->division_id ?? null;
             $divisionName = $user->employe->division->name ?? '-';
 
-            $absenHariIni = AbsensiHarian::whereHas('user.employe', function ($q) use ($divisionId) {
+            // 🔥 FIX: pakai absenMasuk.user.employe (bukan user.employe)
+            $absenHariIni = AbsensiHarian::whereHas('absenMasuk.user.employe', function ($q) use ($divisionId) {
                 $q->where('division_id', $divisionId);
             })->count();
 
             $belumAcc = AbsensiHarian::where('status', 0)
-                ->whereHas('user.employe', function ($q) use ($divisionId) {
+                ->whereHas('absenMasuk.user.employe', function ($q) use ($divisionId) {
                     $q->where('division_id', $divisionId);
                 })->count();
 
             $stats[] = Stat::make('Total Rekap Absensi', $absenHariIni . ' Karyawan')
                 ->description("Data Rekap absensi divisi {$divisionName}")
-                ->descriptionIcon('heroicon-o-user-group')
                 ->icon('heroicon-s-clipboard-document-check')
                 ->color('success')
                 ->chart([7, 5, 12, 4, 15, 6, 9]);
 
-            $stats[] = Stat::make('Data Absen Belum Di-ACC', $belumAcc . ' Data')
-                ->description("Menunggu persetujuan divisi {$divisionName}")
-                ->descriptionIcon('heroicon-s-clock')
-                ->icon('heroicon-s-exclamation-triangle')
-                ->color('warning')
-                ->chart([3, 4, 2, 5, 6, 2, 1]);
+            // $stats[] = Stat::make('Data Absen Belum Di-ACC', $belumAcc . ' Data')
+            //     ->description("Menunggu persetujuan divisi {$divisionName}")
+            //     ->icon('heroicon-s-exclamation-triangle')
+            //     ->color('warning')
+            //     ->chart([3, 4, 2, 5, 6, 2, 1]);
+
+            // ===============================
+            // PENGAJUAN FORM
+            // ===============================
+
+            $pengajuanPending = Request::where('manager_status', 'pending')
+               ->whereHas('employes', function ($q) use ($divisionId) {
+            $q ->where('division_id', $divisionId);
+            })
+                ->count();
+
+            $pengajuanApproved = Request::where('manager_status', 'approved')
+              ->whereHas('employes', function ($q) use ($divisionId) {
+            $q->where('division_id', $divisionId);
+            })
+              ->count();
+
+            $pengajuanRejected = Request::where('manager_status', 'rejected')
+              ->whereHas('employes', function ($q) use ($divisionId) {
+            $q->where('division_id', $divisionId);
+            })
+              ->count();
+
+            // Pending
+            $stats[] = Stat::make('Pengajuan Menunggu ACC', $pengajuanPending . ' Form')
+              ->description("Pengajuan belum disetujui")
+              ->icon('heroicon-s-clock')
+              ->color('warning')
+              ->chart([2, 5, 3, 7, 4, 8, $pengajuanPending])
+              ->extraAttributes([
+               'class' => 'cursor-pointer',
+               'onclick' => "window.location.href='/admin/requests'",
+            ]);
+
+            // Approved
+            $stats[] = Stat::make('Pengajuan Disetujui', $pengajuanApproved . ' Form')
+              ->description("Pengajuan sudah di-ACC")
+              ->icon('heroicon-s-check-circle')
+              ->color('success')
+              ->chart([1, 3, 5, 7, 6, 8, $pengajuanApproved]);
+
+            // Rejected
+            $stats[] = Stat::make('Pengajuan Ditolak', $pengajuanRejected . ' Form')
+              ->description("Pengajuan ditolak")
+              ->icon('heroicon-s-x-circle')
+              ->color('danger')
+              ->chart([5, 3, 2, 4, 1, 2, $pengajuanRejected]);
         }
 
         return $stats;

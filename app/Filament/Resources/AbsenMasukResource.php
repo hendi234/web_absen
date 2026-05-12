@@ -68,7 +68,7 @@ class AbsenMasukResource extends Resource
                 TextColumn::make('user.name')
                     ->label('Nama')
                     ->sortable()
-                    ->searchable(auth()->user()->id_roles == 1), // Pencarian hanya untuk admin
+                    ->searchable(Auth::user()?->id_roles == 1), // Pencarian hanya untuk admin
                 TextColumn::make('location') // method untuk menampilkan lokasi absen
                     ->label('Lokasi')
                     ->badge()
@@ -119,7 +119,7 @@ class AbsenMasukResource extends Resource
                 ]),
             ])
             ->headerActions(array_filter([
-                auth()->user()->id_roles == 2 ? 
+                in_array(Auth::user()?->id_roles, [2,3]) ?
                     Action::make('create')
                         ->label('Tambah Presensi')
                         ->icon('heroicon-o-plus')
@@ -184,17 +184,28 @@ class AbsenMasukResource extends Resource
     
         $user = Auth::user();
     
+        // if ($user) {
+        //     if ($user->id_roles == 2) {
+        //         // User biasa hanya bisa lihat dirinya sendiri
+        //         $query->where('user_id', $user->id);
+        //     } elseif ($user->id_roles == 3) {
+        //         // HRD hanya bisa lihat karyawan di divisinya
+        //         $query->whereHas('user.employe', function ($q) use ($user) {
+        //             $q->where('division_id', $user->employe->division_id);
+        //         });
+        //     }
+        //     // Admin (id_roles == 1) lihat semua, tidak perlu filter
+        // }
+
         if ($user) {
-            if ($user->id_roles == 2) {
-                // User biasa hanya bisa lihat dirinya sendiri
+
+            // karyawan & manager hanya lihat data sendiri
+            if (in_array($user->id_roles, [2,3])) {
+
                 $query->where('user_id', $user->id);
-            } elseif ($user->id_roles == 3) {
-                // HRD hanya bisa lihat karyawan di divisinya
-                $query->whereHas('user.employe', function ($q) use ($user) {
-                    $q->where('division_id', $user->employe->division_id);
-                });
             }
-            // Admin (id_roles == 1) lihat semua, tidak perlu filter
+
+            // admin lihat semua
         }
     
         return $query;

@@ -13,7 +13,8 @@ return new class extends Migration
     {
         Schema::create('cabangs', function (Blueprint $table) {
             $table->id();
-            $table->string('name', 64);
+            $table->string('name', 100);
+            $table->text('address')->nullable(); // Wajib ada agar seeder tidak error
             $table->timestamps();
         });
     }

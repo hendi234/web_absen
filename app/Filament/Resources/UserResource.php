@@ -55,7 +55,15 @@ class UserResource extends Resource
                 Select::make('id_roles')
                     ->label('Role')
                     ->relationship('role', 'name')
-                    ->required(),
+                    ->required()
+                    ->reactive() // Tambahkan ini agar bisa bereaksi
+                    ->afterStateUpdated(function ($state, Set $set) {
+                        // Ambil nama role berdasarkan ID yang dipilih
+                        $roleName = \App\Models\Role::find($state)?->name;
+                        
+                        // Masukkan nama tersebut ke kolom 'role' (string) di database
+                        $set('role', strtolower($roleName)); 
+                    }),
                 TextInput::make('avatar_url')
                     ->required()
                     ->label('Foto')

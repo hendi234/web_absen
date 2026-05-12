@@ -2,24 +2,20 @@
 
 namespace App\Filament\Resources;
 
-use Filament\Forms;
+use App\Filament\Resources\RoleResource\Pages;
 use App\Models\Role;
-use Filament\Tables;
+use Filament\Forms;
 use Filament\Forms\Form;
-use Filament\Tables\Table;
-use Filament\Resources\Resource;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\RichEditor;
 use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use App\Filament\Resources\RoleResource\Pages;
 
 class RoleResource extends Resource
 {
     protected static ?string $model = Role::class;
-
     protected static ?string $navigationIcon = 'heroicon-o-users';
     protected static ?string $navigationGroup = 'Manajemen Pengguna';
     protected static ?string $pluralLabel = 'Role';
@@ -28,13 +24,15 @@ class RoleResource extends Resource
     {
         return $form
             ->schema([
-                TextInput::make('name')
+                Forms\Components\TextInput::make('name')
                     ->required()
                     ->maxLength(64)
                     ->columnSpanFull(),
-                RichEditor::make('desc')
+                
+                Forms\Components\Textarea::make('desc')
                     ->required()
                     ->label('Deskripsi')
+                    ->rows(3)
                     ->columnSpanFull(),
             ]);
     }
@@ -43,65 +41,47 @@ class RoleResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable(),
-                TextColumn::make('desc')->label('Deskripsi')->html(),
-                // TextColumn::make('createdBy.name')->label('Created By'),
-                // TextColumn::make('updatedBy.name')->label('Updated By'),
-                // TextColumn::make('deletedBy.name')->label('Deleted By'),
-                TextColumn::make('created_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('deleted_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('name')->searchable(),
+                Tables\Columns\TextColumn::make('desc')->label('Deskripsi')->limit(50),
+                Tables\Columns\TextColumn::make('created_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->filters([
-                Tables\Filters\TrashedFilter::make(),
-            ])
+            ->filters([]) // Filter dikosongkan
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make()
-                    ->before(function (Role $record, $action) {
-                        // Cek apakah role punya user
+                    ->label('Hapus Permanen')
+                    ->before(function (Role $record, Tables\Actions\DeleteAction $action) {
                         $jumlah = $record->users()->count();
-
                         if ($jumlah > 0) {
                             Notification::make()
-                                ->title('Gagal Hapus Role')
+                                ->title('Gagal Hapus')
                                 ->danger()
-                                ->body("Role '{$record->name}' masih digunakan oleh {$jumlah} user. Hapus dibatalkan.")
+                                ->body("Role masih digunakan oleh {$jumlah} user.")
                                 ->send();
-
-                            $action->cancel(); // batalkan hapus
+                            $action->cancel();
                         }
-                    }),
+                    })
+                    ->using(fn (Role $record) => $record->forceDelete()), // Paksa hapus dari DB
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make()
-                        ->before(function ($records, $action) {
+                        ->before(function ($records, Tables\Actions\DeleteBulkAction $action) {
                             foreach ($records as $record) {
-                                $jumlah = $record->users()->count();
-                                if ($jumlah > 0) {
+                                if ($record->users()->count() > 0) {
                                     Notification::make()
-                                        ->title('Gagal Hapus Role')
+                                        ->title('Gagal Hapus Massal')
                                         ->danger()
-                                        ->body("Role '{$record->name}' masih digunakan oleh {$jumlah} user. Hapus dibatalkan.")
+                                        ->body("Salah satu role masih memiliki user aktif.")
                                         ->send();
-
                                     $action->cancel();
-                                    break; // hentikan loop jika ada role bermasalah
+                                    break;
                                 }
                             }
-                        }),
-                    Tables\Actions\ForceDeleteBulkAction::make(),
-                    Tables\Actions\RestoreBulkAction::make(),
+                        })
+                        ->using(fn ($records) => $records->each->forceDelete()), // Paksa hapus massal dari DB
                 ]),
             ]);
-    }
-
-    public static function getRelations(): array
-    {
-        return [
-            // Tambahkan relation managers jika perlu
-        ];
     }
 
     public static function getPages(): array
@@ -116,8 +96,6 @@ class RoleResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->withoutGlobalScopes([
-                SoftDeletingScope::class,
-            ]);
+            ->withoutGlobalScopes([SoftDeletingScope::class]);
     }
 }

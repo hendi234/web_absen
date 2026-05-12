@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class cabang extends Model
+class Cabang extends Model
 {
     use HasFactory;
 
@@ -13,8 +13,8 @@ class cabang extends Model
 
     protected $fillable = [
         'name',
+        'address', // Tambahkan ini
     ];
-
 
     public function employes()
     {

@@ -18,7 +18,8 @@ return new class extends Migration
             $table->string('email', 64)->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['admin', 'hrd', 'karyawan'])->default('karyawan');
+            // $table->enum('role', ['admin', 'hrd', 'karyawan'])->default('karyawan');
+            $table->unsignedBigInteger('id_roles'   )->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

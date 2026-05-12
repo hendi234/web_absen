@@ -7,6 +7,7 @@ use App\Models\Cabang;
 use App\Models\Employe;
 use Filament\Forms\Form;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea; // Tambahkan ini
 use Filament\Resources\Resource;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
@@ -30,9 +31,18 @@ class CabangResource extends Resource
             ->schema([
                 TextInput::make('name')
                     ->label('Nama Cabang')
+                    ->placeholder('Contoh: SMA Harapan Jaya - Cengkareng')
                     ->required()
-                    ->maxLength(64)
-                    ->unique(ignoreRecord: true),
+                    ->maxLength(100)
+                    ->unique(ignoreRecord: true)
+                    ->columnSpanFull(),
+
+                Textarea::make('address')
+                    ->label('Alamat Lengkap')
+                    ->placeholder('Masukkan alamat lengkap cabang...')
+                    ->rows(3)
+                    ->maxLength(255)
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -43,16 +53,28 @@ class CabangResource extends Resource
                 TextColumn::make('name')
                     ->label('Cabang')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->weight('bold'),
+
+                TextColumn::make('address')
+                    ->label('Alamat')
+                    ->limit(50) // Agar tidak kepanjangan di tabel
+                    ->searchable(),
+
+                TextColumn::make('employes_count') // Menampilkan jumlah karyawan otomatis
+                    ->label('Total Karyawan')
+                    ->counts('employes')
+                    ->badge()
+                    ->color('info'),
 
                 TextColumn::make('created_at')
                     ->label('Dibuat')
                     ->dateTime('d M Y')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->actions([
                 EditAction::make(),
-
                 DeleteAction::make()
                     ->before(function (Cabang $record, DeleteAction $action) {
                         $jumlah = Employe::where('cabang_id', $record->id)->count();
@@ -61,10 +83,9 @@ class CabangResource extends Resource
                             Notification::make()
                                 ->title('Gagal Hapus Cabang')
                                 ->danger()
-                                ->body("Cabang '{$record->name}' masih digunakan oleh {$jumlah} karyawan. Hapus dibatalkan.")
+                                ->body("Cabang '{$record->name}' masih digunakan oleh {$jumlah} karyawan. Silakan pindahkan data karyawan terlebih dahulu.")
                                 ->send();
 
-                            // Batalkan delete tanpa error
                             $action->cancel();
                         }
                     }),
@@ -74,18 +95,15 @@ class CabangResource extends Resource
                     DeleteBulkAction::make()
                         ->before(function ($records, DeleteBulkAction $action) {
                             foreach ($records as $record) {
-                                $jumlah = Employe::where('cabang_id', $record->id)->count();
-
-                                if ($jumlah > 0) {
+                                if (Employe::where('cabang_id', $record->id)->exists()) {
                                     Notification::make()
-                                        ->title('Gagal Hapus Cabang')
+                                        ->title('Gagal Hapus Masal')
                                         ->danger()
-                                        ->body("Cabang '{$record->name}' masih digunakan oleh {$jumlah} karyawan. Hapus dibatalkan.")
+                                        ->body("Salah satu cabang yang dipilih masih memiliki data karyawan.")
                                         ->send();
 
-                                    // Batalkan bulk delete
                                     $action->cancel();
-                                    break; // hentikan loop setelah ketemu satu cabang bermasalah
+                                    break; 
                                 }
                             }
                         }),
@@ -95,9 +113,7 @@ class CabangResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            // Tambahkan relation employee / user jika perlu
-        ];
+        return [];
     }
 
     public static function getPages(): array

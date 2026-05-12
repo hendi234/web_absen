@@ -128,10 +128,9 @@ $user = Filament::auth()->user();
     <textarea
         name="desc"
         id="desc"
-        rows="4"
-        class="w-full p-2.5 text-sm bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500"
-        placeholder="Lokasi Event (ICE BSD, RCPP, KOKAS....)">
-    </textarea>
+        rows="3"
+        class="w-full p-2 resize-none text-sm bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500"
+        placeholder="Lokasi Event (ICE BSD, RCPP, KOKAS....)"></textarea>
 </div>
 
 <!-- Submit -->

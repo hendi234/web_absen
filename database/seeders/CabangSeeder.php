@@ -9,8 +9,8 @@ class CabangSeeder extends Seeder
     {
         Cabang::create([
             'id' => 1,
-            'name' => 'SMA Harapan Jaya - Cengkareng',
-            'address' => 'Jl. Daan Mogot KM. 13, Jakarta Barat',
+            'name' => 'admin',
+            'address' => 'admin',
         ]);
     }
 }

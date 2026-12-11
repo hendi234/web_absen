@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>@yield('title', 'Sistem Absensi - PT Arthur Teknik Indoprima')</title>
+
+    <!-- Favicon -->
+    <link rel="icon" href="{{ asset('images/artur.png') }}" type="image/png">
+
+    <!-- Fonts & Icons -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+
+    <!-- Vite Assets -->
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    @stack('styles')
+
+    <style>
+        html,
+        body {
+            overflow-x: clip;
+            max-width: 100%;
+            background-color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #10b981;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Toast Notifications */
+        .toast-wrapper {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 380px;
+        }
+
+        .toast-item {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideInRight 0.3s ease-out;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .toast-item.toast-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .toast-item.toast-error {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        [x-cloak] {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 antialiased" x-data="{
+        sidebarOpen: true,
+        mobileSidebarOpen: false,
+        isDesktop: window.innerWidth >= 768,
+        init() {
+            let saved = localStorage.getItem('sidebarOpen');
+            if (saved !== null) { this.sidebarOpen = saved === 'true'; }
+            this.$watch('sidebarOpen', value => { localStorage.setItem('sidebarOpen', value); });
+            window.addEventListener('resize', () => {
+                this.isDesktop = window.innerWidth >= 768;
+                if (this.isDesktop) { this.mobileSidebarOpen = false; }
+            });
+        }
+      }" x-init="init()">
+
+    @php
+    $user = auth()->user();
+    $timezone = $user?->employe?->cabang?->timezone ?? config('app.timezone');
+
+    if ($user) {
+    $idRoles = (int) ($user->id_roles ?? $user->role_id ?? 4);
+    $roleName = strtolower(trim($user->role?->name ?? ''));
+
+    if (str_contains($roleName, 'super') || $idRoles === 1 || $idRoles === 101) {
+    $userRole = 'superadmin';
+    } elseif (str_contains($roleName, 'admin') || $idRoles === 2) {
+    $userRole = 'admin';
+    } elseif (str_contains($roleName, 'atasan') || str_contains($roleName, 'manager') || str_contains($roleName, 'spv')
+    || $idRoles === 3) {
+    $userRole = 'atasan';
+    } elseif (str_contains($roleName, 'management') || str_contains($roleName, 'owner') || str_contains($roleName,
+    'direktur') || $idRoles === 5 || $idRoles === 105) {
+    $userRole = 'management';
+    } elseif (str_contains($roleName, 'finance') || str_contains($roleName, 'keuangan') || $idRoles === 6 || $idRoles
+    === 106) {
+    $userRole = 'finance';
+    } else {
+    $userRole = 'karyawan';
+    }
+    } else {
+    $userRole = 'karyawan';
+    }
+
+    $validRoles = ['superadmin', 'admin', 'management', 'atasan', 'karyawan', 'finance'];
+    if (!in_array($userRole, $validRoles, true)) {
+    $userRole = 'karyawan';
+    }
+    @endphp
+
+    <div class="min-h-screen flex w-full min-w-0">
+        {{-- SIDEBAR SAMPING DESKTOP --}}
+        <aside
+            class="fixed top-0 left-0 h-full bg-white z-40 transition-all duration-300 overflow-y-auto hidden md:block border-r border-slate-200/80 shadow-sm"
+            :style="{ width: sidebarOpen ? '200px' : '80px' }">
+            @include('components.sidebar.base')
+        </aside>
+
+        {{-- SIDEBAR DRAWER MOBILE --}}
+        <div x-show="mobileSidebarOpen" x-cloak class="fixed inset-0 z-50 md:hidden flex">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]" @click="mobileSidebarOpen = false"></div>
+            <aside class="relative w-[240px] max-w-[80vw] h-full bg-white z-10 shadow-2xl">
+                @include('components.sidebar.base', ['sidebarOpen' => true])
+            </aside>
+        </div>
+
+        {{-- MAIN CONTAINER --}}
+        <div class="min-h-screen transition-all duration-300 flex-1 flex flex-col min-w-0"
+            :style="{ paddingLeft: isDesktop ? (sidebarOpen ? '200px' : '80px') : '0px' }">
+
+            {{-- NAVBAR (Desktop/Tablet only) --}}
+            <div class="hidden md:block w-full min-w-0 sticky top-0 z-30 bg-white">
+                @include("components.navbar.{$userRole}")
+            </div>
+
+            {{-- KONTEN UTAMA --}}
+            <main class="p-3 md:p-5 lg:p-6 pb-24 md:pb-8 w-full min-w-0 flex-1 bg-slate-50">
+                @yield('content')
+            </main>
+        </div>
+
+        {{-- BOTTOM NAV MOBILE --}}
+        <div class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-lg">
+            @include("components.bottom-nav.{$userRole}")
+        </div>
+    </div>
+
+    {{-- Global Toast Container --}}
+    <div id="toast-wrapper" class="toast-wrapper"></div>
+
+    {{-- Global Loading Overlay --}}
+    <div id="loading-overlay"
+        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+        <div class="loading-spinner"></div>
+    </div>
+
+    @stack('scripts')
+
+    <script>
+        const globalTimezone = '{{ $timezone }}';
+
+        function showToast(message, type) {
+            type = type || 'success';
+            const wrapper = document.getElementById('toast-wrapper');
+            if (!wrapper) return;
+
+            const toast = document.createElement('div');
+            toast.className = `toast-item toast-${type}`;
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+            const icon = icons[type] || 'ℹ️';
+
+            toast.innerHTML = `
+                <span class="toast-icon">${icon}</span>
+                <span class="toast-message" style="flex:1; font-size:14px; font-weight:500;">${message}</span>
+            `;
+            wrapper.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+    </script>
+</body>
+
+</html>

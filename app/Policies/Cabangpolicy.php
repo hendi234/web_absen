@@ -6,69 +6,61 @@ use App\Models\Cabang;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
-class Cabangpolicy
+class CabangPolicy
 {
     /**
-     * Helper: cek super admin
-     */
-    protected function isSuperAdmin(User $user): bool
-    {
-        return $user->id_roles === 1;
-    }
-
-    /**
-     * Lihat list divisi
+     * Lihat list cabang
      */
     public function viewAny(User $user): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
-     * Lihat detail divisi
+     * Lihat detail cabang
      */
-    public function view(User $user, Cabang $division): bool
+    public function view(User $user, Cabang $cabang): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
-     * Buat divisi
+     * Buat cabang
      */
     public function create(User $user): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
-     * Edit divisi
+     * Edit cabang
      */
-    public function update(User $user, Cabang $division): bool
+    public function update(User $user, Cabang $cabang): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
-     * Hapus divisi
+     * Hapus cabang
      */
-    public function delete(User $user, Cabang $division): bool
+    public function delete(User $user, Cabang $cabang): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
      * Restore (kalau pakai soft delete)
      */
-    public function restore(User $user, Cabang $division): bool
+    public function restore(User $user, Cabang $cabang): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
      * Force delete
      */
-    public function forceDelete(User $user, Cabang $division): bool
+    public function forceDelete(User $user, Cabang $cabang): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 }

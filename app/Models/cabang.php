@@ -13,8 +13,42 @@ class Cabang extends Model
 
     protected $fillable = [
         'name',
-        'address', // Tambahkan ini
+        'address',
+        'timezone',
+        'latitude',      // Tambahan untuk Geofencing
+        'longitude',     // Tambahan untuk Geofencing
+        'radius_meter',  // Tambahan untuk Geofencing (default 100 meter)
     ];
+
+    public function getLatAttribute()
+    {
+        return $this->latitude;
+    }
+
+    public function getLngAttribute()
+    {
+        return $this->longitude;
+    }
+
+    public function getRadiusAttribute()
+    {
+        return $this->radius_meter;
+    }
+
+    public function setLatAttribute($value)
+    {
+        $this->attributes['latitude'] = $value;
+    }
+
+    public function setLngAttribute($value)
+    {
+        $this->attributes['longitude'] = $value;
+    }
+
+    public function setRadiusAttribute($value)
+    {
+        $this->attributes['radius_meter'] = $value;
+    }
 
     public function employes()
     {

@@ -8,19 +8,11 @@ use App\Models\User;
 class DivisionPolicy
 {
     /**
-     * Helper: cek super admin
-     */
-    protected function isSuperAdmin(User $user): bool
-    {
-        return $user->id_roles === 1;
-    }
-
-    /**
      * Lihat list divisi
      */
     public function viewAny(User $user): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -28,7 +20,7 @@ class DivisionPolicy
      */
     public function view(User $user, Division $division): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -36,7 +28,7 @@ class DivisionPolicy
      */
     public function create(User $user): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -44,7 +36,7 @@ class DivisionPolicy
      */
     public function update(User $user, Division $division): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -52,7 +44,7 @@ class DivisionPolicy
      */
     public function delete(User $user, Division $division): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -60,7 +52,7 @@ class DivisionPolicy
      */
     public function restore(User $user, Division $division): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -68,6 +60,6 @@ class DivisionPolicy
      */
     public function forceDelete(User $user, Division $division): bool
     {
-        return $this->isSuperAdmin($user);
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 }

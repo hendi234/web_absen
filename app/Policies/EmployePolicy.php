@@ -13,7 +13,7 @@ class EmployePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->id_roles == 1;
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -21,7 +21,7 @@ class EmployePolicy
      */
     public function view(User $user, Employe $employe): bool
     {
-        return $user->id_roles == 1;
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -29,7 +29,7 @@ class EmployePolicy
      */
     public function create(User $user): bool
     {
-        return $user->id_roles == 1;
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -37,7 +37,7 @@ class EmployePolicy
      */
     public function update(User $user, Employe $employe): bool
     {
-        return $user->id_roles == 1;
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -45,7 +45,7 @@ class EmployePolicy
      */
     public function delete(User $user, Employe $employe): bool
     {
-        return $user->id_roles == 1;
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -53,7 +53,7 @@ class EmployePolicy
      */
     public function restore(User $user, Employe $employe): bool
     {
-        return true;
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -61,6 +61,6 @@ class EmployePolicy
      */
     public function forceDelete(User $user, Employe $employe): bool
     {
-        return true;
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 }

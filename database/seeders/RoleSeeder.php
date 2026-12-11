@@ -11,12 +11,15 @@ class RoleSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     * 1 = Super Admin, 2 = Admin, 3 = Atasan, 4 = Karyawan
      */
     public function run(): void
     {
-        DB::table('roles')->insert([
-            ['name' => 'admin', 'desc' => 'Administrator role'],
-            ['name' => 'karyawan', 'desc' => 'karyawan role'],
-        ]);
+        DB::table('roles')->upsert([
+            ['id' => 1, 'name' => 'Super Admin', 'desc' => 'Super Administrator role'],
+            ['id' => 2, 'name' => 'Admin', 'desc' => 'Administrator role'],
+            ['id' => 3, 'name' => 'Atasan', 'desc' => 'Atasan role'],
+            ['id' => 4, 'name' => 'Karyawan', 'desc' => 'Karyawan role'],
+        ], ['id'], ['name', 'desc']);
     }
 }

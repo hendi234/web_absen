@@ -8,20 +8,18 @@ use Illuminate\Auth\Access\Response;
 
 class AbsensiHarianPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
+    // Izinkan semua user yang sudah login untuk melihat daftar absensi
     public function viewAny(User $user): bool
     {
+        // Semua user yang login bisa melihat
         return true;
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
+    // Izinkan semua user yang sudah login untuk melihat detail
     public function view(User $user, AbsensiHarian $absensiHarian): bool
     {
-        return true;
+        // User bisa melihat absensi mereka sendiri atau user dengan role tertentu
+        return $user->id === $absensiHarian->user_id || in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -29,7 +27,10 @@ class AbsensiHarianPolicy
      */
     public function create(User $user): bool
     {
-        return false;
+        // Hanya user dengan role tertentu yang bisa membuat (misal: role 2, 3, dst)
+        // Kecualikan role 1 (admin) dari pembuatan
+        return !in_array((int) $user->id_roles, [1, 2]); // Admin tidak bisa membuat
+        // Atau jika ingin spesifik: return $user->id_roles === 2 || $user->id_roles === 3;
     }
 
     /**
@@ -37,7 +38,8 @@ class AbsensiHarianPolicy
      */
     public function update(User $user, AbsensiHarian $absensiHarian): bool
     {
-        return $user->id_roles == 1;
+        // Hanya user yang memiliki data absensi tersebut atau user dengan role tertentu
+        return $user->id === $absensiHarian->user_id || in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -45,12 +47,16 @@ class AbsensiHarianPolicy
      */
     public function delete(User $user, AbsensiHarian $absensiHarian): bool
     {
-        return $user->id_roles == 1;
+        // Hanya admin yang bisa menghapus
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
+    /**
+     * Determine whether the user can delete any models.
+     */
     public function deleteAny(User $user): bool
     {
-        return $user->id_roles == 1;
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -58,7 +64,7 @@ class AbsensiHarianPolicy
      */
     public function restore(User $user, AbsensiHarian $absensiHarian): bool
     {
-        return true;
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -66,6 +72,6 @@ class AbsensiHarianPolicy
      */
     public function forceDelete(User $user, AbsensiHarian $absensiHarian): bool
     {
-        return true;
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 }

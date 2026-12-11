@@ -11,9 +11,22 @@ class Division extends Model
 
     protected $table = 'divisions';
 
-    // IZINKAN MASS ASSIGNMENT
+    /**
+     * The attributes that are mass assignable.
+     * TAMBAHKAN 'is_lapangan' DI SINI
+     */
     protected $fillable = [
         'name',
+        'is_lapangan',
+        'is_bd',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     */
+    protected $casts = [
+        'is_lapangan' => 'boolean',
+        'is_bd' => 'boolean',
     ];
 
     // Relasi ke Employe

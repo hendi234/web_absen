@@ -20,10 +20,11 @@ class DatabaseSeeder extends Seeder
             DivisionSeeder::class,
             CabangSeeder::class, // Panggil seeder cabang jika ada
             EmployeSeeder::class,
+            LeaveTypeSeeder::class,
         ]);
 
         // 2. Ambil data pendukung untuk User Admin
-        $roleAdmin = Role::where('name', 'admin')->first();
+        $roleAdmin = Role::where('id', 2)->orWhere('name', 'Admin')->orWhere('name', 'admin')->first();
         $division  = Division::first();
         $employe   = Employe::first();
         $cabang    = Cabang::first();
@@ -37,7 +38,7 @@ class DatabaseSeeder extends Seeder
             // 'role' => 'admin',  <-- HAPUS baris ini, sudah tidak ada di migration
             'division_id' => $division?->id,
             'id_employes' => $employe?->id,
-            'id_roles'    => $roleAdmin?->id, // Ini pengganti kolom 'role'
+            'id_roles'    => $roleAdmin?->id ?? 2, // ID 2 untuk Admin
             'cabang_id'   => $cabang?->id,
             'avatar_url'  => 'default.png',
         ]);

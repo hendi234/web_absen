@@ -12,40 +12,44 @@ class AbsensiHarian extends Model
     use HasFactory;
 
     protected $table = 'daily_attendance';
-    protected $guarded = ['id'];
 
     protected $fillable = [
+        'user_id',
+        'branch_id',
         'tanggal',
         'id_attendance_in',
         'id_attendance_out',
         'work_time',
-        'desc',          // keterangan absen keluar
+        'desc',
         'status',
         'updated_by',
+        'is_terlambat',
+        'menit_terlambat',
+        'is_pulang_cepat',
+        'menit_pulang_cepat',
     ];
 
     protected $casts = [
         'status' => 'boolean',
+        'is_terlambat' => 'boolean',
+        'is_pulang_cepat' => 'boolean',
     ];
 
-    // Boot untuk update otomatis updated_by saat admin
     protected static function booted()
     {
         static::updating(function ($model) {
             $user = Auth::user();
-            if ($user && $user->id_roles == 1) { // admin
+            if ($user && in_array((int) $user->id_roles, [1, 2])) {
                 $model->updated_by = $user->id;
             }
         });
 
-        // Hapus otomatis relasi absen
         static::deleting(function ($absensi) {
             $absensi->absenMasuk?->delete();
             $absensi->absenKeluar?->delete();
         });
     }
 
-    // Relasi ke admin yang update
     public function updatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
@@ -56,29 +60,40 @@ class AbsensiHarian extends Model
         return $this->updatedBy?->name ?? '-';
     }
 
-    // Relasi absen masuk
     public function absenMasuk()
     {
         return $this->belongsTo(AbsenMasuk::class, 'id_attendance_in');
     }
 
-    // Relasi absen keluar
     public function absenKeluar()
     {
         return $this->belongsTo(AbsenKeluar::class, 'id_attendance_out');
     }
 
-    // Accessor user — ambil dari absen masuk atau absen keluar
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function cabang(): BelongsTo
+    {
+        return $this->belongsTo(Cabang::class, 'branch_id');
+    }
+
     public function getUserAttribute()
     {
+        if ($this->relationLoaded('user') && $this->getRelation('user')) {
+            return $this->getRelation('user');
+        }
+        if (!empty($this->attributes['user_id'])) {
+            return User::find($this->attributes['user_id']);
+        }
         if ($this->absenMasuk) {
             return $this->absenMasuk->user;
         }
-
         if ($this->absenKeluar) {
             return $this->absenKeluar->user;
         }
-
         return null;
     }
 }

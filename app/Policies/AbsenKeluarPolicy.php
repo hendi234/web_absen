@@ -13,17 +13,15 @@ class AbsenKeluarPolicy
      */
     public function viewAny(User $user): bool
     {
-        return true;
-        // return in_array($user->id_roles, [1, 2]); // Admin (1) dan User (2) bisa melihat semua data
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
      * Determine whether the user can view the model.
      */
-    public function view(User $user, AbsenKeluar $AbsenKeluar): bool
+    public function view(User $user, AbsenKeluar $absenKeluar): bool
     {
-        return true;
-        // return in_array($user->id_roles, [1, 2]); // Admin (1) dan User (2) bisa melihat semua data
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -37,7 +35,7 @@ class AbsenKeluarPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, AbsenKeluar $AbsenKeluar): bool
+    public function update(User $user, AbsenKeluar $absenKeluar): bool
     {
         return false;
     }
@@ -45,29 +43,29 @@ class AbsenKeluarPolicy
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $user, AbsenKeluar $AbsenKeluar): bool
+    public function delete(User $user, AbsenKeluar $absenKeluar): bool
     {
-        return $user->id_roles == 1; // Hanya Admin (1) yang bisa menghapus data absen
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     public function deleteAny(User $user): bool
     {
-        return $user->id_roles == 1; // Hanya Admin (1) yang bisa menghapus data absen
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
      * Determine whether the user can restore the model.
      */
-    public function restore(User $user, AbsenKeluar $AbsenKeluar): bool
+    public function restore(User $user, AbsenKeluar $absenKeluar): bool
     {
-        return $user->id_roles == 1; // Hanya Admin (1) yang bisa menghapus data absen
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
      * Determine whether the user can permanently delete the model.
      */
-    public function forceDelete(User $user, AbsenKeluar $AbsenKeluar): bool
+    public function forceDelete(User $user, AbsenKeluar $absenKeluar): bool
     {
-        return $user->id_roles == 1; // Hanya Admin (1) yang bisa menghapus data absen
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 }

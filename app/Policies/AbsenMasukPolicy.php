@@ -13,8 +13,7 @@ class AbsenMasukPolicy
      */
     public function viewAny(User $user): bool
     {
-        return true;
-        // return in_array($user->id_roles, [1, 2]); // Admin (1) dan User (2) bisa melihat semua data
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -22,8 +21,7 @@ class AbsenMasukPolicy
      */
     public function view(User $user, AbsenMasuk $absenMasuk): bool
     {
-        return true;
-        // return in_array($user->id_roles, [1, 2]); // Admin (1) dan User (2) bisa melihat semua data
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -47,7 +45,7 @@ class AbsenMasukPolicy
      */
     public function delete(User $user, AbsenMasuk $absenMasuk): bool
     {
-        return $user->id_roles == 1; // Hanya Admin (1) yang bisa menghapus data absen
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -55,7 +53,7 @@ class AbsenMasukPolicy
      */
     public function deleteAny(User $user): bool
     {
-        return $user->id_roles == 1; // Hanya Admin (1) yang bisa menghapus banyak data
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -63,7 +61,7 @@ class AbsenMasukPolicy
      */
     public function restore(User $user, AbsenMasuk $absenMasuk): bool
     {
-        return $user->id_roles == 1; // Hanya Admin yang bisa mengembalikan data absen
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 
     /**
@@ -71,6 +69,6 @@ class AbsenMasukPolicy
      */
     public function forceDelete(User $user, AbsenMasuk $absenMasuk): bool
     {
-        return $user->id_roles == 1; // Hanya Admin yang bisa menghapus permanen data absen
+        return in_array((int) $user->id_roles, [1, 2]);
     }
 }

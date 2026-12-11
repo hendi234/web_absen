@@ -44,11 +44,13 @@ return new class extends Migration
                 'tidak_masuk',
                 'off_bulanan',
                 'cuti_tahunan',
+                'cuti_bersama',
                 'dinas',
                 'pribadi',
                 'pulang_cepat',
                 'terlambat',
-                'lain_lain'
+                'lain_lain',
+                'sakit'
             ])->nullable();
 
             /*
@@ -96,6 +98,25 @@ return new class extends Migration
 
             $table->decimal('overtime_duration', 5, 1)
                 ->nullable();
+
+            /*
+            |--------------------------------------------------------------------------
+            | FOTO & LOKASI (BARU)
+            |--------------------------------------------------------------------------
+            */
+
+            // Foto (multiple, simpan sebagai JSON)
+            $table->json('photos')->nullable();
+
+            // Lokasi GPS
+            $table->decimal('latitude', 10, 8)->nullable();
+            $table->decimal('longitude', 11, 8)->nullable();
+            
+            // Nama lokasi (alamat dari GPS)
+            $table->string('location_name')->nullable();
+
+            // Alamat manual (opsional)
+            $table->text('location_address')->nullable();
 
             /*
             |--------------------------------------------------------------------------

@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Middleware\CheckModulePermission;
 use App\Http\Middleware\RoleMiddleware;
+use App\Models\Employe;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -225,5 +227,47 @@ class AuthAndRbacTest extends TestCase
         // Nama persis tetap lolos
         $this->assertTrue($this->passesRole($this->makeUser(99, null, 'Finance'), '6,106,finance,keuangan'));
         $this->assertTrue($this->passesRole($this->makeUser(99, null, 'Owner'), '5,105,management,owner'));
+    }
+
+    // ---------------------------------------------------------------- Eskalasi hak akses di EmployeeController
+
+    public function test_admin_hrd_cannot_store_superadmin_or_management_role(): void
+    {
+        $admin = $this->makeUser(2, ['employees' => true], 'Admin');
+
+        foreach ([1, 101, 5, 105] as $privilegedRoleId) {
+            $this->actingAs($admin)
+                ->post('/admin/employees', ['role_id' => $privilegedRoleId])
+                ->assertForbidden();
+        }
+    }
+
+    public function test_admin_hrd_cannot_edit_update_or_destroy_privileged_employee(): void
+    {
+        $admin = $this->makeUser(2, ['employees' => true], 'Admin');
+        Auth::setUser($admin);
+
+        $controller = new EmployeeController();
+
+        foreach ([1, 101, 5, 105] as $privilegedRoleId) {
+            $targetEmployee = new Employe(['name' => 'Pejabat']);
+            $targetEmployee->id = 8000 + $privilegedRoleId;
+            $targetEmployee->setRelation('user', $this->makeUser($privilegedRoleId));
+
+            foreach (['edit', 'update', 'destroy'] as $action) {
+                $status = null;
+                try {
+                    if ($action === 'update') {
+                        $controller->update(Request::create('/admin/employees/' . $targetEmployee->id, 'PUT', ['role_id' => 4]), $targetEmployee);
+                    } else {
+                        $controller->{$action}($targetEmployee);
+                    }
+                } catch (HttpException $e) {
+                    $status = $e->getStatusCode();
+                }
+
+                $this->assertSame(403, $status, "Admin HRD harus ditolak 403 saat {$action} akun role {$privilegedRoleId}");
+            }
+        }
     }
 }

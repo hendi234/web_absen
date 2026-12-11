@@ -79,6 +79,8 @@ class EmployeeController extends Controller
 
     public function store(Request $request)
     {
+        $this->assertRoleAssignable((int) $request->role_id);
+
         $allowedRoleIds = $this->getAllowedRoleIds();
 
         if (!in_array((int) $request->role_id, $allowedRoleIds, true)) {
@@ -170,7 +172,7 @@ class EmployeeController extends Controller
 
             DB::commit();
 
-            $routePrefix = (int) (Auth::user()->id_roles ?? 0) === 1 ? 'superadmin.' : 'admin.';
+            $routePrefix = Auth::user()?->isSuperAdmin() ? 'superadmin.' : 'admin.';
             return redirect()
                 ->route($routePrefix . 'employees.index')
                 ->with('success', 'Data berhasil ditambahkan.');
@@ -191,6 +193,8 @@ class EmployeeController extends Controller
 
     public function edit(Employe $employee)
     {
+        $this->authorizeTargetEmployee($employee);
+
         $divisions = Division::all();
         $cabangs = Cabang::all();
         $shifts = Shift::all();
@@ -207,6 +211,9 @@ class EmployeeController extends Controller
 
     public function update(Request $request, Employe $employee)
     {
+        $this->authorizeTargetEmployee($employee);
+        $this->assertRoleAssignable((int) $request->role_id);
+
         $allowedRoleIds = $this->getAllowedRoleIds();
 
         if (!in_array((int) $request->role_id, $allowedRoleIds, true)) {
@@ -317,7 +324,7 @@ class EmployeeController extends Controller
 
             DB::commit();
 
-            $routePrefix = (int) (Auth::user()->id_roles ?? 0) === 1 ? 'superadmin.' : 'admin.';
+            $routePrefix = Auth::user()?->isSuperAdmin() ? 'superadmin.' : 'admin.';
             return redirect()
                 ->route($routePrefix . 'employees.index')
                 ->with('success', 'Data berhasil diperbarui.');
@@ -332,6 +339,8 @@ class EmployeeController extends Controller
 
     public function destroy(Employe $employee)
     {
+        $this->authorizeTargetEmployee($employee);
+
         $name = $employee->name;
 
         DB::beginTransaction();
@@ -346,7 +355,7 @@ class EmployeeController extends Controller
 
             DB::commit();
 
-            $routePrefix = (int) (Auth::user()->id_roles ?? 0) === 1 ? 'superadmin.' : 'admin.';
+            $routePrefix = Auth::user()?->isSuperAdmin() ? 'superadmin.' : 'admin.';
             return redirect()
                 ->route($routePrefix . 'employees.index')
                 ->with('success', 'Data "' . $name . '" berhasil dihapus.');
@@ -355,6 +364,30 @@ class EmployeeController extends Controller
             return redirect()
                 ->back()
                 ->withErrors(['general' => 'Gagal menghapus data: ' . $e->getMessage()]);
+        }
+    }
+
+    protected function isPrivilegedRoleId(int $roleId): bool
+    {
+        return in_array($roleId, array_merge(User::ROLE_SUPERADMIN_IDS, User::ROLE_MANAGEMENT_IDS), true);
+    }
+
+    protected function assertRoleAssignable(int $roleId): void
+    {
+        if (!Auth::user()?->isSuperAdmin() && $this->isPrivilegedRoleId($roleId)) {
+            abort(403, 'Admin HRD tidak diizinkan menetapkan role Super Admin maupun Management/Owner.');
+        }
+    }
+
+    protected function authorizeTargetEmployee(Employe $employee): void
+    {
+        if (Auth::user()?->isSuperAdmin()) {
+            return;
+        }
+
+        $targetUser = $employee->user;
+        if ($targetUser && ($targetUser->isSuperAdmin() || $targetUser->isManagement())) {
+            abort(403, 'Admin HRD tidak diizinkan mengubah atau menghapus akun Super Admin maupun Management/Owner.');
         }
     }
 
@@ -367,6 +400,10 @@ class EmployeeController extends Controller
                     ->orWhere('name', 'LIKE', '%atasan%')
                     ->orWhere('name', 'LIKE', '%spv%');
             })->get();
+        }
+
+        if (!Auth::user()?->isSuperAdmin()) {
+            $roles = $roles->reject(fn(Role $role) => $this->isPrivilegedRoleId((int) $role->id))->values();
         }
 
         return $roles;

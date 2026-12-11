@@ -172,7 +172,9 @@ class EmployeeController extends Controller
 
             DB::commit();
 
-            $routePrefix = Auth::user()?->isSuperAdmin() ? 'superadmin.' : 'admin.';
+            /** @var \App\Models\User|null $user */
+            $user = Auth::user();
+            $routePrefix = $user?->isSuperAdmin() ? 'superadmin.' : 'admin.';
             return redirect()
                 ->route($routePrefix . 'employees.index')
                 ->with('success', 'Data berhasil ditambahkan.');
@@ -324,7 +326,9 @@ class EmployeeController extends Controller
 
             DB::commit();
 
-            $routePrefix = Auth::user()?->isSuperAdmin() ? 'superadmin.' : 'admin.';
+            /** @var \App\Models\User|null $user */
+            $user = Auth::user();
+            $routePrefix = $user?->isSuperAdmin() ? 'superadmin.' : 'admin.';
             return redirect()
                 ->route($routePrefix . 'employees.index')
                 ->with('success', 'Data berhasil diperbarui.');
@@ -355,7 +359,9 @@ class EmployeeController extends Controller
 
             DB::commit();
 
-            $routePrefix = Auth::user()?->isSuperAdmin() ? 'superadmin.' : 'admin.';
+            /** @var \App\Models\User|null $user */
+            $user = Auth::user();
+            $routePrefix = $user?->isSuperAdmin() ? 'superadmin.' : 'admin.';
             return redirect()
                 ->route($routePrefix . 'employees.index')
                 ->with('success', 'Data "' . $name . '" berhasil dihapus.');
@@ -374,14 +380,18 @@ class EmployeeController extends Controller
 
     protected function assertRoleAssignable(int $roleId): void
     {
-        if (!Auth::user()?->isSuperAdmin() && $this->isPrivilegedRoleId($roleId)) {
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+        if (!$user?->isSuperAdmin() && $this->isPrivilegedRoleId($roleId)) {
             abort(403, 'Admin HRD tidak diizinkan menetapkan role Super Admin maupun Management/Owner.');
         }
     }
 
     protected function authorizeTargetEmployee(Employe $employee): void
     {
-        if (Auth::user()?->isSuperAdmin()) {
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+        if ($user?->isSuperAdmin()) {
             return;
         }
 
@@ -402,7 +412,9 @@ class EmployeeController extends Controller
             })->get();
         }
 
-        if (!Auth::user()?->isSuperAdmin()) {
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+        if (!$user?->isSuperAdmin()) {
             $roles = $roles->reject(fn(Role $role) => $this->isPrivilegedRoleId((int) $role->id))->values();
         }
 

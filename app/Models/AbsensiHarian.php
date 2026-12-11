@@ -23,6 +23,8 @@ class AbsensiHarian extends Model
         'work_time',
         'desc',
         'status',
+        'is_out_of_radius',
+        'approval_status',
         'updated_by',
         'is_terlambat',
         'menit_terlambat',
@@ -34,6 +36,7 @@ class AbsensiHarian extends Model
         'status' => 'boolean',
         'is_terlambat' => 'boolean',
         'is_pulang_cepat' => 'boolean',
+        'is_out_of_radius' => 'boolean',
     ];
 
     protected static function booted()

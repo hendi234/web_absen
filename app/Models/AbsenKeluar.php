@@ -11,6 +11,10 @@ class AbsenKeluar extends Model
     protected $table = 'attendance_out';
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'is_out_of_radius' => 'boolean',
+    ];
+
     public $timestamps = false;
 
     public function user()

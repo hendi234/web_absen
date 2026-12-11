@@ -14,6 +14,7 @@ use App\Models\AbsenKeluar;
 
 // Panggil Service
 use App\Services\AbsensiReportService;
+use App\Services\AttendanceService;
 use App\Services\LocationService;
 use App\Services\ImageService;
 use App\Services\TimeOffService;
@@ -29,17 +30,20 @@ class AbsensiController extends Controller
     const BLOKIR_ABSEN_TENGAH_MALAM = true;
 
     protected AbsensiReportService $reportService;
+    protected AttendanceService $attendanceService;
     protected LocationService $locationService;
     protected ImageService $imageService;
     protected TimeOffService $timeOffService;
 
     public function __construct(
         AbsensiReportService $reportService,
+        AttendanceService $attendanceService,
         LocationService $locationService,
         ImageService $imageService,
         TimeOffService $timeOffService
     ) {
         $this->reportService = $reportService;
+        $this->attendanceService = $attendanceService;
         $this->locationService = $locationService;
         $this->imageService = $imageService;
         $this->timeOffService = $timeOffService;
@@ -82,69 +86,46 @@ class AbsensiController extends Controller
 
     public function index(): View
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
         $timezone = $this->getBranchTimezone();
+        $now = Carbon::now($timezone);
         $today = Carbon::today($timezone);
 
         $isLapangan = $this->isDivisiLapangan();
 
-        if ($isLapangan) {
-            $lastMasuk = AbsenMasuk::where('user_id', $user->id)->latest('time_attendance')->first();
-            $lastKeluar = AbsenKeluar::where('user_id', $user->id)->latest('time_attendance')->first();
+        $session = $this->attendanceService->resolveActiveSession($user, $now, $timezone);
+        $isSedangBekerja = $session['active_in'] !== null;
 
-            $isSedangBekerja = false;
-            if ($lastMasuk && (!$lastKeluar || $lastMasuk->time_attendance > $lastKeluar->time_attendance)) {
-                $isSedangBekerja = true;
-            }
-
-            if ($isSedangBekerja) {
-                $absenMasukToday = $lastMasuk;
-                $absenKeluarToday = null;
-            } else {
-                $absenMasukToday = AbsenMasuk::where('user_id', $user->id)
-                    ->whereDate('time_attendance', $today)
-                    ->latest('time_attendance')
-                    ->first();
-                $absenKeluarToday = AbsenKeluar::where('user_id', $user->id)
-                    ->whereDate('time_attendance', $today)
-                    ->latest('time_attendance')
-                    ->first();
-            }
+        if ($isSedangBekerja) {
+            $absenMasukToday = $session['active_in'];
+            $absenKeluarToday = null;
+            $absensiHarian = $session['daily'];
         } else {
-            $absenMasukToday = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->first();
-            $absenKeluarToday = AbsenKeluar::where('user_id', $user->id)->whereDate('time_attendance', $today)->first();
-            $isSedangBekerja = ($absenMasukToday && !$absenKeluarToday);
+            $absenMasukToday = AbsenMasuk::where('user_id', $user->id)
+                ->whereDate('time_attendance', $today)
+                ->latest('time_attendance')
+                ->first();
+            $absenKeluarToday = AbsenKeluar::where('user_id', $user->id)
+                ->whereDate('time_attendance', $today)
+                ->latest('time_attendance')
+                ->first();
+            $absensiHarian = AbsensiHarian::where('user_id', $user->id)
+                ->whereDate('tanggal', $today)
+                ->first();
         }
 
-        $yesterday = Carbon::yesterday($timezone);
-        $absenMasukYesterday = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $yesterday)->first();
-        $absenKeluarYesterday = AbsenKeluar::where('user_id', $user->id)->whereDate('time_attendance', $yesterday)->first();
+        if ($absensiHarian) {
+            $latenessData = $this->reportService->getLatenessData($absensiHarian, $user);
+            $absensiHarian->status_terlambat_teks = $latenessData['teks'];
+            $absensiHarian->status_terlambat_boolean = $latenessData['is_terlambat'];
 
-        $absensiHarianYesterday = null;
-        if ($absenMasukYesterday && !$absenKeluarYesterday) {
-            $absensiHarianYesterday = AbsensiHarian::where('id_attendance_in', $absenMasukYesterday->id)->whereDate('tanggal', $yesterday)->first();
-            if ($absensiHarianYesterday && $absensiHarianYesterday->status == true) {
-                if (!$isLapangan) {
-                    $this->autoCloseAbsent($absenMasukYesterday, $absensiHarianYesterday);
-                    $absenKeluarYesterday = null;
-                }
-            }
-        }
+            $earlyReturnData = $this->reportService->getEarlyReturnData($absensiHarian, $user, $timezone);
+            $absensiHarian->status_pulang_cepat_teks = $earlyReturnData['teks'];
+            $absensiHarian->status_pulang_cepat_boolean = $earlyReturnData['is_pulang_cepat'];
 
-        $absensiHarian = null;
-        if ($absenMasukToday) {
-            $absensiHarian = AbsensiHarian::where('id_attendance_in', $absenMasukToday->id)->first();
-            if ($absensiHarian) {
-                $latenessData = $this->reportService->getLatenessData($absensiHarian, $user);
-                $absensiHarian->status_terlambat_teks = $latenessData['teks'];
-                $absensiHarian->status_terlambat_boolean = $latenessData['is_terlambat'];
-
-                $earlyReturnData = $this->reportService->getEarlyReturnData($absensiHarian, $user, $timezone);
-                $absensiHarian->status_pulang_cepat_teks = $earlyReturnData['teks'];
-                $absensiHarian->status_pulang_cepat_boolean = $earlyReturnData['is_pulang_cepat'];
-
-                $absensiHarian->durasi_kerja_teks = $this->reportService->calculateWorkDuration($absensiHarian, $user, $timezone);
-            }
+            $absensiHarian->durasi_kerja_teks = $absensiHarian->work_time
+                ?: $this->reportService->calculateWorkDuration($absensiHarian, $user, $timezone);
         }
 
         $historyAbsensi = AbsensiHarian::where(function ($query) use ($user) {
@@ -167,14 +148,17 @@ class AbsensiController extends Controller
             $item->status_pulang_cepat_teks = $earlyReturnData['teks'];
             $item->status_pulang_cepat_boolean = $earlyReturnData['is_pulang_cepat'];
 
-            $item->durasi_kerja_teks = $this->reportService->calculateWorkDuration($item, $user, $timezone);
+            $item->durasi_kerja_teks = $item->work_time
+                ?: $this->reportService->calculateWorkDuration($item, $user, $timezone);
 
             return $item;
         });
 
         $warningMessage = null;
-        if ($absenMasukYesterday && !$absenKeluarYesterday && $absensiHarianYesterday && !$isLapangan) {
-            $warningMessage = "Perhatian! Anda belum absen pulang pada " . Carbon::parse($yesterday)->translatedFormat('l, d F Y') . ". Sistem telah mencatat sebagai 'TIDAK ABSEN PULANG'.";
+        if ($session['auto_closed'] && $session['auto_closed_date']) {
+            $warningMessage = "Perhatian! Anda belum absen pulang pada "
+                . Carbon::parse($session['auto_closed_date'])->translatedFormat('l, d F Y')
+                . ". Sistem telah menutup sesi secara otomatis sebagai 'TIDAK ABSEN PULANG'.";
         }
 
         $approvedLeaveHariIni = $this->timeOffService->getApprovedTimeOffForDate($user->employe, $today, $timezone);
@@ -195,54 +179,42 @@ class AbsensiController extends Controller
         ));
     }
 
-    private function autoCloseAbsent(AbsenMasuk $absenMasuk, AbsensiHarian $absensiHarian): void
-    {
-        try {
-            $absensiHarian->update([
-                'id_attendance_out' => null,
-                'work_time'         => null,
-                'desc'              => 'Belum absen pulang - Dicatat otomatis oleh sistem',
-                'status'            => false,
-            ]);
-            Log::info("Auto close untuk user ID: {$absenMasuk->user_id} pada tanggal " . $absensiHarian->tanggal);
-        } catch (\Exception $e) {
-            Log::error("Gagal auto close absen: " . $e->getMessage());
-        }
-    }
-
     public function scan(): RedirectResponse
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
         $timezone = $this->getBranchTimezone();
+        $now = Carbon::now($timezone);
         $today = Carbon::today($timezone);
         $isLapangan = $this->isDivisiLapangan();
+
+        $session = $this->attendanceService->resolveActiveSession($user, $now, $timezone);
+        if ($session['active_in'] !== null) {
+            return redirect()->route('shared.absensi.form-keluar');
+        }
 
         if ($blockedMsg = $this->getBlockedTimeOffMessage($today, $timezone)) {
             return redirect()->route('shared.absensi.index')->with('error', $blockedMsg);
         }
 
         if ($isLapangan) {
-            $lastMasuk = AbsenMasuk::where('user_id', $user->id)->latest('time_attendance')->first();
-            $lastKeluar = AbsenKeluar::where('user_id', $user->id)->latest('time_attendance')->first();
-            $isSedangBekerja = ($lastMasuk && (!$lastKeluar || $lastMasuk->time_attendance > $lastKeluar->time_attendance));
-
-            if ($isSedangBekerja) return redirect()->route('shared.absensi.form-keluar');
             return redirect()->route('shared.absensi.form-masuk');
         }
 
         $absenMasukToday = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->first();
-        $absenKeluarToday = AbsenKeluar::where('user_id', $user->id)->whereDate('time_attendance', $today)->first();
-
-        if (!$absenMasukToday) return redirect()->route('shared.absensi.form-masuk');
-        if (!$absenKeluarToday) return redirect()->route('shared.absensi.form-keluar');
+        if (!$absenMasukToday) {
+            return redirect()->route('shared.absensi.form-masuk');
+        }
 
         return redirect()->route('shared.absensi.index')->with('info', 'Anda sudah menyelesaikan absensi masuk dan pulang hari ini.');
     }
 
     public function formAbsenMasuk(): View|RedirectResponse
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
         $timezone = $this->getBranchTimezone();
+        $now = Carbon::now($timezone);
         $today = Carbon::today($timezone);
         $isLapangan = $this->isDivisiLapangan();
 
@@ -254,9 +226,15 @@ class AbsensiController extends Controller
             return redirect()->route('shared.absensi.index')->with('error', $blockedMsg);
         }
 
-        if ($isLapangan) {
-            // Karyawan lapangan bebas absen masuk kapan saja
-        } else {
+        $session = $this->attendanceService->resolveActiveSession($user, $now, $timezone);
+        if ($session['auto_closed']) {
+            session()->flash('warning', 'Sesi absen sebelumnya belum ditutup dan telah dicatat otomatis oleh sistem.');
+        }
+        if ($session['active_in'] !== null) {
+            return redirect()->route('shared.absensi.index')->with('error', 'Anda masih memiliki sesi absen masuk yang aktif. Silakan absen keluar terlebih dahulu.');
+        }
+
+        if (!$isLapangan) {
             $sudahAbsenMasuk = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->exists();
             if ($sudahAbsenMasuk) {
                 return redirect()->route('shared.absensi.index')->with('error', 'Anda sudah melakukan absen masuk hari ini.');
@@ -267,30 +245,15 @@ class AbsensiController extends Controller
                 return redirect()->route('shared.absensi.index')->with('error', 'Shift kerja Anda belum diatur. Hubungi Admin/HRD.');
             }
 
-            $hariIni = Carbon::now($timezone)->locale('id')->dayName;
+            $hariIni = $now->copy()->locale('id')->dayName;
             $polaKerja = $shift->pola_kerja;
 
             if (!is_array($polaKerja) || !in_array($hariIni, $polaKerja)) {
                 return redirect()->route('shared.absensi.index')->with('error', "Hari ini ($hariIni) bukan jadwal kerja Anda.");
             }
 
-            $now = Carbon::now($timezone);
             if (self::BLOKIR_ABSEN_TENGAH_MALAM && $now->hour >= 0 && $now->hour < 4) {
                 return redirect()->route('shared.absensi.index')->with('error', 'Absen masuk tidak diizinkan antara jam 00:00 - 04:00.');
-            }
-        }
-
-        $yesterday = Carbon::yesterday($timezone);
-        $absenMasukYesterday = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $yesterday)->first();
-
-        if ($absenMasukYesterday && $isLapangan === false) {
-            $absensiHarianYesterday = AbsensiHarian::where('id_attendance_in', $absenMasukYesterday->id)->whereDate('tanggal', $yesterday)->first();
-            if ($absensiHarianYesterday && $absensiHarianYesterday->status == true) {
-                $absenKeluarYesterday = AbsenKeluar::where('user_id', $user->id)->whereDate('time_attendance', $yesterday)->exists();
-                if (!$absenKeluarYesterday) {
-                    $this->autoCloseAbsent($absenMasukYesterday, $absensiHarianYesterday);
-                    session()->flash('warning', 'Absen kemarin belum ditutup. Sistem mencatat otomatis sebagai tidak absen pulang.');
-                }
             }
         }
 
@@ -307,6 +270,7 @@ class AbsensiController extends Controller
             'location_name' => 'nullable|string|max:500',
         ]);
 
+        /** @var \App\Models\User $user */
         $user = Auth::user();
 
         if (!$user->employe?->face_descriptor) {
@@ -328,12 +292,7 @@ class AbsensiController extends Controller
 
         $isLapangan = $this->isDivisiLapangan();
 
-        $isTerlambat = false;
-        $menitTerlambat = 0;
-
-        if ($isLapangan) {
-            // Karyawan lapangan bebas absen masuk kapan saja
-        } else {
+        if (!$isLapangan) {
             $sudahMasuk = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->exists();
             if ($sudahMasuk) {
                 return response()->json(['success' => false, 'message' => 'Anda sudah melakukan absen masuk hari ini.'], 422);
@@ -341,22 +300,9 @@ class AbsensiController extends Controller
             if (self::BLOKIR_ABSEN_TENGAH_MALAM && $now->hour >= 0 && $now->hour < 4) {
                 return response()->json(['success' => false, 'message' => 'Absen masuk tidak diizinkan antara jam 00:00 - 04:00.'], 422);
             }
-
-            $shift = $user->employe?->shift;
-            if ($shift) {
-                $jamMasukStandar = Carbon::parse($today->format('Y-m-d') . ' ' . $shift->jam_masuk, $timezone);
-                $batasMasuk = $jamMasukStandar->copy()->addMinutes($shift->toleransi_menit ?? 0);
-
-                if ($now->greaterThan($batasMasuk)) {
-                    $isTerlambat = true;
-                    $menitTerlambat = abs($now->diffInMinutes($jamMasukStandar));
-                }
-            }
         }
 
         $fotoPath = $this->imageService->processBase64Image($validated['foto'], 'masuk', $user->id, $timezone);
-        $cabangId = $user->employe?->cabang_id;
-
         $locationName = $this->resolveLocationName(
             $user,
             (float) $validated['latitude'],
@@ -364,68 +310,44 @@ class AbsensiController extends Controller
             $validated['location_name'] ?? null
         );
 
-        $absenMasuk = AbsenMasuk::withoutEvents(function () use ($user, $cabangId, $validated, $locationName, $fotoPath, $now) {
-            return AbsenMasuk::create([
-                'user_id'         => $user->id,
-                'branch_id'       => $cabangId,
-                'latitude'        => $validated['latitude'],
-                'longitude'       => $validated['longitude'],
-                'location_name'   => $locationName,
-                'foto'            => $fotoPath,
-                'desc'            => $validated['desc'] ?? null,
-                'time_attendance' => $now,
-            ]);
-        });
+        try {
+            $result = $this->attendanceService->recordCheckIn($user, [
+                'latitude'         => $validated['latitude'],
+                'longitude'        => $validated['longitude'],
+                'location_name'    => $locationName,
+                'foto'             => $fotoPath,
+                'desc'             => $validated['desc'] ?? null,
+                'source'           => AttendanceService::SOURCE_WEB_GPS,
+                'is_out_of_radius' => false,
+                'approval_status'  => AttendanceService::APPROVAL_APPROVED,
+            ], $now, $timezone);
+        } catch (\DomainException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
 
-        AbsensiHarian::updateOrCreate(
-            [
-                'user_id' => $user->id,
-                'tanggal' => $today->format('Y-m-d'),
-            ],
-            [
-                'id_attendance_in'   => $absenMasuk->id,
-                'branch_id'          => $cabangId,
-                'status'             => true,
-                'desc'               => $validated['desc'] ?? null,
-                'is_terlambat'       => $isTerlambat,
-                'menit_terlambat'    => $menitTerlambat,
-            ]
-        );
-
-        return response()->json(['success' => true, 'message' => 'Absen masuk berhasil!', 'data' => $absenMasuk]);
+        return response()->json(['success' => true, 'message' => 'Absen masuk berhasil!', 'data' => $result['absen_masuk']]);
     }
 
     public function formAbsenKeluar(): View|RedirectResponse
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
         $timezone = $this->getBranchTimezone();
-        $today = Carbon::today($timezone);
-        $isLapangan = $this->isDivisiLapangan();
         $now = Carbon::now($timezone);
 
         if (!$user->employe?->face_descriptor) {
             return redirect()->route('shared.absensi.index')->with('error', 'Wajah Anda belum terdaftar di sistem. Silakan hubungi Admin/HRD.');
         }
 
-        if ($blockedMsg = $this->getBlockedTimeOffMessage($today, $timezone)) {
-            return redirect()->route('shared.absensi.index')->with('error', $blockedMsg);
+        // Sesi aktif lintas tanggal (shift malam / lapangan) tidak diblokir BLOKIR_ABSEN_TENGAH_MALAM
+        $session = $this->attendanceService->resolveActiveSession($user, $now, $timezone);
+        if ($session['auto_closed']) {
+            return redirect()->route('shared.absensi.index')->with('warning', 'Sesi absen masuk sebelumnya telah melewati batas waktu dan ditutup otomatis oleh sistem.');
         }
 
-        if ($isLapangan) {
-            $lastMasuk = AbsenMasuk::where('user_id', $user->id)->latest('time_attendance')->first();
-            $lastKeluar = AbsenKeluar::where('user_id', $user->id)->latest('time_attendance')->first();
-            if (!$lastMasuk) return redirect()->route('shared.absensi.index')->with('error', 'Anda belum melakukan absen masuk.');
-            if ($lastKeluar && $lastKeluar->time_attendance >= $lastMasuk->time_attendance) return redirect()->route('shared.absensi.index')->with('error', 'Anda sudah absen keluar untuk sesi ini.');
-            $absenMasuk = $lastMasuk;
-        } else {
-            $absenMasuk = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->first();
-            $sudahAbsenKeluar = AbsenKeluar::where('user_id', $user->id)->whereDate('time_attendance', $today)->exists();
-
-            if (!$absenMasuk) return redirect()->route('shared.absensi.index')->with('error', 'Anda belum melakukan absen masuk hari ini.');
-            if ($sudahAbsenKeluar) return redirect()->route('shared.absensi.index')->with('error', 'Anda sudah melakukan absen keluar hari ini.');
-            if (self::BLOKIR_ABSEN_TENGAH_MALAM && $now->hour >= 0 && $now->hour < 4) {
-                return redirect()->route('shared.absensi.index')->with('warning', 'Sudah melewati tengah malam. Absen pulang tidak diizinkan pada jam ini.');
-            }
+        $absenMasuk = $session['active_in'];
+        if (!$absenMasuk) {
+            return redirect()->route('shared.absensi.index')->with('error', 'Anda belum memiliki sesi absen masuk yang aktif.');
         }
 
         return view('shared.absensi.absen-keluar', compact('absenMasuk'));
@@ -441,6 +363,7 @@ class AbsensiController extends Controller
             'location_name' => 'nullable|string|max:500',
         ]);
 
+        /** @var \App\Models\User $user */
         $user = Auth::user();
 
         if (!$user->employe?->face_descriptor) {
@@ -449,58 +372,13 @@ class AbsensiController extends Controller
 
         $timezone = $this->getBranchTimezone();
         $now = Carbon::now($timezone);
-        $today = Carbon::today($timezone);
-
-        if ($blockedMsg = $this->getBlockedTimeOffMessage($today, $timezone)) {
-            return response()->json(['success' => false, 'message' => $blockedMsg], 422);
-        }
 
         $validasiLokasi = $this->locationService->validateOfficeLocation($user, $validated['latitude'], $validated['longitude']);
         if ($validasiLokasi !== true) {
             return response()->json(['success' => false, 'message' => $validasiLokasi], 422);
         }
 
-        $isLapangan = $this->isDivisiLapangan();
-
-        if ($isLapangan) {
-            $absenMasuk = AbsenMasuk::where('user_id', $user->id)->latest('time_attendance')->first();
-            $lastKeluar = AbsenKeluar::where('user_id', $user->id)->latest('time_attendance')->first();
-            if (!$absenMasuk) return response()->json(['success' => false, 'message' => 'Anda belum melakukan absen masuk.'], 422);
-            if ($lastKeluar && $lastKeluar->time_attendance >= $absenMasuk->time_attendance) return response()->json(['success' => false, 'message' => 'Anda sudah absen keluar untuk sesi ini.'], 422);
-        } else {
-            $absenMasuk = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->first();
-            $sudahKeluar = AbsenKeluar::where('user_id', $user->id)->whereDate('time_attendance', $today)->exists();
-
-            if (!$absenMasuk) return response()->json(['success' => false, 'message' => 'Anda belum melakukan absen masuk hari ini.'], 422);
-            if ($sudahKeluar) return response()->json(['success' => false, 'message' => 'Anda sudah melakukan absen keluar hari ini.'], 422);
-            if (self::BLOKIR_ABSEN_TENGAH_MALAM && $now->hour >= 0 && $now->hour < 4) {
-                return response()->json(['success' => false, 'message' => 'Absen pulang tidak diizinkan antara jam 00:00 - 04:00.'], 422);
-            }
-        }
-
-        $isPulangCepat = false;
-        $menitPulangCepat = 0;
-
-        if (!$isLapangan) {
-            $shift = $user->employe?->shift;
-            if ($shift && $shift->jam_pulang) {
-                $jamPulangStandar = Carbon::parse($today->format('Y-m-d') . ' ' . $shift->jam_pulang, $timezone);
-                $jamMasukStandar = Carbon::parse($today->format('Y-m-d') . ' ' . $shift->jam_masuk, $timezone);
-
-                if ($jamPulangStandar->lt($jamMasukStandar)) {
-                    $jamPulangStandar->addDay();
-                }
-
-                if ($now->lessThan($jamPulangStandar)) {
-                    $isPulangCepat = true;
-                    $menitPulangCepat = abs($now->diffInMinutes($jamPulangStandar));
-                }
-            }
-        }
-
         $fotoPath = $this->imageService->processBase64Image($validated['foto'], 'keluar', $user->id, $timezone);
-        $cabangId = $user->employe?->cabang_id;
-
         $locationName = $this->resolveLocationName(
             $user,
             (float) $validated['latitude'],
@@ -508,60 +386,51 @@ class AbsensiController extends Controller
             $validated['location_name'] ?? null
         );
 
-        $absenKeluar = AbsenKeluar::withoutEvents(function () use ($user, $cabangId, $validated, $locationName, $fotoPath, $now) {
-            return AbsenKeluar::create([
-                'user_id'         => $user->id,
-                'branch_id'       => $cabangId,
-                'latitude'        => $validated['latitude'],
-                'longitude'       => $validated['longitude'],
-                'location_name'   => $locationName,
-                'foto'            => $fotoPath,
-                'desc'            => $validated['desc'] ?? null,
-                'time_attendance' => $now,
-            ]);
-        });
-
-        $absensiHarian = AbsensiHarian::where('id_attendance_in', $absenMasuk->id)->first();
-        $durasiFormat = '00:00:00';
-
-        if ($absensiHarian) {
-            $absensiHarian->id_attendance_out = $absenKeluar->id;
-            $absensiHarian->desc = $validated['desc'] ?? $absensiHarian->desc;
-            $absensiHarian->status = false;
-            $absensiHarian->is_pulang_cepat = $isPulangCepat;
-            $absensiHarian->menit_pulang_cepat = $menitPulangCepat;
-
-            $durasiFormat = $this->reportService->calculateWorkDuration($absensiHarian, $user, $timezone);
-            $absensiHarian->work_time = $durasiFormat;
-
-            $absensiHarian->save();
+        try {
+            $result = $this->attendanceService->recordCheckOut($user, [
+                'latitude'         => $validated['latitude'],
+                'longitude'        => $validated['longitude'],
+                'location_name'    => $locationName,
+                'foto'             => $fotoPath,
+                'desc'             => $validated['desc'] ?? null,
+                'source'           => AttendanceService::SOURCE_WEB_GPS,
+                'is_out_of_radius' => false,
+                'approval_status'  => AttendanceService::APPROVAL_APPROVED,
+            ], $now, $timezone);
+        } catch (\DomainException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['success' => true, 'message' => 'Absen keluar berhasil!', 'data' => ['absen_keluar' => $absenKeluar, 'durasi_kerja' => $durasiFormat]]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Absen keluar berhasil!',
+            'data'    => [
+                'absen_keluar' => $result['absen_keluar'],
+                'durasi_kerja' => $result['durasi_kerja'],
+            ],
+        ]);
     }
 
     public function cekStatusAbsen(): JsonResponse
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
         $timezone = $this->getBranchTimezone();
+        $now = Carbon::now($timezone);
         $today = Carbon::today($timezone);
         $isLapangan = $this->isDivisiLapangan();
 
-        if ($isLapangan) {
-            $lastMasuk = AbsenMasuk::where('user_id', $user->id)->latest('time_attendance')->first();
-            $lastKeluar = AbsenKeluar::where('user_id', $user->id)->latest('time_attendance')->first();
-            $isSedangBekerja = ($lastMasuk && (!$lastKeluar || $lastMasuk->time_attendance > $lastKeluar->time_attendance));
-            $absenMasuk = $lastMasuk;
-            $absenKeluar = $isSedangBekerja ? null : $lastKeluar;
-        } else {
-            $absenMasuk = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->first();
-            $absenKeluar = AbsenKeluar::where('user_id', $user->id)->whereDate('time_attendance', $today)->first();
-            $isSedangBekerja = ($absenMasuk && !$absenKeluar);
-        }
+        $session = $this->attendanceService->resolveActiveSession($user, $now, $timezone);
+        $isSedangBekerja = $session['active_in'] !== null;
 
-        $absensiHarian = null;
-        if ($absenMasuk) {
-            $absensiHarian = AbsensiHarian::where('id_attendance_in', $absenMasuk->id)->first();
+        if ($isSedangBekerja) {
+            $absenMasuk = $session['active_in'];
+            $absenKeluar = null;
+            $absensiHarian = $session['daily'];
+        } else {
+            $absenMasuk = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->latest('time_attendance')->first();
+            $absenKeluar = AbsenKeluar::where('user_id', $user->id)->whereDate('time_attendance', $today)->latest('time_attendance')->first();
+            $absensiHarian = AbsensiHarian::where('user_id', $user->id)->whereDate('tanggal', $today)->first();
         }
 
         return response()->json([

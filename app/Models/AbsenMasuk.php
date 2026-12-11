@@ -11,6 +11,10 @@ class AbsenMasuk extends Model
     protected $table = 'attendance_in';
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'is_out_of_radius' => 'boolean',
+    ];
+
     public $timestamps = false;
 
     public function user()

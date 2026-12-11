@@ -12,18 +12,18 @@ trait AuditedBy
     {
         static::creating(function ($model) {
             if (!$model->isDirty('created_by')) {
-                $model->created_by = Auth::user()->id;
+                $model->created_by = Auth::id();
             }
         });
 
         static::updating(function ($model) {
             if (!$model->isDirty('updated_by')) {
-                $model->updated_by = Auth::user()->id;
+                $model->updated_by = Auth::id();
             }
         });
 
         static::deleting(function ($model) {
-            $model->deleted_by = Auth::user()->id;
+            $model->deleted_by = Auth::id();
             $model->save();
         });
 

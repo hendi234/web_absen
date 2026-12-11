@@ -4,62 +4,63 @@ namespace App\Policies;
 
 use App\Models\Division;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class DivisionPolicy
 {
     /**
-     * Lihat list divisi
+     * Determine whether the user can view any models.
      */
     public function viewAny(User $user): bool
     {
-        return in_array((int) $user->id_roles, [1, 2]);
+        return $user->id_roles == 1;
     }
 
     /**
-     * Lihat detail divisi
+     * Determine whether the user can view the model.
      */
     public function view(User $user, Division $division): bool
     {
-        return in_array((int) $user->id_roles, [1, 2]);
+        return $user->id_roles == 1;
     }
 
     /**
-     * Buat divisi
+     * Determine whether the user can create models.
      */
     public function create(User $user): bool
     {
-        return in_array((int) $user->id_roles, [1, 2]);
+        return $user->id_roles == 1;
     }
 
     /**
-     * Edit divisi
+     * Determine whether the user can update the model.
      */
     public function update(User $user, Division $division): bool
     {
-        return in_array((int) $user->id_roles, [1, 2]);
+        return $user->id_roles == 1;
     }
 
     /**
-     * Hapus divisi
+     * Determine whether the user can delete the model.
      */
     public function delete(User $user, Division $division): bool
     {
-        return in_array((int) $user->id_roles, [1, 2]);
+        return $user->id_roles == 1;
     }
 
     /**
-     * Restore (kalau pakai soft delete)
+     * Determine whether the user can restore the model.
      */
     public function restore(User $user, Division $division): bool
     {
-        return in_array((int) $user->id_roles, [1, 2]);
+        return true;
     }
 
     /**
-     * Force delete
+     * Determine whether the user can permanently delete the model.
      */
     public function forceDelete(User $user, Division $division): bool
     {
-        return in_array((int) $user->id_roles, [1, 2]);
+        return true;
     }
 }

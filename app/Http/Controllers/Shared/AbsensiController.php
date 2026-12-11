@@ -285,9 +285,17 @@ class AbsensiController extends Controller
             return response()->json(['success' => false, 'message' => $blockedMsg], 422);
         }
 
-        $validasiLokasi = $this->locationService->validateOfficeLocation($user, $validated['latitude'], $validated['longitude']);
-        if ($validasiLokasi !== true) {
-            return response()->json(['success' => false, 'message' => $validasiLokasi], 422);
+        $locEval = $this->locationService->evaluateOfficeLocation($user, $validated['latitude'], $validated['longitude']);
+        $isOutOfRadius = $locEval['is_out_of_radius'];
+        $approvalStatus = $isOutOfRadius ? AttendanceService::APPROVAL_PENDING : AttendanceService::APPROVAL_APPROVED;
+
+        if ($isOutOfRadius && mb_strlen(trim((string) ($validated['desc'] ?? ''))) < 5) {
+            $jarakM = round((float) $locEval['distance_meters']);
+            $maxM = round((float) $locEval['max_radius']);
+            return response()->json([
+                'success' => false,
+                'message' => "Anda berada di luar radius kantor (Jarak {$jarakM}m / Maks {$maxM}m). Wajib mengisi alasan/keterangan dinas luar (minimal 5 karakter) untuk mengajukan absensi.",
+            ], 422);
         }
 
         $isLapangan = $this->isDivisiLapangan();
@@ -318,14 +326,18 @@ class AbsensiController extends Controller
                 'foto'             => $fotoPath,
                 'desc'             => $validated['desc'] ?? null,
                 'source'           => AttendanceService::SOURCE_WEB_GPS,
-                'is_out_of_radius' => false,
-                'approval_status'  => AttendanceService::APPROVAL_APPROVED,
+                'is_out_of_radius' => $isOutOfRadius,
+                'approval_status'  => $approvalStatus,
             ], $now, $timezone);
         } catch (\DomainException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['success' => true, 'message' => 'Absen masuk berhasil!', 'data' => $result['absen_masuk']]);
+        $msg = $isOutOfRadius
+            ? 'Absen masuk di luar radius berhasil dicatat dan menunggu persetujuan Atasan/Admin.'
+            : 'Absen masuk berhasil!';
+
+        return response()->json(['success' => true, 'message' => $msg, 'data' => $result['absen_masuk']]);
     }
 
     public function formAbsenKeluar(): View|RedirectResponse
@@ -373,9 +385,17 @@ class AbsensiController extends Controller
         $timezone = $this->getBranchTimezone();
         $now = Carbon::now($timezone);
 
-        $validasiLokasi = $this->locationService->validateOfficeLocation($user, $validated['latitude'], $validated['longitude']);
-        if ($validasiLokasi !== true) {
-            return response()->json(['success' => false, 'message' => $validasiLokasi], 422);
+        $locEval = $this->locationService->evaluateOfficeLocation($user, $validated['latitude'], $validated['longitude']);
+        $isOutOfRadius = $locEval['is_out_of_radius'];
+        $approvalStatus = $isOutOfRadius ? AttendanceService::APPROVAL_PENDING : AttendanceService::APPROVAL_APPROVED;
+
+        if ($isOutOfRadius && mb_strlen(trim((string) ($validated['desc'] ?? ''))) < 5) {
+            $jarakM = round((float) $locEval['distance_meters']);
+            $maxM = round((float) $locEval['max_radius']);
+            return response()->json([
+                'success' => false,
+                'message' => "Anda berada di luar radius kantor (Jarak {$jarakM}m / Maks {$maxM}m). Wajib mengisi alasan/keterangan dinas luar (minimal 5 karakter) untuk mengajukan absensi pulang.",
+            ], 422);
         }
 
         $fotoPath = $this->imageService->processBase64Image($validated['foto'], 'keluar', $user->id, $timezone);
@@ -394,16 +414,20 @@ class AbsensiController extends Controller
                 'foto'             => $fotoPath,
                 'desc'             => $validated['desc'] ?? null,
                 'source'           => AttendanceService::SOURCE_WEB_GPS,
-                'is_out_of_radius' => false,
-                'approval_status'  => AttendanceService::APPROVAL_APPROVED,
+                'is_out_of_radius' => $isOutOfRadius,
+                'approval_status'  => $approvalStatus,
             ], $now, $timezone);
         } catch (\DomainException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
+        $msg = $isOutOfRadius
+            ? 'Absen keluar di luar radius berhasil dicatat dan menunggu persetujuan Atasan/Admin.'
+            : 'Absen keluar berhasil!';
+
         return response()->json([
             'success' => true,
-            'message' => 'Absen keluar berhasil!',
+            'message' => $msg,
             'data'    => [
                 'absen_keluar' => $result['absen_keluar'],
                 'durasi_kerja' => $result['durasi_kerja'],

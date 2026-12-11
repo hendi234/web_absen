@@ -331,7 +331,7 @@ class AttendanceService
 
             $isLapangan = $this->isFieldEmployee($user);
             $shift = $user->employe?->shift;
-            $cabangId = $user->employe?->cabang_id;
+            $cabangId = $this->resolveValidBranchId($user);
 
             $checkInLocal = $now->copy()->timezone($timezone);
             $shiftDate = $checkInLocal->format('Y-m-d');
@@ -434,7 +434,7 @@ class AttendanceService
 
             $isLapangan = $this->isFieldEmployee($user);
             $shift = $user->employe?->shift;
-            $cabangId = $user->employe?->cabang_id;
+            $cabangId = $this->resolveValidBranchId($user);
 
             $checkInLocal = Carbon::parse($activeIn->time_attendance)->timezone($timezone);
             $checkOutLocal = $now->copy()->timezone($timezone);
@@ -493,5 +493,70 @@ class AttendanceService
                 'durasi_kerja'   => $durasiFormat,
             ];
         });
+    }
+
+    /**
+     * Setujui pengajuan absensi di luar radius GPS (sinkron ke daily_attendance, attendance_in, attendance_out).
+     */
+    public function approveOutOfRadius(AbsensiHarian $daily, User $approver): AbsensiHarian
+    {
+        return DB::transaction(function () use ($daily, $approver) {
+            $daily->update([
+                'approval_status'  => self::APPROVAL_APPROVED,
+                'approved_by'      => $approver->id,
+                'approved_at'      => now(),
+                'rejection_reason' => null,
+            ]);
+
+            if ($daily->id_attendance_in) {
+                AbsenMasuk::where('id', $daily->id_attendance_in)
+                    ->update(['approval_status' => self::APPROVAL_APPROVED]);
+            }
+            if ($daily->id_attendance_out) {
+                AbsenKeluar::where('id', $daily->id_attendance_out)
+                    ->update(['approval_status' => self::APPROVAL_APPROVED]);
+            }
+
+            return $daily->fresh();
+        });
+    }
+
+    /**
+     * Tolak pengajuan absensi di luar radius GPS dengan alasan penolakan.
+     */
+    public function rejectOutOfRadius(AbsensiHarian $daily, User $approver, string $reason): AbsensiHarian
+    {
+        return DB::transaction(function () use ($daily, $approver, $reason) {
+            $daily->update([
+                'approval_status'  => self::APPROVAL_REJECTED,
+                'approved_by'      => $approver->id,
+                'approved_at'      => now(),
+                'rejection_reason' => trim($reason),
+            ]);
+
+            if ($daily->id_attendance_in) {
+                AbsenMasuk::where('id', $daily->id_attendance_in)
+                    ->update(['approval_status' => self::APPROVAL_REJECTED]);
+            }
+            if ($daily->id_attendance_out) {
+                AbsenKeluar::where('id', $daily->id_attendance_out)
+                    ->update(['approval_status' => self::APPROVAL_REJECTED]);
+            }
+
+            return $daily->fresh();
+        });
+    }
+
+    /**
+     * Pastikan branch_id yang ditulis ke attendance_in/out valid terhadap FK tabel branches (legacy).
+     */
+    private function resolveValidBranchId(User $user): ?int
+    {
+        $candidate = $user->employe?->branch_id ?? $user->employe?->cabang_id;
+        if (!$candidate) {
+            return null;
+        }
+
+        return DB::table('branches')->where('id', $candidate)->exists() ? (int) $candidate : null;
     }
 }

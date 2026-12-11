@@ -25,6 +25,18 @@
 </a>
 @endif
 
+@if(\Illuminate\Support\Facades\Route::has('atasan.out-of-radius-approval.index'))
+<a href="{{ route('atasan.out-of-radius-approval.index') }}"
+    :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"
+    class="group flex items-center py-1.5 rounded-lg transition-all duration-150 {{ request()->routeIs('atasan.out-of-radius-approval.*') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+    <div
+        class="w-6 h-6 rounded-md flex items-center justify-center transition-all shrink-0 {{ request()->routeIs('atasan.out-of-radius-approval.*') ? 'bg-white text-[#0F6A3A] shadow-sm' : 'bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-[#0F6A3A]' }}">
+        <span class="material-symbols-outlined text-[14px]">wrong_location</span>
+    </div>
+    <span x-show="sidebarOpen" x-transition class="ml-2 font-medium whitespace-nowrap">Approve Luar Radius</span>
+</a>
+@endif
+
 @if(\Illuminate\Support\Facades\Route::has('atasan.monitoring.index'))
 <a href="{{ route('atasan.monitoring.index') }}" :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"
     class="group flex items-center py-1.5 rounded-lg transition-all duration-150 {{ request()->routeIs('atasan.monitoring.*') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">

@@ -425,13 +425,13 @@ class DashboardController extends Controller
             )
             ->count();
 
-        $hadirHariIni = empty($allUserIds) ? 0 : AbsensiHarian::whereDate('tanggal', today($timezone))
+        $hadirHariIni = empty($allUserIds) ? 0 : AbsensiHarian::approvedAttendance()->whereDate('tanggal', today($timezone))
             ->where(function ($q) use ($allUserIds) {
                 $q->whereIn('user_id', $allUserIds)
                     ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $allUserIds));
             })->count();
 
-        $terlambatHariIni = empty($allUserIds) ? 0 : AbsensiHarian::whereDate('tanggal', today($timezone))
+        $terlambatHariIni = empty($allUserIds) ? 0 : AbsensiHarian::approvedAttendance()->whereDate('tanggal', today($timezone))
             ->where('is_terlambat', true)
             ->where(function ($q) use ($allUserIds) {
                 $q->whereIn('user_id', $allUserIds)
@@ -715,7 +715,7 @@ class DashboardController extends Controller
         $validUserIds = array_values(array_filter($userIds, fn($id) => (int) $id !== 0));
         $totalActiveUsers = count($validUserIds);
 
-        $allAttendanceInRange = empty($validUserIds) ? collect() : AbsensiHarian::with([
+        $allAttendanceInRange = empty($validUserIds) ? collect() : AbsensiHarian::approvedAttendance()->with([
             'absenKeluar',
             'absenMasuk.user.employe.division',
             'absenMasuk.user.employe.cabang',
@@ -943,7 +943,7 @@ class DashboardController extends Controller
                 ->pluck('id')
                 ->toArray();
 
-            $divHadir = empty($divUserIds) ? 0 : AbsensiHarian::whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+            $divHadir = empty($divUserIds) ? 0 : AbsensiHarian::approvedAttendance()->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
                 ->where(function ($q) use ($divUserIds) {
                     $q->whereIn('user_id', $divUserIds)
                         ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $divUserIds));
@@ -1019,7 +1019,7 @@ class DashboardController extends Controller
 
             $branchUserIds = $branchUserQuery->pluck('id')->toArray();
 
-            $hadirCabang = empty($branchUserIds) ? 0 : AbsensiHarian::whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+            $hadirCabang = empty($branchUserIds) ? 0 : AbsensiHarian::approvedAttendance()->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
                 ->where(function ($q) use ($branchUserIds) {
                     $q->whereIn('user_id', $branchUserIds)
                         ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $branchUserIds));

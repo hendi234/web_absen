@@ -24,6 +24,18 @@ $canPengumuman = $canPengumuman ?? true;
 </a>
 @endif
 
+@if($canAbsensi && \Illuminate\Support\Facades\Route::has($routePrefix . '.out-of-radius-approval.index'))
+<a href="{{ route($routePrefix . '.out-of-radius-approval.index') }}"
+    :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"
+    class="group flex items-center py-1.5 rounded-lg transition-all duration-150 {{ request()->routeIs($routePrefix . '.out-of-radius-approval.*') ? 'bg-gradient-to-r from-green-800 to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+    <div
+        class="w-6 h-6 rounded-md flex items-center justify-center transition-all shrink-0 {{ request()->routeIs($routePrefix . '.out-of-radius-approval.*') ? 'bg-white text-green-700 shadow-sm' : 'bg-slate-100 text-slate-600 group-hover:bg-green-50 group-hover:text-green-700' }}">
+        <span class="material-symbols-outlined text-[14px]">wrong_location</span>
+    </div>
+    <span x-show="sidebarOpen" x-transition class="ml-2 font-medium whitespace-nowrap">Approval Luar Radius</span>
+</a>
+@endif
+
 @if($canRequests && \Illuminate\Support\Facades\Route::has($routePrefix . '.time-off-monitoring.index'))
 <a href="{{ route($routePrefix . '.time-off-monitoring.index') }}"
     :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"

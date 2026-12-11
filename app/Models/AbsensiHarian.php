@@ -25,6 +25,9 @@ class AbsensiHarian extends Model
         'status',
         'is_out_of_radius',
         'approval_status',
+        'approved_by',
+        'approved_at',
+        'rejection_reason',
         'updated_by',
         'is_terlambat',
         'menit_terlambat',
@@ -37,6 +40,7 @@ class AbsensiHarian extends Model
         'is_terlambat' => 'boolean',
         'is_pulang_cepat' => 'boolean',
         'is_out_of_radius' => 'boolean',
+        'approved_at' => 'datetime',
     ];
 
     protected static function booted()
@@ -84,6 +88,23 @@ class AbsensiHarian extends Model
     public function cabang(): BelongsTo
     {
         return $this->belongsTo(Cabang::class, 'branch_id');
+    }
+
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /**
+     * Scope kehadiran sah: hanya absensi berstatus approved (atau null untuk data lama).
+     * Status pending & rejected tidak dihitung hadir di Dashboard.
+     */
+    public function scopeApprovedAttendance($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('approval_status', 'approved')
+                ->orWhereNull('approval_status');
+        });
     }
 
     public function getUserAttribute()

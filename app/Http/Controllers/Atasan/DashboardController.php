@@ -281,6 +281,8 @@ class DashboardController extends Controller
         $validUserIds = array_values(array_filter(array_map('intval', $employeeUserIds), fn($id) => $id > 0));
         $userIdsForQuery = empty($validUserIds) ? [0] : $validUserIds;
 
+        $query->approvedAttendance();
+
         $query->where(function ($q) use ($userIdsForQuery) {
             $q->whereIn('user_id', $userIdsForQuery)
                 ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $userIdsForQuery));

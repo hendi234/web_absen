@@ -34,25 +34,36 @@ class LocationService
         return $angle * $earthRadius;
     }
 
-    public function validateOfficeLocation(
+    /**
+     * Evaluasi posisi GPS terhadap radius cabang.
+     * Karyawan lapangan (is_lapangan = true) atau non-office-bound (is_office_bound = false)
+     * selalu dianggap dalam radius (tidak butuh approval).
+     *
+     * @return array{is_out_of_radius: bool, distance_meters: ?float, max_radius: ?float}
+     */
+    public function evaluateOfficeLocation(
         User $user,
         float|string $latitude,
         float|string $longitude
-    ): bool|string {
+    ): array {
         $employe = $user->employe;
+        $isLapangan = (bool) ($employe?->division?->is_lapangan ?? false);
 
-        if (!$employe || !$employe->is_office_bound) {
-            return true;
+        if (!$employe || $isLapangan || !$employe->is_office_bound) {
+            return [
+                'is_out_of_radius' => false,
+                'distance_meters'  => null,
+                'max_radius'       => null,
+            ];
         }
 
         $cabang = $employe->cabang;
-
-        if (
-            !$cabang ||
-            $cabang->latitude === null ||
-            $cabang->longitude === null
-        ) {
-            return true;
+        if (!$cabang || $cabang->latitude === null || $cabang->longitude === null) {
+            return [
+                'is_out_of_radius' => false,
+                'distance_meters'  => null,
+                'max_radius'       => null,
+            ];
         }
 
         $jarak = $this->calculateDistance(
@@ -61,13 +72,26 @@ class LocationService
             (float) $cabang->latitude,
             (float) $cabang->longitude
         );
-
         $radiusMaksimal = (float) ($cabang->radius_meter ?? 100);
 
-        if ($jarak > $radiusMaksimal) {
+        return [
+            'is_out_of_radius' => $jarak > $radiusMaksimal,
+            'distance_meters'  => round($jarak, 1),
+            'max_radius'       => $radiusMaksimal,
+        ];
+    }
+
+    public function validateOfficeLocation(
+        User $user,
+        float|string $latitude,
+        float|string $longitude
+    ): bool|string {
+        $eval = $this->evaluateOfficeLocation($user, $latitude, $longitude);
+
+        if ($eval['is_out_of_radius']) {
             return 'Anda berada di luar radius kantor. Jarak Anda: '
-                . round($jarak)
-                . " meter. (Maksimal: {$radiusMaksimal}m)";
+                . round((float) $eval['distance_meters'])
+                . " meter. (Maksimal: {$eval['max_radius']}m)";
         }
 
         return true;

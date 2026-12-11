@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\FingerSpotTemplateExport;
 use App\Http\Controllers\Controller;
+use App\Services\FingerSpotImportService;
+use Maatwebsite\Excel\Facades\Excel;
 use App\Models\AbsensiHarian;
 use App\Models\TimeOffRequest;
 use Illuminate\Http\Request;
@@ -496,6 +499,46 @@ class RekapAbsensiController extends Controller
             ])->deleteFileAfterSend(true);
         } catch (\Exception $e) {
             return back()->with('error', '❌ Export gagal: ' . $e->getMessage());
+        }
+    }
+
+    public function downloadFingerSpotTemplate()
+    {
+        $binary = Excel::raw(new FingerSpotTemplateExport(), \Maatwebsite\Excel\Excel::XLSX);
+
+        return response($binary, 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="Template_Import_FingerSpot.xlsx"',
+        ]);
+    }
+
+    public function importFingerSpot(Request $request, FingerSpotImportService $importService)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
+        ], [
+            'file.required' => 'Pilih file Excel (.xlsx, .xls, atau .csv) terlebih dahulu.',
+            'file.mimes'    => 'Format file harus .xlsx, .xls, atau .csv.',
+            'file.max'      => 'Ukuran file maksimal 10 MB.',
+        ]);
+
+        try {
+            $summary = $importService->importFile($request->file('file'));
+
+            /** @var \App\Models\User $authUser */
+            $authUser = Auth::user();
+            $routePrefix = $authUser->isSuperAdmin() ? 'superadmin.' : 'admin.';
+
+            $msg = "Import Finger Spot selesai: {$summary['success_total']} log berhasil "
+                . "({$summary['success_in']} Masuk, {$summary['success_out']} Pulang), "
+                . "{$summary['skipped_total']} dilewati, {$summary['failed_count']} gagal.";
+
+            return redirect()
+                ->route($routePrefix . 'absensi.index')
+                ->with('success', $msg)
+                ->with('fingerspot_import_summary', $summary);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Import Finger Spot gagal: ' . $e->getMessage());
         }
     }
 }

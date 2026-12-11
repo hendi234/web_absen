@@ -74,7 +74,7 @@ class DashboardController extends Controller
      */
     protected function applyRealAttendanceWhere($query)
     {
-        return $query->where(function ($q) {
+        return $query->approvedAttendance()->where(function ($q) {
             $q->whereNotNull('id_attendance_in')
                 ->orWhereNotNull('id_attendance_out')
                 ->orWhereHas('absenMasuk', fn($sub) => $sub->whereNotNull('time_attendance'))
@@ -351,10 +351,11 @@ class DashboardController extends Controller
         $stats = [];
         if (in_array((int) $user->id_roles, [1, 2], true)) {
             $karyawan = User::where('id_roles', 4)->count();
-            $absensiHarian = AbsensiHarian::count();
+            $absensiHarian = AbsensiHarian::approvedAttendance()->count();
             $kepalaDivisi = User::where('id_roles', 3)->count();
 
-            $terlambatHariIni = AbsensiHarian::whereDate('tanggal', $nowTz->toDateString())
+            $terlambatHariIni = AbsensiHarian::approvedAttendance()
+                ->whereDate('tanggal', $nowTz->toDateString())
                 ->where('is_terlambat', true)
                 ->count();
             $karyawanLapangan = Employe::whereHas('division', function ($q) {

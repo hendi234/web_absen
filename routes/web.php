@@ -10,6 +10,7 @@ use App\Http\Controllers\Shared\FaceRegistrationController;
 
 // --- IMPORT CONTROLLER SHARED ---
 use App\Http\Controllers\Shared\AbsensiController as SharedAbsensiController;
+use App\Http\Controllers\Shared\OutOfRadiusApprovalController;
 use App\Http\Controllers\Shared\TimeOffController as SharedTimeOffController;
 use App\Http\Controllers\Shared\OvertimeController as SharedOvertimeController;
 use App\Http\Controllers\Shared\KalenderController;
@@ -232,6 +233,13 @@ Route::middleware(['auth', 'role:3'])->prefix('atasan')->name('atasan.')->group(
         Route::post('/{id}/reset', 'reset')->name('reset');
     });
 
+    // Persetujuan Absen Luar Radius GPS (Tim/Divisi Atasan)
+    Route::prefix('out-of-radius-approval')->name('out-of-radius-approval.')->controller(OutOfRadiusApprovalController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/{id}/approve', 'approve')->name('approve');
+        Route::post('/{id}/reject', 'reject')->name('reject');
+    });
+
     // Persetujuan Level 1 (Fallback / Alias)
     Route::prefix('approval')->name('approval.')->group(function () {
         Route::get('/', function () {
@@ -310,6 +318,13 @@ Route::middleware(['auth', 'role:5,105,management,owner'])->prefix('management')
     Route::get('/absensi', [RekapAbsensiController::class, 'index'])->name('absensi.index');
     Route::get('/absensi/{id}', [RekapAbsensiController::class, 'show'])->name('absensi.show');
     Route::delete('/absensi/{id}', [RekapAbsensiController::class, 'destroy'])->name('absensi.destroy');
+
+    // Approval Absen Luar Radius GPS (SuperAdmin)
+    Route::prefix('out-of-radius-approval')->name('out-of-radius-approval.')->controller(OutOfRadiusApprovalController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/{id}/approve', 'approve')->name('approve');
+        Route::post('/{id}/reject', 'reject')->name('reject');
+    });
     Route::post('/absensi/export', [RekapAbsensiController::class, 'export'])->name('absensi.export');
 });
 
@@ -330,12 +345,21 @@ Route::middleware(['auth', 'role:2,1,101'])->prefix('admin')->name('admin.')->gr
     Route::resource('holiday', HolidayController::class)->middleware('permission:master_data');
     Route::resource('pengumuman', PengumumanController::class)->middleware('permission:pengumuman');
 
-    // Rekap Absensi (Lengkap dengan show, destroy, export)
+    // Rekap Absensi (Lengkap dengan show, destroy, export, import Finger Spot)
     Route::middleware('permission:absensi')->group(function () {
         Route::get('/rekap-absensi', [RekapAbsensiController::class, 'index'])->name('absensi.index');
+        Route::post('/rekap-absensi/export', [RekapAbsensiController::class, 'export'])->name('absensi.export');
+        Route::get('/rekap-absensi/template-fingerspot', [RekapAbsensiController::class, 'downloadFingerSpotTemplate'])->name('absensi.template-fingerspot');
+        Route::post('/rekap-absensi/import-fingerspot', [RekapAbsensiController::class, 'importFingerSpot'])->name('absensi.import-fingerspot');
         Route::get('/rekap-absensi/{id}', [RekapAbsensiController::class, 'show'])->name('absensi.show');
         Route::delete('/rekap-absensi/{id}', [RekapAbsensiController::class, 'destroy'])->name('absensi.destroy');
-        Route::post('/rekap-absensi/export', [RekapAbsensiController::class, 'export'])->name('absensi.export');
+
+        // Approval Absen Luar Radius GPS (Admin HRD)
+        Route::prefix('out-of-radius-approval')->name('out-of-radius-approval.')->controller(OutOfRadiusApprovalController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/{id}/approve', 'approve')->name('approve');
+            Route::post('/{id}/reject', 'reject')->name('reject');
+        });
     });
 
     // Monitoring Time Off & Lembur (Read-Only)
@@ -429,15 +453,26 @@ Route::middleware(['auth', 'role:1,101'])->prefix('superadmin')->name('superadmi
 
     // Rekap Absensi Superadmin
     Route::get('/rekap-absensi', [RekapAbsensiController::class, 'index'])->name('rekap-absensi.index');
+    Route::post('/rekap-absensi/export', [RekapAbsensiController::class, 'export'])->name('rekap-absensi.export');
+    Route::get('/rekap-absensi/template-fingerspot', [RekapAbsensiController::class, 'downloadFingerSpotTemplate'])->name('rekap-absensi.template-fingerspot');
+    Route::post('/rekap-absensi/import-fingerspot', [RekapAbsensiController::class, 'importFingerSpot'])->name('rekap-absensi.import-fingerspot');
     Route::get('/rekap-absensi/{id}', [RekapAbsensiController::class, 'show'])->name('rekap-absensi.show');
     Route::delete('/rekap-absensi/{id}', [RekapAbsensiController::class, 'destroy'])->name('rekap-absensi.destroy');
-    Route::post('/rekap-absensi/export', [RekapAbsensiController::class, 'export'])->name('rekap-absensi.export');
 
     // Alias absensi.index
     Route::get('/absensi', [RekapAbsensiController::class, 'index'])->name('absensi.index');
+    Route::post('/absensi/export', [RekapAbsensiController::class, 'export'])->name('absensi.export');
+    Route::get('/absensi/template-fingerspot', [RekapAbsensiController::class, 'downloadFingerSpotTemplate'])->name('absensi.template-fingerspot');
+    Route::post('/absensi/import-fingerspot', [RekapAbsensiController::class, 'importFingerSpot'])->name('absensi.import-fingerspot');
     Route::get('/absensi/{id}', [RekapAbsensiController::class, 'show'])->name('absensi.show');
     Route::delete('/absensi/{id}', [RekapAbsensiController::class, 'destroy'])->name('absensi.destroy');
-    Route::post('/absensi/export', [RekapAbsensiController::class, 'export'])->name('absensi.export');
+
+    // Approval Absen Luar Radius GPS (SuperAdmin)
+    Route::prefix('out-of-radius-approval')->name('out-of-radius-approval.')->controller(OutOfRadiusApprovalController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/{id}/approve', 'approve')->name('approve');
+        Route::post('/{id}/reject', 'reject')->name('reject');
+    });
 
     // Monitoring Time Off & Lembur Superadmin (Read-Only)
     Route::prefix('time-off-monitoring')->name('time-off-monitoring.')->controller(TimeOffMonitoringController::class)->group(function () {

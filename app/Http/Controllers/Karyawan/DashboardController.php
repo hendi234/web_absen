@@ -348,7 +348,8 @@ class DashboardController extends Controller
         $historyAbsensi = $historyAbsensi->take(10)->values();
 
         // ========== TOTAL KEHADIRAN BULAN INI ==========
-        $totalHadirBulanIni = AbsensiHarian::where(function ($q) use ($user) {
+        $totalHadirBulanIni = AbsensiHarian::approvedAttendance()
+            ->where(function ($q) use ($user) {
             $q->where('user_id', $user?->id)
                 ->orWhereHas('absenMasuk', function ($sub) use ($user) {
                     $sub->where('user_id', $user?->id);

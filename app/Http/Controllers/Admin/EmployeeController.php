@@ -93,6 +93,7 @@ class EmployeeController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'nip' => 'required|string|max:16|unique:employes,nip',
+            'finger_id' => 'nullable|string|max:32|unique:employes,finger_id',
             'email' => 'required|email|max:255|unique:users,email',
             'division_id' => 'required|exists:divisions,id',
             'cabang_id' => 'required|exists:cabangs,id',
@@ -136,6 +137,7 @@ class EmployeeController extends Controller
             $employeData = [
                 'name' => $request->name,
                 'nip' => $request->nip,
+                'finger_id' => $request->filled('finger_id') ? trim($request->finger_id) : null,
                 'email' => $request->email,
                 'position' => $request->position ?? '',
                 'status' => $request->status,
@@ -158,6 +160,7 @@ class EmployeeController extends Controller
             User::create([
                 'name' => $request->name,
                 'nip' => $request->nip,
+                'finger_id' => $request->filled('finger_id') ? trim($request->finger_id) : null,
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
                 'id_roles' => (int) $request->role_id,
@@ -228,6 +231,7 @@ class EmployeeController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'nip' => 'required|string|max:16|unique:employes,nip,' . $employee->id,
+            'finger_id' => 'nullable|string|max:32|unique:employes,finger_id,' . $employee->id,
             'email' => 'required|email|max:255|unique:users,email,' . ($employee->user->id ?? 'null'),
             'division_id' => 'required|exists:divisions,id',
             'cabang_id' => 'required|exists:cabangs,id',
@@ -274,6 +278,7 @@ class EmployeeController extends Controller
             $employeUpdate = [
                 'name' => $request->name,
                 'nip' => $request->nip,
+                'finger_id' => $request->filled('finger_id') ? trim($request->finger_id) : null,
                 'email' => $request->email,
                 'position' => $request->position ?? ($employee->position ?? ''),
                 'status' => $request->status,
@@ -295,6 +300,7 @@ class EmployeeController extends Controller
             $userData = [
                 'name' => $request->name,
                 'nip' => $request->nip,
+                'finger_id' => $request->filled('finger_id') ? trim($request->finger_id) : null,
                 'email' => $request->email,
                 'id_roles' => (int) $request->role_id,
                 'role_id' => (int) $request->role_id,

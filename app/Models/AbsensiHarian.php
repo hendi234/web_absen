@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Branch;
 
 class AbsensiHarian extends Model
 {
@@ -60,11 +61,13 @@ class AbsensiHarian extends Model
         return $this->updatedBy?->name ?? '-';
     }
 
+    // Relasi absen masuk
     public function absenMasuk()
     {
         return $this->belongsTo(AbsenMasuk::class, 'id_attendance_in');
     }
 
+    // Relasi absen keluar
     public function absenKeluar()
     {
         return $this->belongsTo(AbsenKeluar::class, 'id_attendance_out');

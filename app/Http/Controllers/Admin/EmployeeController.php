@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\ApprovalRoutingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -63,9 +64,9 @@ class EmployeeController extends Controller
 
     public function create()
     {
-        $divisions = Division::all();
-        $cabangs = Cabang::all();
-        $shifts = Shift::all();
+        $divisions = Cache::remember('master_divisions', 300, fn () => Division::all());
+        $cabangs = Cache::remember('master_cabangs', 300, fn () => Cabang::all());
+        $shifts = Cache::remember('master_shifts', 300, fn () => Shift::all());
         $atasans = $this->getAtasanOptions();
         $roles = $this->getAllowedRoles();
 
@@ -200,9 +201,9 @@ class EmployeeController extends Controller
     {
         $this->authorizeTargetEmployee($employee);
 
-        $divisions = Division::all();
-        $cabangs = Cabang::all();
-        $shifts = Shift::all();
+        $divisions = Cache::remember('master_divisions', 300, fn () => Division::all());
+        $cabangs = Cache::remember('master_cabangs', 300, fn () => Cabang::all());
+        $shifts = Cache::remember('master_shifts', 300, fn () => Shift::all());
         $atasans = $this->getAtasanOptions($employee->id);
         $roles = $this->getAllowedRoles();
 

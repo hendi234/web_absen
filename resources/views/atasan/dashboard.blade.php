@@ -1534,7 +1534,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
 <script>
     const atasanRootEl = document.getElementById('atasan-dashboard-root');
     const branchTimezone = "{{ $timezone }}";

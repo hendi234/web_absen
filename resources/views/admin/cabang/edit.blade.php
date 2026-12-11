@@ -219,7 +219,7 @@ $routePrefix = auth()->user()->id_roles == 1 ? 'superadmin.' : 'admin.';
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 <style>
     #map {
         background: #e5e7eb;
@@ -237,7 +237,7 @@ $routePrefix = auth()->user()->id_roles == 1 ? 'superadmin.' : 'admin.';
 @endpush
 
 @push('scripts')
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const mapElement = document.getElementById('map');

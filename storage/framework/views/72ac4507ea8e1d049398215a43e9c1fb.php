@@ -11,17 +11,26 @@
     <!-- Favicon -->
     <link rel="icon" href="<?php echo e(asset('images/artur.png')); ?>" type="image/png">
 
-    <!-- Fonts & Icons -->
+    <!-- Fonts & Icons (Non-blocking agar tidak menahan First Paint / layar putih) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap"
-        rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+        rel="stylesheet" media="print" onload="this.media='all'">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=swap"
+        rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap"
+            rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=swap" rel="stylesheet">
+    </noscript>
 
     <!-- Vite Assets -->
     <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
 
-    <!-- Alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Alpine.js (Host Lokal — bebas ketergantungan CDN) -->
+    <script defer src="<?php echo e(asset('js/alpine.min.js')); ?>"></script>
 
     <?php echo $__env->yieldPushContent('styles'); ?>
 
@@ -32,6 +41,12 @@
             max-width: 100%;
             background-color: #f8fafc;
             font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+        }
+
+        a,
+        button {
+            touch-action: manipulation;
         }
 
         /* Custom Scrollbar */
@@ -141,6 +156,7 @@
 
     <?php
     $user = auth()->user();
+    $user?->loadMissing(['role', 'employe.cabang', 'employe.division']);
     $timezone = $user?->employe?->cabang?->timezone ?? config('app.timezone');
 
     if ($user) {
@@ -190,8 +206,8 @@
         </div>
 
         
-        <div class="min-h-screen transition-all duration-300 flex-1 flex flex-col min-w-0"
-            :style="{ paddingLeft: isDesktop ? (sidebarOpen ? '200px' : '80px') : '0px' }">
+        <div class="min-h-screen flex-1 flex flex-col min-w-0 md:transition-all md:duration-300"
+            :style="isDesktop ? { paddingLeft: sidebarOpen ? '200px' : '80px' } : {}">
 
             
             <div class="hidden md:block w-full min-w-0 sticky top-0 z-30 bg-white">
@@ -241,6 +257,30 @@
             wrapper.appendChild(toast);
             setTimeout(() => toast.remove(), 3000);
         }
+
+        // Proteksi double-submit global untuk form non-AJAX (abaikan form dengan data-no-submit-lock atau yang preventDefault)
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!(form instanceof HTMLFormElement) || e.defaultPrevented || form.hasAttribute('data-no-submit-lock')) return;
+            if ((form.method || 'get').toLowerCase() === 'get') return;
+            if (form.dataset.submitting === '1') {
+                e.preventDefault();
+                return;
+            }
+            form.dataset.submitting = '1';
+            const submitBtns = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+            submitBtns.forEach((btn) => {
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-not-allowed');
+            });
+            setTimeout(() => {
+                form.dataset.submitting = '0';
+                submitBtns.forEach((btn) => {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-60', 'cursor-not-allowed');
+                });
+            }, 8000);
+        });
     </script>
 </body>
 

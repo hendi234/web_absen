@@ -43,19 +43,20 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
 
 {{-- ============================================================== --}}
 {{-- MOBILE (< md) — GREEN TOP, WHITE BOTTOM (BSI STYLE) --}}
-    {{--==============================================================--}} <div
-    class="md:hidden -mx-4 -mt-4 pb-6 relative bg-slate-50 text-slate-800 overflow-hidden">
+{{-- ============================================================== --}}
+<div class="md:hidden -mx-3 -mt-3 pb-6 relative bg-slate-50 text-slate-800">
 
     {{-- Bagian Atas: Background Hijau Solid --}}
     <div
-        class="bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 px-4 shadow-lg relative z-10 {{ $shift ? 'pb-6' : 'pb-40' }}">
+        class="bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 px-4 shadow-lg relative z-10 isolate {{ $shift ? 'pb-6' : 'pb-40' }}"
+        style="background-color: #0F6A3A;">
 
         {{-- Header Bar: Logo App & User Profile --}}
         <div class="flex justify-between items-center mb-4">
             <div class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm">
+                <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm shrink-0">
                     <img src="{{ asset('images/LOGO_A.png') }}" alt="Logo PT" class="w-full h-full object-contain"
-                        loading="eager" fetchpriority="high" decoding="sync" width="32" height="32">
+                        loading="eager" decoding="async" width="32" height="32">
                 </div>
                 <h1 class="text-[9px] font-bold text-white tracking-wide leading-tight">PT ARTHUR TEKNIK<br>INDOPRIMA
                 </h1>
@@ -72,10 +73,10 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
                     </p>
                 </div>
                 <div
-                    class="w-10 h-10 rounded-full bg-white/20 border border-white flex items-center justify-center overflow-hidden shadow-md">
+                    class="w-10 h-10 rounded-full bg-white/20 border border-white flex items-center justify-center overflow-hidden shadow-md shrink-0">
                     @if($user && $user->avatar_url)
                     <img class="w-full h-full object-cover" src="{{ asset('storage/karyawan/' . $user->avatar_url) }}"
-                        alt="{{ $user->name }}"
+                        alt="{{ $user->name }}" loading="lazy" decoding="async" width="40" height="40"
                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                     <span class="material-symbols-outlined text-[24px] text-white" style="display: none;">person</span>
                     @else
@@ -342,7 +343,7 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
         </div>
 
         {{-- Kabar & Pengumuman Perusahaan - MOBILE --}}
-        <div class="mt-2 w-full min-w-0">
+        <div class="mt-2 w-full min-w-0 cv-auto">
             <div class="flex items-center justify-between gap-3 mb-3 px-1">
                 <h2 class="flex min-w-0 items-center gap-1.5 text-sm font-bold text-slate-800">
                     <span class="material-symbols-outlined text-lg text-[#0F6A3A]">campaign</span>
@@ -511,7 +512,7 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
     {{-- ============================================================== --}}
     {{-- TABLET & LAPTOP (>= md) — TIME-OFF INSPIRED GREEN & CLEAN --}}
     {{-- ============================================================== --}}
-    <div class="hidden md:block pb-10 text-slate-800">
+    <div class="hidden md:block pb-10 text-slate-800 cv-auto">
         <div class="space-y-6">
 
             {{-- BANNER PERINGATAN REGISTRASI WAJAH (DESKTOP) --}}
@@ -959,20 +960,21 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
         };
 
         function updateClock() {
+            const dDate = document.getElementById('live-date-d');
+            if (!dDate || window.innerWidth < 768) return;
             const now = new Date(new Date().getTime() - timeOffset);
-            const dateStr = now.toLocaleDateString('id-ID', {
+            dDate.textContent = now.toLocaleDateString('id-ID', {
                 timeZone: branchTimezone,
                 weekday: 'long',
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric'
             });
-
-            const dDate = document.getElementById('live-date-d');
-            if (dDate) dDate.textContent = dateStr;
         }
         updateClock();
-        setInterval(updateClock, 1000);
+        if (window.innerWidth >= 768) {
+            setInterval(updateClock, 60000);
+        }
 
         document.addEventListener('DOMContentLoaded', function () {
             const yearSelect = document.getElementById('presensiYearFilter');
@@ -1090,6 +1092,11 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
         .scrollbar-hide {
             -ms-overflow-style: none;
             scrollbar-width: none;
+        }
+
+        .cv-auto {
+            content-visibility: auto;
+            contain-intrinsic-size: 240px;
         }
     </style>
 

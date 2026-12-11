@@ -283,10 +283,7 @@ class DashboardController extends Controller
 
         $query->approvedAttendance();
 
-        $query->where(function ($q) use ($userIdsForQuery) {
-            $q->whereIn('user_id', $userIdsForQuery)
-                ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $userIdsForQuery));
-        });
+        $query->whereIn('user_id', $userIdsForQuery);
 
         if (Schema::hasColumn($table, 'status')) {
             $query->where(function ($sq) use ($table) {
@@ -994,15 +991,15 @@ class DashboardController extends Controller
 
         // ========== AKTIVITAS TERBARU ==========
         try {
-            $todayAbsensi = AbsensiHarian::where(function ($q) use ($user) {
-                $q->where('user_id', $user->id)
-                    ->orWhereHas('absenMasuk', fn($sub) => $sub->where('user_id', $user->id));
-            })->with(['absenMasuk', 'absenKeluar'])->whereDate('tanggal', $today->toDateString())->first();
+            $todayAbsensi = AbsensiHarian::where('user_id', $user->id)
+                ->with(['absenMasuk', 'absenKeluar'])
+                ->whereDate('tanggal', $today->toDateString())
+                ->first();
 
-            $yesterdayAbsensi = AbsensiHarian::where(function ($q) use ($user) {
-                $q->where('user_id', $user->id)
-                    ->orWhereHas('absenMasuk', fn($sub) => $sub->where('user_id', $user->id));
-            })->with(['absenMasuk', 'absenKeluar'])->whereDate('tanggal', $yesterday->toDateString())->first();
+            $yesterdayAbsensi = AbsensiHarian::where('user_id', $user->id)
+                ->with(['absenMasuk', 'absenKeluar'])
+                ->whereDate('tanggal', $yesterday->toDateString())
+                ->first();
 
             if ($todayAbsensi) {
                 if ($todayAbsensi->absenMasuk && !$todayAbsensi->absenKeluar) {

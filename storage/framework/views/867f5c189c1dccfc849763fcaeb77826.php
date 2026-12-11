@@ -398,6 +398,17 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                         <span class="text-[9px] px-2 py-0.5 rounded-full font-bold shrink-0 <?php echo e($statusBadge); ?>"><?php echo e($statusText); ?></span>
                         <?php endif; ?>
                     </div>
+                    <?php if($row->is_out_of_radius): ?>
+                    <div class="mt-1">
+                        <?php if($row->approval_status === 'pending'): ?>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold">Menunggu ACC Luar Radius</span>
+                        <?php elseif($row->approval_status === 'rejected'): ?>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[9px] font-bold">Luar Radius Ditolak<?php echo e($row->rejection_reason ? ': ' . $row->rejection_reason : ''); ?></span>
+                        <?php else: ?>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[9px] font-bold">Luar Radius Disetujui</span>
+                        <?php endif; ?>
+                    </div>
+                    <?php endif; ?>
                     <div class="grid grid-cols-3 gap-2 text-[10px] mt-2">
                         <div>
                             <p class="text-slate-400">Jam Masuk</p>
@@ -803,6 +814,17 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                                     class="text-[10px] px-2.5 py-1 rounded-full font-semibold shrink-0 <?php echo e($statusBadge); ?>"><?php echo e($statusText); ?></span>
                                 <?php endif; ?>
                             </div>
+                            <?php if($row->is_out_of_radius): ?>
+                            <div>
+                                <?php if($row->approval_status === 'pending'): ?>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Menunggu ACC Luar Radius</span>
+                                <?php elseif($row->approval_status === 'rejected'): ?>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">Luar Radius Ditolak<?php echo e($row->rejection_reason ? ' (' . $row->rejection_reason . ')' : ''); ?></span>
+                                <?php else: ?>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-bold">Luar Radius Disetujui</span>
+                                <?php endif; ?>
+                            </div>
+                            <?php endif; ?>
                             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs pt-1">
                                 <div>
                                     <p class="text-slate-400">Jam Masuk</p>

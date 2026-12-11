@@ -2,13 +2,22 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class ImageService
 {
-    public function processBase64Image(string $base64Image, string $prefix, int $userId, string $timezone = null)
+    /** Batas maksimal ukuran foto selfie hasil decode (2 MB) */
+    public const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+    /** Batas maksimal lebar/tinggi foto selfie setelah auto-resize (px) */
+    public const MAX_DIMENSION = 1024;
+
+    /** Kualitas kompresi JPEG (0-100) */
+    public const JPEG_QUALITY = 80;
+
+    public function processBase64Image(string $base64Image, string $prefix, int $userId, ?string $timezone = null): string
     {
         try {
             $extension = null;
@@ -30,27 +39,90 @@ class ImageService
 
             $imageData = base64_decode(preg_replace('/\s+/', '', $payload), true);
             if ($imageData === false || $imageData === '') {
-                throw new \Exception('Invalid base64 data');
+                throw new \InvalidArgumentException('Data foto base64 tidak valid.');
+            }
+
+            if (strlen($imageData) > self::MAX_IMAGE_BYTES) {
+                throw new \InvalidArgumentException('Ukuran foto melebihi batas maksimal 2 MB.');
             }
 
             if ($extension === null) {
                 $extension = $this->detectExtensionFromBytes($imageData);
             }
 
+            // Kompresi & auto-resize ringan dengan GD agar storage hemat & cepat dimuat
+            [$optimizedData, $finalExt] = $this->optimizeImageBytes($imageData, $extension);
+
             $timezone = $timezone ?? config('app.timezone');
             $now = Carbon::now($timezone);
             $date = $now->format('Y-m-d');
             $time = $now->format('His');
-            $imageName = "absensi_{$userId}_{$prefix}_{$date}_{$time}.{$extension}";
+            $imageName = "absensi_{$userId}_{$prefix}_{$date}_{$time}.{$finalExt}";
 
             $path = "absensi_images/{$date}/{$imageName}";
-            Storage::disk('public')->put($path, $imageData);
+            Storage::disk('public')->put($path, $optimizedData);
 
             return $path;
         } catch (\Exception $e) {
             Log::error('Error processing image: ' . $e->getMessage());
             throw $e;
         }
+    }
+
+    /**
+     * Resize otomatis jika dimensi > MAX_DIMENSION dan kompres ulang ke JPEG untuk menghemat storage.
+     * Jika ekstensi GD tidak tersedia atau byte bukan gambar raster yang didukung, kembalikan byte asli.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function optimizeImageBytes(string $bytes, string $fallbackExt): array
+    {
+        if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) {
+            return [$bytes, $fallbackExt];
+        }
+
+        $src = @imagecreatefromstring($bytes);
+        if ($src === false) {
+            return [$bytes, $fallbackExt];
+        }
+
+        $origW = imagesx($src);
+        $origH = imagesy($src);
+        if ($origW <= 0 || $origH <= 0) {
+            imagedestroy($src);
+            return [$bytes, $fallbackExt];
+        }
+
+        $targetW = $origW;
+        $targetH = $origH;
+        if ($origW > self::MAX_DIMENSION || $origH > self::MAX_DIMENSION) {
+            if ($origW >= $origH) {
+                $targetW = self::MAX_DIMENSION;
+                $targetH = max(1, (int) round(($origH / $origW) * self::MAX_DIMENSION));
+            } else {
+                $targetH = self::MAX_DIMENSION;
+                $targetW = max(1, (int) round(($origW / $origH) * self::MAX_DIMENSION));
+            }
+        }
+
+        $dst = imagecreatetruecolor($targetW, $targetH);
+        // Isi latar putih jika sumber transparan (PNG/WebP)
+        $white = imagecolorallocate($dst, 255, 255, 255);
+        imagefill($dst, 0, 0, $white);
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $targetW, $targetH, $origW, $origH);
+
+        ob_start();
+        imagejpeg($dst, null, self::JPEG_QUALITY);
+        $compressed = ob_get_clean();
+
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        if (is_string($compressed) && $compressed !== '') {
+            return [$compressed, 'jpg'];
+        }
+
+        return [$bytes, $fallbackExt];
     }
 
     private function detectExtensionFromBytes(string $bytes): string

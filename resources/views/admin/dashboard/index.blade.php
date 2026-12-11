@@ -706,7 +706,7 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
 @endpush
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
 <script>
     const rootEl = document.getElementById('dashboard-root');
     const chartUrl = "{{ route($routePrefix . 'chart-data') }}";

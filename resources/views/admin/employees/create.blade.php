@@ -661,7 +661,7 @@ $divisiLabel)),
     id="atasan-options-data">{!! json_encode($atasanOptions, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}</script>
 <script type="application/json"
     id="init-atasan-data">{!! json_encode($initAtasan, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}</script>
-<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.min.js"></script>
+<script defer src="{{ asset('js/face-api.min.js') }}"></script>
 <script>
     (function hydrateAtasanGlobals() {
         const optionsEl = document.getElementById('atasan-options-data');
@@ -794,7 +794,7 @@ $divisiLabel)),
     document.addEventListener('DOMContentLoaded', async () => {
         if (!avatarInput || !avatarPreview || !faceLoadingText || !submitBtn) return;
 
-        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+        const MODEL_URL = '{{ asset("face-api-model") }}';
         try {
             await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
             await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);

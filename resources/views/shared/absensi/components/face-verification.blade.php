@@ -1,29 +1,16 @@
 {{-- resources/views/shared/absensi/components/face-verification.blade.php --}}
-{{-- Komponen Verifikasi Wajah Cepat & Reusable --}}
+{{-- Komponen Verifikasi Wajah Cepat & Offline (Local face-api.min.js + WebGL + Immediate Warm-up) --}}
 <input type="hidden" id="saved-face-descriptor" value="{{ Auth::user()->employe?->face_descriptor }}">
 
-<script>
-    (function () {
-        const origGetContext = HTMLCanvasElement.prototype.getContext;
-        HTMLCanvasElement.prototype.getContext = function (contextType, contextAttributes) {
-            if (contextType === '2d') {
-                contextAttributes = Object.assign({}, contextAttributes, { willReadFrequently: true });
-            }
-            return origGetContext.call(this, contextType, contextAttributes);
-        };
-    })();
-</script>
-
-<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.min.js"></script>
+<script defer src="{{ asset('js/face-api.min.js') }}"></script>
 
 <script>
     window.FaceVerifier = (function () {
         let faceapiLoaded = false;
-        let faceapiLoading = false;
         let loadPromise = null;
         let warmedUp = false;
-        let warmupTimer = null;
         let warmupPromise = null;
+        let backendInitialized = false;
         let cachedRegisteredDescriptor = null;
         let reusableCanvas = null;
 
@@ -43,20 +30,21 @@
             }
         }
 
-        function scheduleWarmUp(delayMs = 800) {
-            if (warmedUp || warmupTimer || warmupPromise) return;
-            const run = () => {
-                warmupTimer = null;
-                warmUp();
-            };
-
-            warmupTimer = setTimeout(() => {
-                if (typeof requestIdleCallback === 'function') {
-                    requestIdleCallback(run, { timeout: 1200 });
-                } else {
-                    run();
+        async function initBackend() {
+            if (backendInitialized || typeof faceapi === 'undefined' || !faceapi.tf) return;
+            try {
+                if (faceapi.tf.getBackend() !== 'webgl') {
+                    await faceapi.tf.setBackend('webgl');
                 }
-            }, delayMs);
+                await faceapi.tf.ready();
+                backendInitialized = true;
+            } catch (e) {
+                try {
+                    await faceapi.tf.setBackend('cpu');
+                    await faceapi.tf.ready();
+                    backendInitialized = true;
+                } catch (_) { }
+            }
         }
 
         async function loadModels() {
@@ -76,20 +64,20 @@
                 }
 
                 try {
-                    faceapiLoading = true;
+                    await initBackend();
                     await Promise.all([
                         faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
                         faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
                         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
                     ]);
                     faceapiLoaded = true;
-                    scheduleWarmUp(900);
+                    // Langsung warm-up WebGL shader tanpa penundaan agar scan pertama instan
+                    warmUp();
                     return true;
                 } catch (err) {
                     console.error('Gagal memuat model AI:', err);
                     return false;
                 } finally {
-                    faceapiLoading = false;
                     loadPromise = null;
                 }
             })();
@@ -150,6 +138,10 @@
                 throw new Error('Sistem AI sedang memuat model, silakan coba 1-2 detik lagi.');
             }
 
+            if (warmupPromise) {
+                await warmupPromise.catch(() => { });
+            }
+
             let detectTarget = inputElement;
             const w = inputElement.width || inputElement.videoWidth || 0;
             const h = inputElement.height || inputElement.videoHeight || 0;
@@ -191,17 +183,91 @@
             return { verified: true, distance: distance };
         }
 
-        // Jadwalkan preload ringan saat halaman siap tanpa memblokir render awal
-        if (document.readyState === 'complete') {
-            setTimeout(() => loadModels(), 300);
+        let liveDetectBusy = false;
+
+        /**
+         * Deteksi wajah super ringan untuk Live Face Guide (hanya TinyFaceDetector, tanpa landmark/descriptor).
+         */
+        async function detectLive(videoEl) {
+            if (!faceapiLoaded || liveDetectBusy || typeof faceapi === 'undefined') return false;
+            if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return false;
+            liveDetectBusy = true;
+            try {
+                const res = await faceapi.detectSingleFace(
+                    videoEl,
+                    new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.45 })
+                );
+                return Boolean(res);
+            } catch (_) {
+                return false;
+            } finally {
+                liveDetectBusy = false;
+            }
+        }
+
+        /**
+         * Auto-verify ringan untuk kamera live: deteksi + cocokkan face_descriptor tanpa melempar error.
+         * Mengembalikan null jika sedang sibuk/belum siap, atau { status: 'no_face'|'mismatch'|'matched', distance? }.
+         */
+        async function verifyLive(videoEl) {
+            if (!faceapiLoaded || liveDetectBusy || typeof faceapi === 'undefined') return null;
+            if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return null;
+            const registeredDescriptor = getRegisteredDescriptor();
+            if (!registeredDescriptor) return null;
+
+            liveDetectBusy = true;
+            try {
+                const w = videoEl.videoWidth;
+                const h = videoEl.videoHeight;
+                const MAX_SIZE = 224;
+                if (!reusableCanvas) reusableCanvas = document.createElement('canvas');
+                if (w > h) {
+                    reusableCanvas.width = MAX_SIZE;
+                    reusableCanvas.height = Math.round((h / w) * MAX_SIZE);
+                } else {
+                    reusableCanvas.height = MAX_SIZE;
+                    reusableCanvas.width = Math.round((w / h) * MAX_SIZE);
+                }
+                const ctx = reusableCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
+                ctx.drawImage(videoEl, 0, 0, reusableCanvas.width, reusableCanvas.height);
+
+                const detection = await faceapi
+                    .detectSingleFace(
+                        reusableCanvas,
+                        new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.4 })
+                    )
+                    .withFaceLandmarks(true)
+                    .withFaceDescriptor();
+
+                if (!detection) {
+                    return { status: 'no_face' };
+                }
+
+                const distance = faceapi.euclideanDistance(detection.descriptor, registeredDescriptor);
+                if (distance <= 0.5) {
+                    return { status: 'matched', distance };
+                }
+                return { status: 'mismatch', distance };
+            } catch (_) {
+                return null;
+            } finally {
+                liveDetectBusy = false;
+            }
+        }
+
+        // Mulai preload model & WebGL segera (tanpa tunda) agar siap secepat mungkin
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => loadModels(), { once: true });
         } else {
-            window.addEventListener('load', () => {
-                setTimeout(() => loadModels(), 300);
-            }, { once: true });
+            loadModels();
         }
 
         return {
             preload: loadModels,
+            isReady: () => faceapiLoaded && warmedUp,
+            isDetectorReady: () => faceapiLoaded,
+            detectLive: detectLive,
+            verifyLive: verifyLive,
             verify: verify
         };
     })();

@@ -76,9 +76,7 @@ class DashboardController extends Controller
     {
         return $query->approvedAttendance()->where(function ($q) {
             $q->whereNotNull('id_attendance_in')
-                ->orWhereNotNull('id_attendance_out')
-                ->orWhereHas('absenMasuk', fn($sub) => $sub->whereNotNull('time_attendance'))
-                ->orWhereHas('absenKeluar', fn($sub) => $sub->whereNotNull('time_attendance'));
+                ->orWhereNotNull('id_attendance_out');
         });
     }
 
@@ -169,11 +167,7 @@ class DashboardController extends Controller
         ])
             ->whereBetween('tanggal', [$startDate, $endDate])
             ->whereHas('absenKeluar', fn($q) => $q->whereNotNull('time_attendance'))
-            ->where(function ($q) use ($userIds) {
-                $q->whereIn('user_id', $userIds)
-                    ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $userIds))
-                    ->orWhereHas('absenKeluar', fn($sub) => $sub->whereIn('user_id', $userIds));
-            })
+            ->whereIn('user_id', $userIds)
             ->get();
 
         $count = 0;
@@ -463,19 +457,11 @@ class DashboardController extends Controller
             'updatedBy',
         ])->where(function ($q) {
             $this->applyRealAttendanceWhere($q);
-        })->where(function ($q) {
-            $q->whereHas('user', fn($u) => $u->whereIn('id_roles', [3, 4]))
-                ->orWhereHas('absenMasuk.user', fn($u) => $u->whereIn('id_roles', [3, 4]))
-                ->orWhereHas('absenKeluar.user', fn($u) => $u->whereIn('id_roles', [3, 4]));
-        });
+        })->whereHas('user', fn($u) => $u->whereIn('id_roles', [3, 4]));
 
         // Filter Divisi bila dipilih
         if (!empty($divisionId)) {
-            $query->where(function ($q) use ($divisionId) {
-                $q->whereHas('user.employe', fn($sub) => $sub->where('division_id', $divisionId))
-                    ->orWhereHas('absenMasuk.user.employe', fn($sub) => $sub->where('division_id', $divisionId))
-                    ->orWhereHas('absenKeluar.user.employe', fn($sub) => $sub->where('division_id', $divisionId));
-            });
+            $query->whereHas('user.employe', fn($sub) => $sub->where('division_id', $divisionId));
         }
 
         // Filter Tanggal: utamakan parameter from/to jika dikirim, jika tidak pakai rentang startDate..endDate filter
@@ -658,11 +644,7 @@ class DashboardController extends Controller
                 $this->applyRealAttendanceWhere($q);
             })
             ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
-            ->where(function ($q) use ($validUserIds) {
-                $q->whereIn('user_id', $validUserIds)
-                    ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $validUserIds))
-                    ->orWhereHas('absenKeluar', fn($sub) => $sub->whereIn('user_id', $validUserIds));
-            })
+            ->whereIn('user_id', $validUserIds)
             ->get();
 
         $earlyByDate = [];
@@ -707,11 +689,7 @@ class DashboardController extends Controller
                 ->where(function ($q) {
                     $this->applyRealAttendanceWhere($q);
                 })
-                ->where(function ($q) use ($validUserIds) {
-                    $q->whereIn('user_id', $validUserIds)
-                        ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $validUserIds))
-                        ->orWhereHas('absenKeluar', fn($sub) => $sub->whereIn('user_id', $validUserIds));
-                })
+                ->whereIn('user_id', $validUserIds)
                 ->count();
 
             $terlambat = empty($validUserIds) ? 0 : AbsensiHarian::whereDate('tanggal', $dateFormatted)
@@ -719,11 +697,7 @@ class DashboardController extends Controller
                     $this->applyRealAttendanceWhere($q);
                 })
                 ->where('is_terlambat', true)
-                ->where(function ($q) use ($validUserIds) {
-                    $q->whereIn('user_id', $validUserIds)
-                        ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $validUserIds))
-                        ->orWhereHas('absenKeluar', fn($sub) => $sub->whereIn('user_id', $validUserIds));
-                })
+                ->whereIn('user_id', $validUserIds)
                 ->count();
 
             $pulangCepat = (int) ($earlyByDate[$dateFormatted] ?? 0);
@@ -783,11 +757,7 @@ class DashboardController extends Controller
             })
             ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
             ->where('is_terlambat', true)
-            ->where(function ($q) use ($validUserIds) {
-                $q->whereIn('user_id', $validUserIds)
-                    ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $validUserIds))
-                    ->orWhereHas('absenKeluar', fn($sub) => $sub->whereIn('user_id', $validUserIds));
-            })
+            ->whereIn('user_id', $validUserIds)
             ->orderByDesc('tanggal')
             ->get();
 
@@ -879,11 +849,7 @@ class DashboardController extends Controller
                 ->where(function ($q) {
                     $this->applyRealAttendanceWhere($q);
                 })
-                ->where(function ($q) use ($divUserIds) {
-                    $q->whereIn('user_id', $divUserIds)
-                        ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $divUserIds))
-                        ->orWhereHas('absenKeluar', fn($sub) => $sub->whereIn('user_id', $divUserIds));
-                })
+                ->whereIn('user_id', $divUserIds)
                 ->count();
 
             $divTerlambat = empty($divUserIds) ? 0 : AbsensiHarian::whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
@@ -891,11 +857,7 @@ class DashboardController extends Controller
                     $this->applyRealAttendanceWhere($q);
                 })
                 ->where('is_terlambat', true)
-                ->where(function ($q) use ($divUserIds) {
-                    $q->whereIn('user_id', $divUserIds)
-                        ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $divUserIds))
-                        ->orWhereHas('absenKeluar', fn($sub) => $sub->whereIn('user_id', $divUserIds));
-                })
+                ->whereIn('user_id', $divUserIds)
                 ->count();
 
             $divPulangCepat = (int) ($earlyByDivisionId[$div->id] ?? 0);
@@ -959,11 +921,7 @@ class DashboardController extends Controller
                 ->where(function ($q) {
                     $this->applyRealAttendanceWhere($q);
                 })
-                ->where(function ($q) use ($branchUserIds) {
-                    $q->whereIn('user_id', $branchUserIds)
-                        ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $branchUserIds))
-                        ->orWhereHas('absenKeluar', fn($sub) => $sub->whereIn('user_id', $branchUserIds));
-                })
+                ->whereIn('user_id', $branchUserIds)
                 ->count();
 
             $terlambatCabang = empty($branchUserIds) ? 0 : AbsensiHarian::whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
@@ -971,11 +929,7 @@ class DashboardController extends Controller
                     $this->applyRealAttendanceWhere($q);
                 })
                 ->where('is_terlambat', true)
-                ->where(function ($q) use ($branchUserIds) {
-                    $q->whereIn('user_id', $branchUserIds)
-                        ->orWhereHas('absenMasuk', fn($sub) => $sub->whereIn('user_id', $branchUserIds))
-                        ->orWhereHas('absenKeluar', fn($sub) => $sub->whereIn('user_id', $branchUserIds));
-                })
+                ->whereIn('user_id', $branchUserIds)
                 ->count();
 
             $pulangCepatCabang = (int) ($earlyByCabangId[$cabang->id] ?? 0);

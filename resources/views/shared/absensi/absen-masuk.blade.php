@@ -3,8 +3,22 @@
 @section('title', 'Absen Masuk')
 
 @php
-$timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
-$shift = Auth::user()->employe?->shift;
+$employe = Auth::user()->employe;
+$cabang = $employe?->cabang;
+$timezone = $cabang?->timezone ?? config('app.timezone');
+$shift = $employe?->shift;
+$isLapangan = (bool) ($employe?->is_lapangan ?? false);
+$isOfficeBound = (bool) ($employe?->is_office_bound ?? true);
+$branchLat = $cabang?->latitude !== null ? (float) $cabang->latitude : null;
+$branchLng = $cabang?->longitude !== null ? (float) $cabang->longitude : null;
+$branchRadius = (int) ($cabang?->radius_meter ?? 100);
+$oorConfig = [
+    'isLapangan' => $isLapangan,
+    'isOfficeBound' => $isOfficeBound,
+    'branchLat' => $branchLat,
+    'branchLng' => $branchLng,
+    'branchRadius' => $branchRadius,
+];
 $nameParts = explode(' ', Auth::user()->name);
 $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? substr($nameParts[1], 0, 1) : ''));
 @endphp
@@ -28,6 +42,20 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
         display: block !important;
         opacity: 1 !important;
         visibility: visible !important;
+    }
+
+    @keyframes ovalDashSpin {
+        to {
+            stroke-dashoffset: -48;
+        }
+    }
+
+    .oval-dash-ring {
+        animation: ovalDashSpin 1.6s linear infinite;
+    }
+
+    .oval-dash-ring.is-verified {
+        animation: none;
     }
 
     @media (max-width: 767px) {
@@ -102,28 +130,11 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             </div>
             <p id="camera-loading-text-mobile" class="text-white text-sm font-medium">Menyiapkan Kamera...</p>
         </div>
-        <div class="scanner-box z-20 pointer-events-none">
-            <div class="scanner-corner corner-tl"></div>
-            <div class="scanner-corner corner-tr"></div>
-            <div class="scanner-corner corner-bl"></div>
-            <div class="scanner-corner corner-br"></div>
-            <div class="absolute top-4 w-full flex justify-center"><span class="hud-badge">Posisikan Wajah Anda</span>
-            </div>
-        </div>
+        @include('shared.absensi.components.oval-scanner-overlay', ['suffix' => 'mobile', 'labelClock' => 'Absen Masuk'])
         <a href="{{ route('dashboard') }}" onclick="window.stopCameraMobileInit?.()"
             class="absolute top-6 left-4 z-50 w-10 h-10 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center text-white hover:bg-black/70 active:scale-95 transition-all">
             <span class="material-symbols-outlined text-xl">arrow_back</span>
         </a>
-        <div
-            class="absolute bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/80 via-black/40 to-transparent pb-10 pt-16 flex flex-col items-center">
-            <button type="button" id="captureBtnMobile"
-                class="w-20 h-20 rounded-full bg-white/10 backdrop-blur-sm border-[4px] border-white flex items-center justify-center shadow-2xl transition-all hover:scale-105 active:scale-95">
-                <div class="w-16 h-16 rounded-full bg-white flex items-center justify-center transition-all">
-                    <span class="material-symbols-outlined text-slate-800 text-3xl">photo_camera</span>
-                </div>
-            </button>
-            <p class="text-white/70 text-xs mt-4 font-medium">Ketuk untuk mengambil foto</p>
-        </div>
         <div id="camera-error-mobile"
             class="hidden absolute inset-0 flex flex-col items-center justify-center text-white text-center px-6 bg-black z-50">
             <span class="material-symbols-outlined text-6xl text-red-500 mb-4">videocam_off</span>
@@ -359,7 +370,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                                         class="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl p-4 border border-slate-200 hover:shadow-md transition-all duration-300 flex-1 flex flex-col justify-center">
                                         <div id="camera-preview-desktop" class="hidden animate-fade-in-up">
                                             <div class="relative bg-slate-900 rounded-lg overflow-hidden mb-3 shadow-xl mx-auto w-full"
-                                                id="video-container-desktop" style="aspect-ratio: 4/3;">
+                                                id="video-container-desktop" style="aspect-ratio: 4/3; min-height: 390px;">
                                                 <div id="camera-loading-desktop"
                                                     class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 z-20 transition-all duration-300">
                                                     <div
@@ -373,35 +384,13 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                                                     playsinline muted style="transform: scaleX(-1);"></video>
                                                 <canvas id="preview-canvas-desktop"
                                                     class="absolute top-0 left-0 w-full h-full object-cover hidden"></canvas>
-                                                <div id="scanner-box-desktop" class="scanner-box hidden">
-                                                    <div class="scanner-corner corner-tl"></div>
-                                                    <div class="scanner-corner corner-tr"></div>
-                                                    <div class="scanner-corner corner-bl"></div>
-                                                    <div class="scanner-corner corner-br"></div>
-                                                </div>
-                                                <div id="scan-line-anim-desktop" class="scan-line"></div>
-                                                <div
-                                                    class="absolute top-3 sm:top-4 w-full flex justify-center z-30 pointer-events-none">
-                                                    <span id="scanner-text-desktop" class="hud-badge">Posisikan Wajah
-                                                        Anda</span>
-                                                </div>
+                                                @include('shared.absensi.components.oval-scanner-overlay', ['suffix' => 'desktop', 'labelClock' => 'Absen Masuk'])
                                                 <div id="error-box-desktop"
                                                     class="hidden absolute top-14 left-1/2 -translate-x-1/2 bg-red-600 text-white w-[85%] max-w-sm p-4 rounded-xl shadow-2xl animate-fade-in z-30 flex items-center gap-3 justify-center">
                                                     <span class="material-symbols-outlined text-2xl">error</span>
                                                     <p id="error-text-scan-desktop"
                                                         class="text-sm font-bold text-center"></p>
                                                 </div>
-                                            </div>
-                                            <div id="capture-area-desktop" class="max-w-md mx-auto">
-                                                <button type="button" id="captureBtnDesktop"
-                                                    class="group w-full px-4 py-2 bg-gray-400 text-white rounded-lg transition-all duration-300 flex items-center justify-center gap-2 text-sm cursor-not-allowed"
-                                                    disabled>
-                                                    <span class="material-symbols-outlined text-base">camera</span>
-                                                    Ambil Foto
-                                                </button>
-                                                <p id="captureHintDesktop"
-                                                    class="text-xs text-slate-400 mt-2 text-center">⏳ Menunggu deteksi
-                                                    wajah...</p>
                                             </div>
                                         </div>
                                         <div id="photo-result-desktop" class="hidden text-center animate-fade-in-up">
@@ -549,6 +538,8 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
     {{-- INCLUDE KOMPONEN FACE VERIFICATION --}}
     @include('shared.absensi.components.face-verification')
 
+    <script type="application/json" id="oor-config">{!! json_encode($oorConfig) !!}</script>
+
     <script>
         window.showSuccessScreen = function () {
             const overlay = document.getElementById('success-overlay');
@@ -556,8 +547,8 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                 overlay.classList.remove('hidden');
             }
             setTimeout(() => {
-                window.location.replace('{{ route("dashboard") }}');
-            }, 600);
+                window.location.replace('{{ route(Auth::user()->dashboardRouteName() ?? "dashboard") }}');
+            }, 250);
         };
 
         let cachedLocationShared = null;
@@ -682,31 +673,105 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             throw lastError || new Error('Gagal mengakses kamera.');
         }
 
-        function waitForVideoStreamReady(videoEl, maxWaitMs = 4000) {
-            return new Promise((resolve, reject) => {
-                let done = false;
-                const start = Date.now();
+        const OOR_CFG = JSON.parse(document.getElementById('oor-config')?.textContent || '{}');
+        const AUTO_DESC_DEFAULT = 'Absen masuk otomatis (Face Recognition)';
 
+        function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function checkOutOfRadius(lat, lng) {
+            if (OOR_CFG.isLapangan || !OOR_CFG.isOfficeBound) return { isOut: false, distance: 0 };
+            if (OOR_CFG.branchLat === null || OOR_CFG.branchLng === null) return { isOut: false, distance: 0 };
+            const latNum = parseFloat(lat);
+            const lngNum = parseFloat(lng);
+            if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return { isOut: false, distance: 0 };
+            const dist = Math.round(calculateDistanceMeters(latNum, lngNum, OOR_CFG.branchLat, OOR_CFG.branchLng));
+            return { isOut: dist > OOR_CFG.branchRadius, distance: dist };
+        }
+
+        function updateOvalClocks() {
+            const now = new Date();
+            const text = now.toLocaleTimeString('id-ID', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
+            document.querySelectorAll('.oval-live-clock').forEach((el) => { el.textContent = text; });
+        }
+        updateOvalClocks();
+        setInterval(updateOvalClocks, 1000);
+
+        function setOvalStatus(suffix, state, text) {
+            const pill = document.getElementById(`oval-pill-${suffix}`);
+            const dot = document.getElementById(`oval-dot-${suffix}`);
+            const status = document.getElementById(`oval-status-${suffix}`);
+            const dash = document.getElementById(`oval-dash-${suffix}`);
+            if (status && text) status.textContent = text;
+
+            const palette = {
+                detecting: {
+                    pillBg: 'rgba(8, 51, 68, 0.85)',
+                    pillBorder: 'rgba(34, 211, 238, 0.65)',
+                    pillText: '#a5f3fc',
+                    accent: '#22d3ee',
+                    dashArray: '14 10',
+                    dashFilter: 'drop-shadow(0 0 8px rgba(34, 211, 238, 0.7))',
+                    verified: false
+                },
+                matched: {
+                    pillBg: 'rgba(6, 78, 59, 0.94)',
+                    pillBorder: 'rgba(52, 211, 153, 0.9)',
+                    pillText: '#a7f3d0',
+                    accent: '#34d399',
+                    dashArray: 'none',
+                    dashFilter: 'drop-shadow(0 0 14px rgba(52, 211, 153, 0.95))',
+                    verified: true
+                },
+                mismatch: {
+                    pillBg: 'rgba(136, 19, 55, 0.92)',
+                    pillBorder: 'rgba(251, 113, 133, 0.85)',
+                    pillText: '#fecdd3',
+                    accent: '#fb7185',
+                    dashArray: '14 10',
+                    dashFilter: 'drop-shadow(0 0 10px rgba(251, 113, 133, 0.8))',
+                    verified: false
+                }
+            };
+            const p = palette[state] || palette.detecting;
+            if (pill) {
+                pill.style.background = p.pillBg;
+                pill.style.borderColor = p.pillBorder;
+                pill.style.color = p.pillText;
+            }
+            if (dot) dot.style.background = p.accent;
+            if (dash) {
+                dash.setAttribute('stroke', p.accent);
+                if (p.dashArray === 'none') dash.removeAttribute('stroke-dasharray');
+                else dash.setAttribute('stroke-dasharray', p.dashArray);
+                dash.style.filter = p.dashFilter;
+                dash.classList.toggle('is-verified', p.verified);
+            }
+        }
+
+        function waitForVideoStreamReady(videoEl, maxWaitMs = 2000) {
+            return new Promise((resolve) => {
+                let done = false;
                 const finishOk = () => {
                     if (done) return;
                     done = true;
+                    clearTimeout(hardTimer);
                     resolve(true);
                 };
 
-                const finishErr = () => {
-                    if (done) return;
-                    done = true;
-                    reject(new Error('Kamera tidak menampilkan gambar. Pastikan kamera aktif dan diizinkan.'));
-                };
+                const hardTimer = setTimeout(finishOk, maxWaitMs);
 
                 const tick = () => {
                     if (done) return;
-                    if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0 && videoEl.readyState >= 2) {
+                    if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0 && videoEl.readyState >= 3) {
                         finishOk();
-                        return;
-                    }
-                    if (Date.now() - start >= maxWaitMs) {
-                        finishErr();
                         return;
                     }
                     requestAnimationFrame(tick);
@@ -715,19 +780,21 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                 const kickPlay = () => {
                     if (done) return;
                     videoEl.play().then(() => {
-                        if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0) finishOk();
+                        if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0 && videoEl.readyState >= 3) finishOk();
                     }).catch(() => { });
                 };
 
                 videoEl.addEventListener('loadedmetadata', kickPlay, { once: true });
                 videoEl.addEventListener('loadeddata', kickPlay, { once: true });
-                videoEl.addEventListener('canplay', kickPlay, { once: true });
+                videoEl.addEventListener('playing', kickPlay, { once: true });
                 kickPlay();
                 requestAnimationFrame(tick);
             });
         }
 
+        const desktopMQ = window.matchMedia('(min-width: 768px)');
         let streamMobile = null, streamDesktop = null;
+        let isStartingMobile = false, isStartingDesktop = false;
 
         (function initMobile() {
             const video = document.getElementById('video-mobile');
@@ -793,13 +860,59 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                 }
             };
 
+            let autoTimerMobile = null;
+            let autoActiveMobile = false;
+            let isSubmittingMobile = false;
+
+            function stopAutoVerifyMobile() {
+                autoActiveMobile = false;
+                if (autoTimerMobile) {
+                    clearTimeout(autoTimerMobile);
+                    autoTimerMobile = null;
+                }
+            }
+
+            function startAutoVerifyMobile() {
+                stopAutoVerifyMobile();
+                autoActiveMobile = true;
+                setOvalStatus('mobile', 'detecting', 'MENDETEKSI WAJAH...');
+
+                const runLoop = async () => {
+                    if (!autoActiveMobile || !streamMobile || liveView.classList.contains('hidden')) return;
+                    if (window.FaceVerifier?.verifyLive && video.readyState >= 2 && video.videoWidth > 0) {
+                        try {
+                            const result = await window.FaceVerifier.verifyLive(video);
+                            if (!autoActiveMobile || !streamMobile || liveView.classList.contains('hidden')) return;
+                            if (result?.status === 'matched') {
+                                stopAutoVerifyMobile();
+                                setOvalStatus('mobile', 'matched', 'WAJAH TERVERIFIKASI!');
+                                setTimeout(() => capturePhotoMobile(true), 220);
+                                return;
+                            } else if (result?.status === 'mismatch') {
+                                setOvalStatus('mobile', 'mismatch', 'WAJAH TIDAK DIKENALI');
+                            } else if (result?.status === 'no_face') {
+                                setOvalStatus('mobile', 'detecting', 'MENDETEKSI WAJAH...');
+                            }
+                        } catch { }
+                    }
+                    if (autoActiveMobile) {
+                        autoTimerMobile = setTimeout(runLoop, 180);
+                    }
+                };
+                runLoop();
+            }
+
             async function startCameraMobile() {
+                if (isStartingMobile || desktopMQ.matches) return;
+                isStartingMobile = true;
+                stopAutoVerifyMobile();
+
                 const loadingOverlay = document.getElementById('camera-loading-mobile');
                 const cameraError = document.getElementById('camera-error-mobile');
 
                 if (loadingOverlay) loadingOverlay.classList.remove('hidden');
                 if (cameraError) cameraError.classList.add('hidden');
-                captureBtn.disabled = true;
+                if (captureBtn) { captureBtn.disabled = true; captureBtn.classList.add('opacity-50', 'cursor-not-allowed'); }
 
                 try {
                     if (streamMobile) {
@@ -813,10 +926,16 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                         { video: true, audio: false }
                     ]);
 
+                    if (desktopMQ.matches) {
+                        streamMobile.getTracks().forEach(t => t.stop());
+                        streamMobile = null;
+                        return;
+                    }
+
                     video.muted = true;
                     video.srcObject = streamMobile;
 
-                    await waitForVideoStreamReady(video, 4000);
+                    await waitForVideoStreamReady(video, 2000);
 
                     liveView.classList.remove('hidden');
                     scanView.classList.add('hidden');
@@ -825,12 +944,11 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     actionButtons.classList.add('hidden');
 
                     if (loadingOverlay) loadingOverlay.classList.add('hidden');
-                    captureBtn.disabled = false;
+                    if (captureBtn) { captureBtn.disabled = false; captureBtn.classList.remove('opacity-50', 'cursor-not-allowed'); }
 
-                    setTimeout(() => {
-                        if (window.FaceVerifier?.preload) window.FaceVerifier.preload();
-                        getCurrentLocationShared().catch(() => { });
-                    }, 200);
+                    if (window.FaceVerifier?.preload) window.FaceVerifier.preload();
+                    getCurrentLocationShared().catch(() => { });
+                    startAutoVerifyMobile();
 
                 } catch (err) {
                     if (streamMobile) {
@@ -842,14 +960,20 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                         cameraErrorTextMobile.textContent = err?.message || 'Gagal mengakses kamera.';
                     }
                     if (cameraError) cameraError.classList.remove('hidden');
+                } finally {
+                    isStartingMobile = false;
                 }
             }
             window.startCameraMobileInit = startCameraMobile;
-            window.stopCameraMobileInit = function () { if (streamMobile) { streamMobile.getTracks().forEach(t => t.stop()); streamMobile = null; } };
+            window.stopCameraMobileInit = function () {
+                stopAutoVerifyMobile();
+                if (streamMobile) { streamMobile.getTracks().forEach(t => t.stop()); streamMobile = null; }
+            };
 
-            captureBtn.addEventListener('click', function () {
+            function capturePhotoMobile(preVerified = false) {
                 if (video.videoWidth === 0) return alert('Kamera belum siap.');
-                captureBtn.disabled = true;
+                stopAutoVerifyMobile();
+                if (captureBtn) { captureBtn.disabled = true; captureBtn.classList.add('opacity-50', 'cursor-not-allowed'); }
 
                 const W = 540, H = 720;
                 previewCanvas.width = W;
@@ -882,7 +1006,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                 if (streamMobile) { streamMobile.getTracks().forEach(t => t.stop()); streamMobile = null; }
                 liveView.classList.add('hidden');
                 scanView.classList.remove('hidden');
-                scannerTextMobile.textContent = 'Memindai Wajah...';
+                scannerTextMobile.textContent = preVerified ? 'Wajah Terverifikasi! Memproses...' : 'Memindai Wajah...';
                 scannerTextMobile.classList.add('animate-pulse');
                 scannerTextMobile.classList.remove('verified');
                 scanLine.classList.remove('scanning');
@@ -893,11 +1017,13 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
 
                 requestAnimationFrame(async () => {
                     let errorMsg = null;
-                    try {
-                        if (window.FaceVerifier?.verify) {
-                            await window.FaceVerifier.verify(previewCanvas);
-                        }
-                    } catch (e) { errorMsg = e; }
+                    if (!preVerified) {
+                        try {
+                            if (window.FaceVerifier?.verify) {
+                                await window.FaceVerifier.verify(previewCanvas);
+                            }
+                        } catch (e) { errorMsg = e; }
+                    }
 
                     scanLine.classList.remove('scanning');
 
@@ -906,7 +1032,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                         errorTextScan.textContent = errorMsg.message;
                         errorBox.classList.remove('hidden');
                         actionButtons.classList.remove('hidden');
-                        captureBtn.disabled = false;
+                        if (captureBtn) { captureBtn.disabled = false; captureBtn.classList.remove('opacity-50', 'cursor-not-allowed'); }
                     } else {
                         const dataURL = previewCanvas.toDataURL('image/jpeg', 0.85);
                         fotoInput.value = dataURL;
@@ -918,10 +1044,36 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                         scanView.classList.add('hidden');
                         confirmView.classList.remove('hidden');
                         confirmView.scrollTop = 0;
-                        window.fetchLocationDataMobile();
+
+                        await window.fetchLocationDataMobile();
+
+                        if (preVerified) {
+                            const latVal = document.getElementById('latitude-mobile').value;
+                            const lngVal = document.getElementById('longitude-mobile').value;
+                            const ketEl = document.getElementById('keterangan-mobile');
+                            const oor = checkOutOfRadius(latVal, lngVal);
+
+                            if (oor.isOut) {
+                                const errAlert = document.getElementById('error-alert-mobile');
+                                const errText = document.getElementById('error-text-mobile');
+                                if (errText) errText.textContent = `Anda terdeteksi di luar radius cabang (${oor.distance}m / maks ${OOR_CFG.branchRadius}m). Silakan isi Alasan Dinas Luar (minimal 5 karakter) lalu klik Kirim.`;
+                                if (errAlert) errAlert.classList.remove('hidden');
+                                if (ketEl) {
+                                    ketEl.placeholder = 'Wajib isi alasan dinas luar (min. 5 karakter)...';
+                                    ketEl.focus();
+                                }
+                            } else if (latVal && lngVal) {
+                                if (ketEl && ketEl.value.trim() === '') {
+                                    ketEl.value = AUTO_DESC_DEFAULT;
+                                }
+                                form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                            }
+                        }
                     }
                 });
-            });
+            }
+
+            if (captureBtn) captureBtn.addEventListener('click', () => capturePhotoMobile(false));
 
             function resetToCamera() { confirmView.classList.add('hidden'); liveView.classList.remove('hidden'); startCameraMobile(); }
             retakeBtn.addEventListener('click', resetToCamera);
@@ -930,11 +1082,13 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
 
             form.addEventListener('submit', function (e) {
                 e.preventDefault();
+                if (isSubmittingMobile) return;
                 const errorAlertMobile = document.getElementById('error-alert-mobile');
                 errorAlertMobile.classList.add('hidden');
                 if (!document.getElementById('latitude-mobile').value || !document.getElementById('longitude-mobile').value) { if (typeof showToast === 'function') showToast('Harap tunggu lokasi didapatkan!', 'warning'); return; }
                 if (!fotoInput.value) { if (typeof showToast === 'function') showToast('Harap ambil foto terlebih dahulu!', 'warning'); return; }
                 if (document.getElementById('keterangan-mobile').value.trim() === '') { if (typeof showToast === 'function') showToast('Keterangan wajib diisi!', 'warning'); return; }
+                isSubmittingMobile = true;
                 submitBtn.disabled = true; submitBtn.innerHTML = '<span class="spinner"></span> Mengirim...'; submitBtn.classList.add('opacity-75', 'cursor-wait');
 
                 fetch('{{ route("shared.absensi.absen-masuk") }}', {
@@ -943,6 +1097,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     .then(response => response.json().then(data => ({ status: response.status, body: data })))
                     .then(res => { if (res.status === 200 && res.body.success) window.showSuccessScreen(); else throw new Error(res.body.message || 'Gagal melakukan absen'); })
                     .catch(error => {
+                        isSubmittingMobile = false;
                         document.getElementById('error-text-mobile').textContent = error.message;
                         errorAlertMobile.classList.remove('hidden'); errorAlertMobile.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         if (typeof showToast === 'function') showToast(error.message, 'error');
@@ -950,7 +1105,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     });
             });
 
-            if (window.innerWidth < 768) {
+            if (!desktopMQ.matches) {
                 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startCameraMobile);
                 else startCameraMobile();
             }
@@ -965,10 +1120,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             const photoResult = document.getElementById('photo-result-desktop');
             const video = document.getElementById('video-desktop');
             const canvas = document.getElementById('preview-canvas-desktop');
-            const scannerBox = document.getElementById('scanner-box-desktop');
-            const scannerText = document.getElementById('scanner-text-desktop');
             const captureBtn = document.getElementById('captureBtnDesktop');
-            const captureHint = document.getElementById('captureHintDesktop');
             const retakeBtn = document.getElementById('retakeBtnDesktop');
             const fotoBase64 = document.getElementById('foto_base64-desktop');
             const photo = document.getElementById('photo-desktop');
@@ -987,7 +1139,6 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             const charCount = document.getElementById('charCountDesktop');
             const errorAlertDesktop = document.getElementById('error-alert-desktop');
             const errorTextDesktop = document.getElementById('error-text-desktop');
-            const scanLine = document.getElementById('scan-line-anim-desktop');
             const errorBoxDesktop = document.getElementById('error-box-desktop');
             const errorTextScan = document.getElementById('error-text-scan-desktop');
             const stepLocationIcon = document.getElementById('step-location-icon');
@@ -1031,7 +1182,53 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                 enableSubmitCheck();
             });
 
+            let autoTimerDesktop = null;
+            let autoActiveDesktop = false;
+            let isSubmittingDesktop = false;
+
+            function stopAutoVerifyDesktop() {
+                autoActiveDesktop = false;
+                if (autoTimerDesktop) {
+                    clearTimeout(autoTimerDesktop);
+                    autoTimerDesktop = null;
+                }
+            }
+
+            function startAutoVerifyDesktop() {
+                stopAutoVerifyDesktop();
+                autoActiveDesktop = true;
+                setOvalStatus('desktop', 'detecting', 'MENDETEKSI WAJAH...');
+
+                const runLoop = async () => {
+                    if (!autoActiveDesktop || !streamDesktop || !desktopMQ.matches || cameraPreview.style.display === 'none') return;
+                    if (window.FaceVerifier?.verifyLive && video.readyState >= 2 && video.videoWidth > 0) {
+                        try {
+                            const result = await window.FaceVerifier.verifyLive(video);
+                            if (!autoActiveDesktop || !streamDesktop) return;
+                            if (result?.status === 'matched') {
+                                stopAutoVerifyDesktop();
+                                setOvalStatus('desktop', 'matched', 'WAJAH TERVERIFIKASI!');
+                                setTimeout(() => handleCaptureDesktop(true), 220);
+                                return;
+                            } else if (result?.status === 'mismatch') {
+                                setOvalStatus('desktop', 'mismatch', 'WAJAH TIDAK DIKENALI');
+                            } else if (result?.status === 'no_face') {
+                                setOvalStatus('desktop', 'detecting', 'MENDETEKSI WAJAH...');
+                            }
+                        } catch { }
+                    }
+                    if (autoActiveDesktop) {
+                        autoTimerDesktop = setTimeout(runLoop, 180);
+                    }
+                };
+                runLoop();
+            }
+
             async function startCameraDesktop() {
+                if (isStartingDesktop || !desktopMQ.matches) return;
+                isStartingDesktop = true;
+                stopAutoVerifyDesktop();
+
                 const cameraLoading = document.getElementById('camera-loading-desktop');
                 try {
                     if (streamDesktop) {
@@ -1043,37 +1240,40 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     cameraPreview.style.display = 'block';
                     cameraStart.style.display = 'none';
                     if (cameraLoading) cameraLoading.classList.remove('hidden');
-                    scannerBox.classList.add('hidden');
-                    captureBtn.disabled = true;
-                    captureBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
-                    captureBtn.classList.remove('bg-emerald-700', 'hover:bg-emerald-800');
-                    captureHint.textContent = '⏳ Menghubungkan kamera...';
+                    if (captureBtn) {
+                        captureBtn.disabled = true;
+                        captureBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+                        captureBtn.classList.remove('bg-emerald-700', 'hover:bg-emerald-800');
+                    }
 
                     streamDesktop = await openUserCameraStream([
                         { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
                         { video: { facingMode: 'user' }, audio: false },
                         { video: true, audio: false }
                     ]);
+
+                    if (!desktopMQ.matches) {
+                        streamDesktop.getTracks().forEach(t => t.stop());
+                        streamDesktop = null;
+                        return;
+                    }
+
                     video.muted = true;
                     video.srcObject = streamDesktop;
 
-                    await waitForVideoStreamReady(video, 4000);
+                    await waitForVideoStreamReady(video, 2000);
 
                     if (cameraLoading) cameraLoading.classList.add('hidden');
-                    scannerBox.classList.remove('hidden');
                     errorBoxDesktop.classList.add('hidden');
-                    scanLine.classList.remove('scanning');
-                    captureBtn.disabled = false;
-                    captureBtn.classList.remove('bg-gray-400', 'cursor-not-allowed');
-                    captureBtn.classList.add('bg-emerald-700', 'hover:bg-emerald-800');
-                    captureHint.textContent = '✅ Kamera siap, silakan jepret.';
-                    scannerText.textContent = 'Posisikan Wajah Anda';
-                    scannerText.classList.remove('animate-pulse', 'verified');
+                    if (captureBtn) {
+                        captureBtn.disabled = false;
+                        captureBtn.classList.remove('bg-gray-400', 'cursor-not-allowed');
+                        captureBtn.classList.add('bg-emerald-700', 'hover:bg-emerald-800');
+                    }
                     startCameraBtn.innerHTML = '<span class="material-symbols-outlined text-base">videocam</span> Buka Kamera';
 
-                    setTimeout(() => {
-                        if (window.FaceVerifier?.preload) window.FaceVerifier.preload();
-                    }, 200);
+                    if (window.FaceVerifier?.preload) window.FaceVerifier.preload();
+                    startAutoVerifyDesktop();
                 } catch (err) {
                     if (streamDesktop) {
                         streamDesktop.getTracks().forEach(t => t.stop());
@@ -1085,16 +1285,22 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     startCameraBtn.innerHTML = '<span class="material-symbols-outlined text-base">videocam</span> Buka Kamera';
                     photoWarning.innerText = '⚠️ Gagal mengakses kamera: ' + (err.message || 'Izin ditolak.');
                     photoWarning.classList.remove('hidden');
+                } finally {
+                    isStartingDesktop = false;
                 }
             }
 
             window.startCameraDesktopInit = startCameraDesktop;
-            window.stopCameraDesktopInit = function () { if (streamDesktop) { streamDesktop.getTracks().forEach(t => t.stop()); streamDesktop = null; } };
+            window.stopCameraDesktopInit = function () {
+                stopAutoVerifyDesktop();
+                if (streamDesktop) { streamDesktop.getTracks().forEach(t => t.stop()); streamDesktop = null; }
+            };
             startCameraBtn.addEventListener('click', startCameraDesktop);
 
-            function handleCaptureDesktop() {
+            function handleCaptureDesktop(preVerified = false) {
                 if (video.videoWidth === 0) return alert('Kamera belum siap.');
-                captureBtn.disabled = true;
+                stopAutoVerifyDesktop();
+                if (captureBtn) captureBtn.disabled = true;
 
                 const W = 640, H = 480;
                 canvas.width = W; canvas.height = H;
@@ -1118,43 +1324,45 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                 canvas.style.display = 'block';
                 video.pause();
 
-                scanLine.classList.remove('scanning');
-                void scanLine.offsetWidth;
-                scanLine.classList.add('scanning');
-                scannerText.textContent = 'Memindai Wajah...';
-                scannerText.classList.add('animate-pulse');
-                scannerText.classList.remove('verified');
+                setOvalStatus('desktop', preVerified ? 'matched' : 'detecting', preVerified ? 'WAJAH TERVERIFIKASI • MEMPROSES...' : 'MEMINDAI WAJAH...');
 
                 requestAnimationFrame(async () => {
                     let errorMsg = null;
-                    try {
-                        if (window.FaceVerifier?.verify) {
-                            await window.FaceVerifier.verify(canvas);
-                        }
-                    } catch (e) { errorMsg = e; }
-
-                    scanLine.classList.remove('scanning');
+                    if (!preVerified) {
+                        try {
+                            if (window.FaceVerifier?.verify) {
+                                await window.FaceVerifier.verify(canvas);
+                            }
+                        } catch (e) { errorMsg = e; }
+                    }
 
                     if (errorMsg) {
-                        scannerText.textContent = 'Posisikan Wajah Anda';
-                        scannerText.classList.remove('animate-pulse', 'verified');
+                        setOvalStatus('desktop', 'mismatch', 'WAJAH TIDAK DIKENALI');
                         errorTextScan.textContent = errorMsg.message;
                         errorBoxDesktop.classList.remove('hidden');
-                        captureBtn.disabled = false;
-                        captureBtn.innerHTML = '<span class="material-symbols-outlined text-base">refresh</span> Foto Ulang';
-                        captureBtn.onclick = function () {
-                            canvas.classList.add('hidden');
-                            canvas.style.display = 'none';
-                            video.play().catch(() => { });
-                            errorBoxDesktop.classList.add('hidden');
-                            captureBtn.innerHTML = '<span class="material-symbols-outlined text-base">camera</span> Ambil Foto';
-                            captureBtn.onclick = handleCaptureDesktop;
-                        };
+                        if (captureBtn) {
+                            captureBtn.disabled = false;
+                            captureBtn.innerHTML = '<span class="material-symbols-outlined text-base">refresh</span> Foto Ulang';
+                            captureBtn.onclick = function () {
+                                canvas.classList.add('hidden');
+                                canvas.style.display = 'none';
+                                video.play().catch(() => { });
+                                errorBoxDesktop.classList.add('hidden');
+                                captureBtn.innerHTML = '<span class="material-symbols-outlined text-base">camera</span> Ambil Foto';
+                                captureBtn.onclick = () => handleCaptureDesktop(false);
+                                startAutoVerifyDesktop();
+                            };
+                        } else {
+                            setTimeout(() => {
+                                canvas.classList.add('hidden');
+                                canvas.style.display = 'none';
+                                video.play().catch(() => { });
+                                errorBoxDesktop.classList.add('hidden');
+                                startAutoVerifyDesktop();
+                            }, 1800);
+                        }
                     } else {
                         if (streamDesktop) { streamDesktop.getTracks().forEach(t => t.stop()); streamDesktop = null; }
-                        scannerText.textContent = 'Wajah Terverifikasi';
-                        scannerText.classList.remove('animate-pulse');
-                        scannerText.classList.add('verified');
                         fotoBase64.value = canvas.toDataURL('image/jpeg', 0.85);
                         photoTaken.value = '1';
                         faceConfirmed.value = '1';
@@ -1163,19 +1371,42 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                         photoResult.style.display = 'block';
                         updateProgressStep('photo');
                         enableSubmitCheck();
+
+                        if (preVerified) {
+                            if (!latitude.value || !longitude.value) {
+                                await fetchLocationDesktop();
+                            }
+                            const oor = checkOutOfRadius(latitude.value, longitude.value);
+                            if (oor.isOut) {
+                                errorTextDesktop.textContent = `Anda terdeteksi di luar radius cabang (${oor.distance}m / maks ${OOR_CFG.branchRadius}m). Silakan isi Alasan Dinas Luar (minimal 5 karakter) lalu klik Kirim.`;
+                                errorAlertDesktop.classList.remove('hidden');
+                                window.scrollToSection('section-desc');
+                                if (keterangan) {
+                                    keterangan.placeholder = 'Wajib isi alasan dinas luar (min. 5 karakter)...';
+                                    keterangan.focus();
+                                }
+                            } else if (latitude.value && longitude.value) {
+                                if (keterangan && keterangan.value.trim() === '') {
+                                    keterangan.value = AUTO_DESC_DEFAULT;
+                                    if (charCount) charCount.textContent = keterangan.value.length + '/500';
+                                }
+                                enableSubmitCheck();
+                                form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                            }
+                        }
                     }
                 });
             }
 
-            captureBtn.onclick = handleCaptureDesktop;
+            if (captureBtn) captureBtn.onclick = () => handleCaptureDesktop(false);
 
             retakeBtn.addEventListener('click', function () {
                 photoResult.style.display = 'none'; cameraPreview.style.display = 'block'; cameraStart.style.display = 'none';
                 fotoBase64.value = ''; photoTaken.value = '0'; faceConfirmed.value = '0';
                 photoWarning.classList.add('hidden'); errorBoxDesktop.classList.add('hidden');
                 canvas.classList.add('hidden'); canvas.style.display = 'none';
-                captureBtn.disabled = true; captureBtn.innerHTML = '<span class="material-symbols-outlined text-base">camera</span> Ambil Foto'; captureBtn.onclick = handleCaptureDesktop;
-                scannerBox.classList.remove('hidden'); startCameraBtn.click();
+                if (captureBtn) { captureBtn.disabled = true; captureBtn.innerHTML = '<span class="material-symbols-outlined text-base">camera</span> Ambil Foto'; captureBtn.onclick = () => handleCaptureDesktop(false); }
+                startCameraDesktop();
             });
 
             async function fetchLocationDesktop(forceFresh = false) {
@@ -1209,10 +1440,13 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             if (getLocationBtn) getLocationBtn.addEventListener('click', () => fetchLocationDesktop(true));
 
             form.addEventListener('submit', function (e) {
-                e.preventDefault(); errorAlertDesktop.classList.add('hidden');
+                e.preventDefault();
+                if (isSubmittingDesktop) return;
+                errorAlertDesktop.classList.add('hidden');
                 if (!latitude.value || !longitude.value) { window.scrollToSection('section-location'); if (typeof showToast === 'function') showToast('Harap dapatkan lokasi terlebih dahulu!', 'warning'); return; }
                 if (!fotoBase64.value || photoTaken.value !== '1') { window.scrollToSection('section-photo'); if (typeof showToast === 'function') showToast('Harap ambil foto selfie!', 'warning'); return; }
                 if (keterangan.value.trim() === '') { window.scrollToSection('section-desc'); if (typeof showToast === 'function') showToast('Keterangan wajib diisi!', 'warning'); return; }
+                isSubmittingDesktop = true;
                 submitBtn.disabled = true; submitBtn.innerHTML = '<span class="spinner"></span> Mengirim...';
 
                 fetch('{{ route("shared.absensi.absen-masuk") }}', {
@@ -1221,6 +1455,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     .then(response => response.json().then(data => ({ status: response.status, body: data })))
                     .then(res => { if (res.status === 200 && res.body.success) window.showSuccessScreen(); else throw new Error(res.body.message || 'Gagal melakukan absen'); })
                     .catch(error => {
+                        isSubmittingDesktop = false;
                         errorTextDesktop.textContent = error.message; errorAlertDesktop.classList.remove('hidden'); errorAlertDesktop.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         if (typeof showToast === 'function') showToast(error.message, 'error');
                         submitBtn.disabled = false; submitBtn.innerHTML = '<span class="material-symbols-outlined text-base">login</span> Kirim Absen Masuk'; enableSubmitCheck();
@@ -1230,13 +1465,29 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             setTimeout(() => {
                 enableSubmitCheck();
                 fetchLocationDesktop();
-                if (window.innerWidth >= 768) startCameraDesktop();
+                if (desktopMQ.matches) startCameraDesktop();
             }, 150);
         })();
 
-        window.addEventListener('resize', () => {
-            if (window.innerWidth < 768) window.stopCameraDesktopInit?.();
-            else window.stopCameraMobileInit?.();
-        });
+        function syncViewportCamera() {
+            if (desktopMQ.matches) {
+                window.stopCameraMobileInit?.();
+                const photoTakenDesktop = document.getElementById('photo_taken-desktop');
+                if (!streamDesktop && (!photoTakenDesktop || photoTakenDesktop.value !== '1')) {
+                    window.startCameraDesktopInit?.();
+                }
+            } else {
+                window.stopCameraDesktopInit?.();
+                const confirmMobile = document.getElementById('confirmation-fullscreen');
+                const scanMobile = document.getElementById('scanning-view-mobile');
+                const onLiveMobile = (!confirmMobile || confirmMobile.classList.contains('hidden')) && (!scanMobile || scanMobile.classList.contains('hidden'));
+                if (!streamMobile && onLiveMobile) {
+                    window.startCameraMobileInit?.();
+                }
+            }
+        }
+        if (desktopMQ.addEventListener) desktopMQ.addEventListener('change', syncViewportCamera);
+        else if (desktopMQ.addListener) desktopMQ.addListener(syncViewportCamera);
+        window.addEventListener('orientationchange', () => setTimeout(syncViewportCamera, 200));
     </script>
     @endpush

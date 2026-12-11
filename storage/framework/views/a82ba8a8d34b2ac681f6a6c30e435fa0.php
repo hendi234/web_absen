@@ -1,2 +1,0 @@
-<?php echo $__env->make('placeholder', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
-<?php /**PATH C:\Users\hi\web_absen\resources\views/superadmin/recycle-bin/index.blade.php ENDPATH**/ ?>

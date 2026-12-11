@@ -523,7 +523,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
 @endsection
 
 @push('scripts')
-<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.min.js"></script>
+<script defer src="{{ asset('js/face-api.min.js') }}"></script>
 <script>
     let mediaStreamMobile = null;
     let mediaStreamDesktop = null;
@@ -555,7 +555,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
                 } catch (_) { }
             }
 
-            const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+            const MODEL_URL = '{{ asset("face-api-model") }}';
             try {
                 await Promise.all([
                     faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),

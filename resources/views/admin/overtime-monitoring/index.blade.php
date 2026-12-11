@@ -375,7 +375,7 @@ $statusLabelsId = [
             }
 
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+            script.src = '{{ asset("vendor/chartjs/chart.umd.min.js") }}';
             script.async = true;
             script.setAttribute('data-chartjs-loader', 'true');
             script.onload = callback;

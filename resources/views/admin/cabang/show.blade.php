@@ -179,7 +179,7 @@ $hasCoords = !empty($cabang->latitude) && !empty($cabang->longitude);
 
 @push('styles')
 @if($hasCoords)
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}" />
 <style>
     #map {
         z-index: 1;
@@ -194,7 +194,7 @@ $hasCoords = !empty($cabang->latitude) && !empty($cabang->longitude);
 
 @push('scripts')
 @if($hasCoords)
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const mapEl = document.getElementById('map');

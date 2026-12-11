@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\TimeOffService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 
 class DashboardController extends Controller
@@ -76,7 +77,7 @@ class DashboardController extends Controller
     {
         if ($employe) {
             try {
-                $ctType = LeaveType::where('code', 'CT')->first();
+                $ctType = Cache::remember('leave_type_ct', 600, fn () => LeaveType::where('code', 'CT')->first());
                 if ($ctType && $this->timeOffService) {
                     $balance = $this->timeOffService->getActiveBalance($employe, $ctType);
                     if ($balance !== null) {
@@ -221,9 +222,14 @@ class DashboardController extends Controller
         $approvedTimeOffs = collect();
         if ($employeId) {
             try {
+                $minLeaveDate = $nowTz->copy()->subDays(120)->format('Y-m-d');
                 $approvedTimeOffs = TimeOffRequest::with('leaveType')
                     ->where('employes_id', $employeId)
                     ->whereIn('status', ['approved', 'disetujui'])
+                    ->where(function ($q) use ($minLeaveDate) {
+                        $q->where('end_date', '>=', $minLeaveDate)
+                            ->orWhere('start_date', '>=', $minLeaveDate);
+                    })
                     ->orderByDesc('start_date')
                     ->get();
             } catch (\Throwable $e) {
@@ -232,12 +238,7 @@ class DashboardController extends Controller
         }
 
         // ========== RIWAYAT PRESENSI TERBARU (TERMASUK HARI INI & CUTI/IZIN) ==========
-        $rawHistory = AbsensiHarian::where(function ($q) use ($user) {
-            $q->where('user_id', $user?->id)
-                ->orWhereHas('absenMasuk', function ($sub) use ($user) {
-                    $sub->where('user_id', $user?->id);
-                });
-        })
+        $rawHistory = AbsensiHarian::where('user_id', $user?->id)
             ->where('tanggal', '<=', $todayStr)
             ->with(['absenMasuk', 'absenKeluar'])
             ->orderBy('tanggal', 'desc')
@@ -349,12 +350,7 @@ class DashboardController extends Controller
 
         // ========== TOTAL KEHADIRAN BULAN INI ==========
         $totalHadirBulanIni = AbsensiHarian::approvedAttendance()
-            ->where(function ($q) use ($user) {
-            $q->where('user_id', $user?->id)
-                ->orWhereHas('absenMasuk', function ($sub) use ($user) {
-                    $sub->where('user_id', $user?->id);
-                });
-        })
+            ->where('user_id', $user?->id)
             ->whereBetween('tanggal', [$monthStart, $monthEnd])
             ->distinct('tanggal')
             ->count('tanggal');
@@ -371,15 +367,17 @@ class DashboardController extends Controller
         $namaBulanLabel = $nowTz->locale('id')->translatedFormat('F');
 
         // ========== PENGUMUMAN AKTIF ==========
-        $pengumuman = Pengumuman::query()
-            ->select(['id', 'judul', 'isi', 'kategori', 'gambar', 'tanggal_publikasi', 'created_at'])
-            ->where('status_aktif', true)
-            ->where(function ($query) {
-                $query->whereNull('tanggal_publikasi')->orWhere('tanggal_publikasi', '<=', now());
-            })
-            ->orderByRaw('COALESCE(tanggal_publikasi, created_at) DESC')
-            ->take(5)
-            ->get();
+        $pengumuman = Cache::remember('dashboard_pengumuman_aktif', 60, function () {
+            return Pengumuman::query()
+                ->select(['id', 'judul', 'isi', 'kategori', 'gambar', 'tanggal_publikasi', 'created_at'])
+                ->where('status_aktif', true)
+                ->where(function ($query) {
+                    $query->whereNull('tanggal_publikasi')->orWhere('tanggal_publikasi', '<=', now());
+                })
+                ->orderByRaw('COALESCE(tanggal_publikasi, created_at) DESC')
+                ->take(5)
+                ->get();
+        });
 
         // ========== ROUTE MENU ==========
         $cutiIzinUrl = Route::has('shared.time-off.index')

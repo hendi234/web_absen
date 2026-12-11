@@ -1398,36 +1398,23 @@ class DashboardController extends Controller
         $type = $httpRequest->input('type', 'time_off');
 
         try {
-            if ($type === 'overtime') {
-                /** @var OvertimeApprovalController $overtimeController */
-                $overtimeController = app(OvertimeApprovalController::class);
-                $response = $overtimeController->approve((int) $id);
-                $message = session('success') ?? session('error') ?? 'Pengajuan lembur diproses.';
-                $ok = !session()->has('error');
+            /** @var \App\Models\User $actor */
+            $actor = Auth::user();
+            /** @var \App\Services\AtasanApprovalService $approvalService */
+            $approvalService = app(\App\Services\AtasanApprovalService::class);
 
-                if ($httpRequest->expectsJson() || $httpRequest->ajax()) {
-                    return response()->json([
-                        'success' => $ok,
-                        'message' => $message,
-                    ], $ok ? 200 : 422);
-                }
-                return $response;
-            }
-
-            /** @var TimeOffApprovalController $timeOffController */
-            $timeOffController = app(TimeOffApprovalController::class);
-            $response = $timeOffController->approve((int) $id);
-            $message = session('success') ?? session('error') ?? 'Pengajuan Time Off diproses.';
-            $ok = !session()->has('error');
+            $result = $type === 'overtime'
+                ? $approvalService->approveOvertime($actor, (int) $id)
+                : $approvalService->approveTimeOff($actor, (int) $id);
 
             if ($httpRequest->expectsJson() || $httpRequest->ajax()) {
                 return response()->json([
-                    'success' => $ok,
-                    'message' => $message,
-                ], $ok ? 200 : 422);
+                    'success' => $result['success'],
+                    'message' => $result['message'],
+                ], $result['status']);
             }
 
-            return $response;
+            return back()->with($result['success'] ? 'success' : 'error', $result['message']);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
@@ -1452,36 +1439,24 @@ class DashboardController extends Controller
         $type = $httpRequest->input('type', 'time_off');
 
         try {
-            if ($type === 'overtime') {
-                /** @var OvertimeApprovalController $overtimeController */
-                $overtimeController = app(OvertimeApprovalController::class);
-                $response = $overtimeController->reject($httpRequest, (int) $id);
-                $message = session('success') ?? session('error') ?? 'Pengajuan lembur ditolak.';
-                $ok = !session()->has('error');
+            /** @var \App\Models\User $actor */
+            $actor = Auth::user();
+            /** @var \App\Services\AtasanApprovalService $approvalService */
+            $approvalService = app(\App\Services\AtasanApprovalService::class);
 
-                if ($httpRequest->expectsJson() || $httpRequest->ajax()) {
-                    return response()->json([
-                        'success' => $ok,
-                        'message' => $message,
-                    ], $ok ? 200 : 422);
-                }
-                return $response;
-            }
-
-            /** @var TimeOffApprovalController $timeOffController */
-            $timeOffController = app(TimeOffApprovalController::class);
-            $response = $timeOffController->reject($httpRequest, (int) $id);
-            $message = session('success') ?? session('error') ?? 'Pengajuan Time Off ditolak.';
-            $ok = !session()->has('error');
+            $reason = $httpRequest->input('reason');
+            $result = $type === 'overtime'
+                ? $approvalService->rejectOvertime($actor, (int) $id, $reason)
+                : $approvalService->rejectTimeOff($actor, (int) $id, $reason);
 
             if ($httpRequest->expectsJson() || $httpRequest->ajax()) {
                 return response()->json([
-                    'success' => $ok,
-                    'message' => $message,
-                ], $ok ? 200 : 422);
+                    'success' => $result['success'],
+                    'message' => $result['message'],
+                ], $result['status']);
             }
 
-            return $response;
+            return back()->with($result['success'] ? 'success' : 'error', $result['message']);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,

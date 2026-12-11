@@ -542,48 +542,6 @@ class AbsensiController extends Controller
         return view('shared.absensi.detail', compact('absensi'));
     }
 
-    public function export(Request $request): Response
-    {
-        $user = Auth::user();
-        $timezone = $this->getBranchTimezone();
-        $startDate = $request->get('start_date', Carbon::now($timezone)->startOfMonth()->format('Y-m-d'));
-        $endDate = $request->get('end_date', Carbon::now($timezone)->format('Y-m-d'));
-
-        $history = AbsensiHarian::where(function ($query) use ($user) {
-            $query->where('user_id', $user->id)
-                ->orWhereHas('absenMasuk', function ($q) use ($user) {
-                    $q->where('user_id', $user->id);
-                });
-        })->with(['absenMasuk', 'absenKeluar'])->whereBetween('tanggal', [$startDate, $endDate])->orderBy('tanggal', 'desc')->get();
-
-        $filename = "absensi_history_{$startDate}_to_{$endDate}.csv";
-        $handle = fopen('php://temp', 'w+');
-
-        fputcsv($handle, ['Tanggal', 'Jam Masuk', 'Jam Keluar', 'Durasi Kerja', 'Alamat Masuk', 'Alamat Keluar', 'Keterangan Masuk', 'Keterangan Keluar', 'Status']);
-
-        foreach ($history as $item) {
-            $durasi = $this->reportService->calculateWorkDuration($item, $user, $timezone);
-
-            fputcsv($handle, [
-                $item->tanggal,
-                $item->absenMasuk?->time_attendance ? Carbon::parse($item->absenMasuk->time_attendance)->format('H:i:s') : '-',
-                $item->absenKeluar?->time_attendance ? Carbon::parse($item->absenKeluar->time_attendance)->format('H:i:s') : '-',
-                $durasi,
-                $item->absenMasuk?->location_name ?? ($item->absenMasuk?->latitude ? "Lat: {$item->absenMasuk->latitude}, Long: {$item->absenMasuk->longitude}" : '-'),
-                $item->absenKeluar?->location_name ?? ($item->absenKeluar?->latitude ? "Lat: {$item->absenKeluar->latitude}, Long: {$item->absenKeluar->longitude}" : '-'),
-                $item->absenMasuk?->desc ?? '-',
-                $item->absenKeluar?->desc ?? '-',
-                $item->status ? 'Sedang Bekerja' : 'Selesai'
-            ]);
-        }
-
-        rewind($handle);
-        $csvContent = stream_get_contents($handle);
-        fclose($handle);
-
-        return response($csvContent, 200)->header('Content-Type', 'text/csv')->header('Content-Disposition', "attachment; filename=\"{$filename}\"");
-    }
-
     private function resolveLocationName($user, float $latitude, float $longitude, ?string $clientLocationName): string
     {
         $cabang = $user->employe?->cabang;

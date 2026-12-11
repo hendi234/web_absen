@@ -135,158 +135,32 @@ class TimeOffApprovalController extends Controller
 
     public function approve(int $id)
     {
-        $atasan = $this->resolveEmploye(Auth::user());
-        $alreadyProcessed = false;
-        $routedToOwner = false;
-        $unauthorized = false;
-        $successMessage = 'Pengajuan Time Off berhasil disetujui (Final) dan saldo cuti telah diperbarui.';
-        $hasCurrentApproverCol = Schema::hasColumn('time_off_requests', 'current_approver_id');
+        /** @var \App\Models\User $actor */
+        $actor = Auth::user();
+        $result = app(\App\Services\AtasanApprovalService::class)->approveTimeOff($actor, $id);
 
-        DB::transaction(function () use ($id, $atasan, &$alreadyProcessed, &$routedToOwner, &$unauthorized, &$successMessage, $hasCurrentApproverCol) {
-            $timeOffRequest = TimeOffRequest::with(['employes.division', 'employes.user', 'leaveType'])
-                ->lockForUpdate()
-                ->findOrFail($id);
-
-            if ($this->isRoutedToOwnerOrManagement($timeOffRequest, 'time_off')) {
-                $routedToOwner = true;
-                return;
-            }
-
-            $assignedApproverId = $hasCurrentApproverCol && $timeOffRequest->current_approver_id
-                ? (int) $timeOffRequest->current_approver_id
-                : null;
-
-            $isAssignedApprover = $assignedApproverId !== null && (int) ($atasan?->id ?? 0) === $assignedApproverId;
-            if (!$isAssignedApprover && !$this->canAtasanApproveRequester($atasan, $timeOffRequest->employes, $assignedApproverId)) {
-                $unauthorized = true;
-                return;
-            }
-
-            if ($timeOffRequest->status !== 'pending') {
-                $alreadyProcessed = true;
-                return;
-            }
-
-            $next = $timeOffRequest->employes
-                ? $this->routingService->resolveNextApprover($timeOffRequest->employes, $atasan, 'time_off')
-                : ['stage' => 'completed', 'approver_employe_id' => null, 'is_final' => true];
-
-            if ($next['stage'] === 'atasan' && !empty($next['approver_employe_id']) && (int) $next['approver_employe_id'] !== (int) ($atasan?->id ?? 0)) {
-                $updateData = [
-                    'manager_status' => 'pending',
-                    'manager_approved_by' => $atasan?->id,
-                    'manager_approved_at' => now(),
-                    'manager_rejected_reason' => null,
-                ];
-                if ($hasCurrentApproverCol) {
-                    $updateData['current_approver_id'] = $next['approver_employe_id'];
-                }
-                $timeOffRequest->update($updateData);
-                $successMessage = 'Pengajuan Time Off disetujui dan diteruskan ke atasan berikutnya.';
-                return;
-            }
-
-            if ($next['stage'] === 'management') {
-                $updateData = [
-                    'manager_status' => 'approved',
-                    'manager_approved_by' => $atasan?->id,
-                    'manager_approved_at' => now(),
-                    'manager_rejected_reason' => null,
-                ];
-                if ($hasCurrentApproverCol) {
-                    $updateData['current_approver_id'] = $next['approver_employe_id'];
-                }
-                $timeOffRequest->update($updateData);
-                $successMessage = 'Pengajuan Time Off disetujui dan diteruskan ke Owner (Management).';
-                return;
-            }
-
-            $updateData = [
-                'manager_status' => 'approved',
-                'manager_approved_by' => $atasan?->id,
-                'manager_approved_at' => now(),
-                'manager_rejected_reason' => null,
-                'status' => 'approved',
-                'hrd_status' => 'approved',
-            ];
-            if ($hasCurrentApproverCol) {
-                $updateData['current_approver_id'] = null;
-            }
-            $timeOffRequest->update($updateData);
-
-            $this->timeOffService->applyApprovedTimeOff($timeOffRequest);
-        });
-
-        if ($unauthorized) {
-            return back()->with('error', 'Anda tidak memiliki hak atau bukan approver aktif untuk pengajuan ini.');
-        }
-
-        if ($routedToOwner) {
-            return back()->with('error', 'Pengajuan ini diarahkan langsung ke Owner / Management sesuai rute.');
-        }
-
-        if ($alreadyProcessed) {
-            return back()->with('error', 'Pengajuan sudah diproses sebelumnya.');
+        if (!$result['success']) {
+            return back()->with('error', $result['message']);
         }
 
         return redirect()->route('atasan.time-off-approval.index')
-            ->with('success', $successMessage);
+            ->with('success', $result['message']);
     }
 
     public function reject(Request $request, int $id)
     {
         $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
-        $atasan = $this->resolveEmploye(Auth::user());
-        $alreadyProcessed = false;
-        $unauthorized = false;
-        $hasCurrentApproverCol = Schema::hasColumn('time_off_requests', 'current_approver_id');
 
-        DB::transaction(function () use ($request, $id, $atasan, &$alreadyProcessed, &$unauthorized, $hasCurrentApproverCol) {
-            $timeOffRequest = TimeOffRequest::with(['employes.division', 'employes.user', 'leaveType'])
-                ->lockForUpdate()
-                ->findOrFail($id);
+        /** @var \App\Models\User $actor */
+        $actor = Auth::user();
+        $result = app(\App\Services\AtasanApprovalService::class)->rejectTimeOff($actor, $id, $request->input('reason'));
 
-            $assignedApproverId = $hasCurrentApproverCol && $timeOffRequest->current_approver_id
-                ? (int) $timeOffRequest->current_approver_id
-                : null;
-
-            $isAssignedApprover = $assignedApproverId !== null && (int) ($atasan?->id ?? 0) === $assignedApproverId;
-            if (!$isAssignedApprover && !$this->canAtasanApproveRequester($atasan, $timeOffRequest->employes, $assignedApproverId)) {
-                $unauthorized = true;
-                return;
-            }
-
-            if ($timeOffRequest->status !== 'pending') {
-                $alreadyProcessed = true;
-                return;
-            }
-
-            $rejectData = [
-                'manager_status' => 'rejected',
-                'manager_approved_by' => $atasan?->id,
-                'manager_approved_at' => now(),
-                'manager_rejected_reason' => $request->input('reason'),
-                'status' => 'rejected',
-                'hrd_status' => 'rejected',
-            ];
-            if ($hasCurrentApproverCol) {
-                $rejectData['current_approver_id'] = null;
-            }
-            $timeOffRequest->update($rejectData);
-
-            $this->timeOffService->restoreBalanceForCancelledOrRejectedRequest($timeOffRequest);
-        });
-
-        if ($unauthorized) {
-            return back()->with('error', 'Anda tidak memiliki hak untuk menolak pengajuan ini.');
-        }
-
-        if ($alreadyProcessed) {
-            return back()->with('error', 'Pengajuan sudah diproses sebelumnya.');
+        if (!$result['success']) {
+            return back()->with('error', $result['message']);
         }
 
         return redirect()->route('atasan.time-off-approval.index')
-            ->with('success', 'Pengajuan Time Off ditolak.');
+            ->with('success', $result['message']);
     }
 
     public function reset(int $id)

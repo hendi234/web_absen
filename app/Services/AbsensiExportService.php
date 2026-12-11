@@ -31,27 +31,15 @@ class AbsensiExportService
             return 'Semua Divisi';
         }
 
-        foreach (['divisions', 'divisi', 'departments'] as $table) {
-            if (Schema::hasTable($table) && Schema::hasColumn($table, 'id')) {
-                $nameCol = Schema::hasColumn($table, 'name')
-                    ? 'name'
-                    : (Schema::hasColumn($table, 'nama_divisi')
-                        ? 'nama_divisi'
-                        : (Schema::hasColumn($table, 'nama') ? 'nama' : null));
+        $names = DB::table('divisions')
+            ->whereIn('id', $divisionIds)
+            ->orderBy('name')
+            ->pluck('name')
+            ->filter()
+            ->toArray();
 
-                if ($nameCol) {
-                    $names = DB::table($table)
-                        ->whereIn('id', $divisionIds)
-                        ->orderBy($nameCol)
-                        ->pluck($nameCol)
-                        ->filter()
-                        ->toArray();
-
-                    if (!empty($names)) {
-                        return implode(', ', $names);
-                    }
-                }
-            }
+        if (!empty($names)) {
+            return implode(', ', $names);
         }
 
         return 'ID: ' . implode(', ', $divisionIds);
@@ -460,9 +448,8 @@ class AbsensiExportService
         }
 
         $employeId = $user->employe?->id;
-        $hasEmployeUserCol = Schema::hasColumn('employes', 'user_id');
 
-        if (!$employeId && !$hasEmployeUserCol) {
+        if (!$employeId) {
             return [
                 'is_time_off'          => false,
                 'is_full_day_time_off' => false,
@@ -476,18 +463,7 @@ class AbsensiExportService
         $req = TimeOffRequest::with(['leaveType', 'employes', 'managerApprover', 'adminApprover', 'ownerApprover'])
             ->whereDate('start_date', '<=', $tanggalStr)
             ->whereDate('end_date', '>=', $tanggalStr)
-            ->whereHas('employes', function ($q) use ($employeId, $hasEmployeUserCol, $user) {
-                if ($employeId && $hasEmployeUserCol) {
-                    $q->where(function ($sub) use ($employeId, $user) {
-                        $sub->where('employes.id', $employeId)
-                            ->orWhere('employes.user_id', $user->id);
-                    });
-                } elseif ($employeId) {
-                    $q->where('employes.id', $employeId);
-                } else {
-                    $q->where('employes.user_id', $user->id);
-                }
-            })
+            ->whereHas('employes', fn($q) => $q->where('employes.id', $employeId))
             ->where('status', '!=', 'pending')
             ->where('status', '!=', 'rejected')
             ->where(function ($q) {

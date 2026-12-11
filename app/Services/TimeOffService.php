@@ -241,11 +241,6 @@ class TimeOffService
                 $reasonPart = !empty($freshRequest->reason) ? ' - ' . trim($freshRequest->reason) : '';
                 $descText = "[Time Off: {$leaveType->name}{$codeSuffix}]{$reasonPart}";
 
-                $harianModel = new AbsensiHarian();
-                $harianTable = $harianModel->getTable();
-                $hasEmployesIdCol = Schema::hasColumn($harianTable, 'employes_id');
-                $hasEmployeIdCol = Schema::hasColumn($harianTable, 'employe_id');
-
                 $curr = $start->copy();
                 while ($curr->lte($end)) {
                     $dateStr = $curr->toDateString();
@@ -256,21 +251,14 @@ class TimeOffService
 
                     if ($existingHarian) {
                         if (!$existingHarian->id_attendance_in) {
-                            $updateData = [
+                            $existingHarian->update([
                                 'branch_id' => $user->cabang_id ?? $employe->cabang_id,
                                 'desc'      => $descText,
                                 'status'    => true,
-                            ];
-                            if ($hasEmployesIdCol && empty($existingHarian->employes_id)) {
-                                $updateData['employes_id'] = $employe->id;
-                            }
-                            if ($hasEmployeIdCol && empty($existingHarian->employe_id)) {
-                                $updateData['employe_id'] = $employe->id;
-                            }
-                            $existingHarian->update($updateData);
+                            ]);
                         }
                     } else {
-                        $createData = [
+                        AbsensiHarian::create([
                             'user_id'           => $user->id,
                             'branch_id'         => $user->cabang_id ?? $employe->cabang_id,
                             'id_attendance_in'  => null,
@@ -278,14 +266,7 @@ class TimeOffService
                             'tanggal'           => $dateStr,
                             'desc'              => $descText,
                             'status'            => true,
-                        ];
-                        if ($hasEmployesIdCol) {
-                            $createData['employes_id'] = $employe->id;
-                        }
-                        if ($hasEmployeIdCol) {
-                            $createData['employe_id'] = $employe->id;
-                        }
-                        AbsensiHarian::create($createData);
+                        ]);
                     }
 
                     $curr->addDay();

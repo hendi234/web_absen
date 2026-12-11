@@ -100,158 +100,32 @@ class OvertimeApprovalController extends Controller
 
     public function approve(int $id)
     {
-        $atasan = $this->resolveEmploye(Auth::user());
-        $alreadyProcessed = false;
-        $routedToOwner = false;
-        $unauthorized = false;
-        $successMessage = 'Pengajuan lembur berhasil disetujui (Final).';
-        $hasCurrentApproverCol = Schema::hasColumn('overtime_requests', 'current_approver_id');
+        /** @var \App\Models\User $actor */
+        $actor = Auth::user();
+        $result = app(\App\Services\AtasanApprovalService::class)->approveOvertime($actor, $id);
 
-        DB::transaction(function () use ($id, $atasan, &$alreadyProcessed, &$routedToOwner, &$unauthorized, &$successMessage, $hasCurrentApproverCol) {
-            $overtimeRequest = OvertimeRequest::with(['employes.division', 'employes.user'])
-                ->lockForUpdate()
-                ->findOrFail($id);
-
-            if ($this->isRoutedToOwnerOrManagement($overtimeRequest, 'overtime')) {
-                $routedToOwner = true;
-                return;
-            }
-
-            $assignedApproverId = $hasCurrentApproverCol && $overtimeRequest->current_approver_id
-                ? (int) $overtimeRequest->current_approver_id
-                : null;
-
-            $isAssignedApprover = $assignedApproverId !== null && (int) ($atasan?->id ?? 0) === $assignedApproverId;
-            if (!$isAssignedApprover && !$this->canAtasanApproveRequester($atasan, $overtimeRequest->employes, $assignedApproverId)) {
-                $unauthorized = true;
-                return;
-            }
-
-            if ($overtimeRequest->status !== 'pending') {
-                $alreadyProcessed = true;
-                return;
-            }
-
-            $next = $overtimeRequest->employes
-                ? $this->routingService->resolveNextApprover($overtimeRequest->employes, $atasan, 'overtime')
-                : ['stage' => 'completed', 'approver_employe_id' => null, 'is_final' => true];
-
-            if ($next['stage'] === 'atasan' && !empty($next['approver_employe_id']) && (int) $next['approver_employe_id'] !== (int) ($atasan?->id ?? 0)) {
-                $updateData = [
-                    'manager_status' => 'pending',
-                    'manager_approved_by' => $atasan?->id,
-                    'manager_approved_at' => now(),
-                    'manager_rejected_reason' => null,
-                ];
-                if ($hasCurrentApproverCol) {
-                    $updateData['current_approver_id'] = $next['approver_employe_id'];
-                }
-                $overtimeRequest->update($updateData);
-                $successMessage = 'Pengajuan lembur disetujui dan diteruskan ke atasan berikutnya.';
-                return;
-            }
-
-            if ($next['stage'] === 'management') {
-                $updateData = [
-                    'manager_status' => 'approved',
-                    'manager_approved_by' => $atasan?->id,
-                    'manager_approved_at' => now(),
-                    'manager_rejected_reason' => null,
-                ];
-                if ($hasCurrentApproverCol) {
-                    $updateData['current_approver_id'] = $next['approver_employe_id'];
-                }
-                $overtimeRequest->update($updateData);
-                $successMessage = 'Pengajuan lembur disetujui dan diteruskan ke Owner (Management).';
-                return;
-            }
-
-            $updateData = [
-                'manager_status' => 'approved',
-                'manager_approved_by' => $atasan?->id,
-                'manager_approved_at' => now(),
-                'manager_rejected_reason' => null,
-                'status' => 'approved',
-                'hrd_status' => 'approved',
-            ];
-            if ($hasCurrentApproverCol) {
-                $updateData['current_approver_id'] = null;
-            }
-            $overtimeRequest->update($updateData);
-
-            $this->overtimeService->applyApprovedOvertime($overtimeRequest);
-        });
-
-        if ($unauthorized) {
-            return back()->with('error', 'Anda tidak memiliki hak atau bukan approver aktif untuk pengajuan lembur ini.');
-        }
-
-        if ($routedToOwner) {
-            return back()->with('error', 'Pengajuan lembur ini diarahkan langsung ke Owner / Management sesuai rute.');
-        }
-
-        if ($alreadyProcessed) {
-            return back()->with('error', 'Pengajuan lembur sudah diproses sebelumnya.');
+        if (!$result['success']) {
+            return back()->with('error', $result['message']);
         }
 
         return redirect()->route('atasan.overtime-approval.index')
-            ->with('success', $successMessage);
+            ->with('success', $result['message']);
     }
 
     public function reject(Request $request, int $id)
     {
         $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
-        $atasan = $this->resolveEmploye(Auth::user());
-        $alreadyProcessed = false;
-        $unauthorized = false;
-        $hasCurrentApproverCol = Schema::hasColumn('overtime_requests', 'current_approver_id');
 
-        DB::transaction(function () use ($request, $id, $atasan, &$alreadyProcessed, &$unauthorized, $hasCurrentApproverCol) {
-            $overtimeRequest = OvertimeRequest::with(['employes.division', 'employes.user'])
-                ->lockForUpdate()
-                ->findOrFail($id);
+        /** @var \App\Models\User $actor */
+        $actor = Auth::user();
+        $result = app(\App\Services\AtasanApprovalService::class)->rejectOvertime($actor, $id, $request->input('reason'));
 
-            $assignedApproverId = $hasCurrentApproverCol && $overtimeRequest->current_approver_id
-                ? (int) $overtimeRequest->current_approver_id
-                : null;
-
-            $isAssignedApprover = $assignedApproverId !== null && (int) ($atasan?->id ?? 0) === $assignedApproverId;
-            if (!$isAssignedApprover && !$this->canAtasanApproveRequester($atasan, $overtimeRequest->employes, $assignedApproverId)) {
-                $unauthorized = true;
-                return;
-            }
-
-            if ($overtimeRequest->status !== 'pending') {
-                $alreadyProcessed = true;
-                return;
-            }
-
-            $rejectData = [
-                'manager_status' => 'rejected',
-                'manager_approved_by' => $atasan?->id,
-                'manager_approved_at' => now(),
-                'manager_rejected_reason' => $request->input('reason'),
-                'status' => 'rejected',
-                'hrd_status' => 'rejected',
-            ];
-            if ($hasCurrentApproverCol) {
-                $rejectData['current_approver_id'] = null;
-            }
-            $overtimeRequest->update($rejectData);
-
-            $this->overtimeService->restoreOvertime($overtimeRequest);
-        });
-
-        if ($unauthorized) {
-            return back()->with('error', 'Anda tidak memiliki hak untuk menolak pengajuan lembur ini.');
-        }
-
-        if ($alreadyProcessed) {
-            return back()->with('error', 'Pengajuan lembur sudah diproses sebelumnya.');
+        if (!$result['success']) {
+            return back()->with('error', $result['message']);
         }
 
         return redirect()->route('atasan.overtime-approval.index')
-            ->with('success', 'Pengajuan lembur ditolak.');
+            ->with('success', $result['message']);
     }
 
     public function reset(int $id)

@@ -109,18 +109,22 @@ class AbsensiHarian extends Model
 
     public function getUserAttribute()
     {
-        if ($this->relationLoaded('user') && $this->getRelation('user')) {
-            return $this->getRelation('user');
+        $directUser = $this->getRelationValue('user');
+        if ($directUser) {
+            return $directUser;
         }
-        if (!empty($this->attributes['user_id'])) {
-            return User::find($this->attributes['user_id']);
+
+        if ($this->relationLoaded('absenMasuk') && $this->getRelation('absenMasuk')) {
+            $inUser = $this->getRelation('absenMasuk')->getRelationValue('user');
+            if ($inUser) {
+                return $inUser;
+            }
         }
-        if ($this->absenMasuk) {
-            return $this->absenMasuk->user;
+
+        if ($this->relationLoaded('absenKeluar') && $this->getRelation('absenKeluar')) {
+            return $this->getRelation('absenKeluar')->getRelationValue('user');
         }
-        if ($this->absenKeluar) {
-            return $this->absenKeluar->user;
-        }
-        return null;
+
+        return $this->absenMasuk?->user ?? $this->absenKeluar?->user;
     }
 }

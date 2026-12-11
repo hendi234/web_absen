@@ -3,10 +3,11 @@
 <?php $__env->startSection('title', 'Rekap Absensi Harian'); ?>
 
 <?php
-$roleId = auth()->user()->id_roles;
-if ($roleId == 1) {
+/** @var \App\Models\User $authUser */
+$authUser = auth()->user();
+if ($authUser->isSuperAdmin()) {
 $routePrefix = 'superadmin.';
-} elseif ($roleId == 3) {
+} elseif ($authUser->id_roles == 3) {
 $routePrefix = 'management.';
 } else {
 $routePrefix = 'admin.';
@@ -94,7 +95,14 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                 </div>
             </div>
 
-            <div class="shrink-0">
+            <div class="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <?php if(\Illuminate\Support\Facades\Route::has($routePrefix . 'absensi.import-fingerspot')): ?>
+                <button type="button" onclick="openImportModal()"
+                    class="inline-flex items-center gap-2 rounded-xl bg-emerald-950/35 border border-white/25 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-950/55 transition cursor-pointer w-full sm:w-auto justify-center backdrop-blur-sm">
+                    <span class="material-symbols-outlined text-base">upload_file</span>
+                    Import Finger Spot
+                </button>
+                <?php endif; ?>
                 <button type="button" onclick="openExportModal()"
                     class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-emerald-800 shadow-sm hover:bg-emerald-50 transition cursor-pointer w-full sm:w-auto justify-center">
                     <span class="material-symbols-outlined text-base">file_download</span>
@@ -103,6 +111,75 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
             </div>
         </div>
     </div>
+
+    
+    <?php if(session('fingerspot_import_summary')): ?>
+    <?php $imp = session('fingerspot_import_summary'); ?>
+    <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                    <span class="material-symbols-outlined text-xl">fingerprint</span>
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-gray-800">Ringkasan Hasil Import Finger Spot</h2>
+                    <p class="text-xs text-gray-500">Total <?php echo e($imp['total_rows']); ?> baris data dibaca dari file Excel.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">Berhasil</p>
+                <p class="text-xl font-bold text-emerald-800 mt-0.5"><?php echo e($imp['success_total']); ?></p>
+                <p class="text-[11px] text-emerald-600"><?php echo e($imp['success_in']); ?> Masuk &bull; <?php echo e($imp['success_out']); ?> Pulang</p>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-100 p-3">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Dilewati (Duplikat)</p>
+                <p class="text-xl font-bold text-amber-800 mt-0.5"><?php echo e($imp['skipped_duplicate']); ?></p>
+                <p class="text-[11px] text-amber-600">Sudah pernah tercatat</p>
+            </div>
+            <div class="rounded-xl bg-sky-50 border border-sky-100 p-3">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-700">Dilewati (Debounce 5m)</p>
+                <p class="text-xl font-bold text-sky-800 mt-0.5"><?php echo e($imp['skipped_debounce']); ?></p>
+                <p class="text-[11px] text-sky-600">Scan ganda beruntun</p>
+            </div>
+            <div class="rounded-xl bg-rose-50 border border-rose-100 p-3">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-rose-700">Gagal</p>
+                <p class="text-xl font-bold text-rose-800 mt-0.5"><?php echo e($imp['failed_count']); ?></p>
+                <p class="text-[11px] text-rose-600">Perlu dicek ulang</p>
+            </div>
+        </div>
+
+        <?php if(!empty($imp['failed_rows'])): ?>
+        <div class="overflow-x-auto rounded-xl border border-rose-100">
+            <table class="min-w-full divide-y divide-rose-100 text-xs">
+                <thead class="bg-rose-50/70 text-rose-800">
+                    <tr>
+                        <th class="px-3 py-2 text-left font-bold">Baris</th>
+                        <th class="px-3 py-2 text-left font-bold">PIN / NIP</th>
+                        <th class="px-3 py-2 text-left font-bold">Nama di Excel</th>
+                        <th class="px-3 py-2 text-left font-bold">Alasan Gagal</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 bg-white">
+                    <?php $__currentLoopData = array_slice($imp['failed_rows'], 0, 50); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $fail): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                    <tr>
+                        <td class="px-3 py-2 font-mono text-gray-600">#<?php echo e($fail['row']); ?></td>
+                        <td class="px-3 py-2 font-semibold text-gray-800"><?php echo e($fail['identifier']); ?></td>
+                        <td class="px-3 py-2 text-gray-700"><?php echo e($fail['name']); ?></td>
+                        <td class="px-3 py-2 text-rose-600"><?php echo e($fail['reason']); ?></td>
+                    </tr>
+                    <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                </tbody>
+            </table>
+            <?php if(count($imp['failed_rows']) > 50): ?>
+            <p class="px-3 py-2 text-[11px] text-gray-500 bg-gray-50">Menampilkan 50 dari <?php echo e(count($imp['failed_rows'])); ?> baris gagal.</p>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 
     
     <div class="bg-white rounded-2xl p-4 md:p-5 border border-gray-200/80 shadow-sm">
@@ -285,6 +362,25 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                             </span>
                             <?php else: ?>
                             <span class="text-xs text-gray-400"><?php echo e($absensi->status_ringkas); ?></span>
+                            <?php endif; ?>
+
+                            <?php if($absensi->is_out_of_radius): ?>
+                            <div class="mt-1">
+                                <?php if($absensi->approval_status === 'pending'): ?>
+                                <span class="inline-flex items-center px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-md border border-amber-200">
+                                    Menunggu ACC Luar Radius
+                                </span>
+                                <?php elseif($absensi->approval_status === 'rejected'): ?>
+                                <span class="inline-flex items-center px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-md border border-rose-200"
+                                    title="<?php echo e($absensi->rejection_reason); ?>">
+                                    Luar Radius Ditolak
+                                </span>
+                                <?php else: ?>
+                                <span class="inline-flex items-center px-2 py-0.5 bg-teal-50 text-teal-700 text-[10px] font-bold rounded-md border border-teal-200">
+                                    Luar Radius Disetujui
+                                </span>
+                                <?php endif; ?>
+                            </div>
                             <?php endif; ?>
                         </td>
                         <td class="py-3 px-3">
@@ -667,7 +763,84 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
             btn.classList.remove('opacity-70', 'cursor-not-allowed');
         }
     });
+
+    function openImportModal() {
+        const modal = document.getElementById('importFingerSpotModal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closeImportModal() {
+        const modal = document.getElementById('importFingerSpotModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
 </script>
 <?php $__env->stopPush(); ?>
+
+
+<?php if(\Illuminate\Support\Facades\Route::has($routePrefix . 'absensi.import-fingerspot')): ?>
+<div id="importFingerSpotModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+        <div class="bg-gradient-to-r from-emerald-800 to-teal-700 px-6 py-4 flex items-center justify-between text-white">
+            <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined">fingerprint</span>
+                <h3 class="text-base font-bold">Import Excel Mesin Finger Spot</h3>
+            </div>
+            <button type="button" onclick="closeImportModal()" class="text-white/80 hover:text-white cursor-pointer">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <form action="<?php echo e(route($routePrefix . 'absensi.import-fingerspot')); ?>" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
+            <?php echo csrf_field(); ?>
+
+            <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3.5 text-xs text-emerald-800 space-y-1.5">
+                <p class="font-bold">Format yang didukung otomatis:</p>
+                <ul class="list-disc pl-4 space-y-0.5 text-emerald-700">
+                    <li><strong>Rekap Harian</strong>: kolom <code>PIN/NIP</code>, <code>Tanggal</code>, <code>Jam Masuk</code>, <code>Jam Pulang</code>.</li>
+                    <li><strong>Raw Scan Log</strong>: kolom <code>PIN/NIP</code>, <code>Tanggal</code>, <code>Jam</code> (atau <code>Waktu Scan</code>), opsional <code>Status (In/Out)</code>.</li>
+                    <li>Pencocokan otomatis via <strong>Finger ID</strong> dengan fallback ke <strong>NIP</strong>, mendukung shift malam, debounce 5 menit, dan aman dari duplikasi upload ulang.</li>
+                </ul>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                    Pilih File Excel (.xlsx / .xls / .csv) <span class="text-rose-500">*</span>
+                </label>
+                <input type="file" name="file" accept=".xlsx,.xls,.csv" required
+                    class="block w-full text-sm text-gray-700 border border-gray-200 rounded-xl cursor-pointer bg-gray-50 p-2.5 focus:outline-none focus:border-emerald-500">
+                <p class="text-[11px] text-gray-400 mt-1">Ukuran maksimal file 10 MB.</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2 border-t border-gray-100">
+                <?php if(\Illuminate\Support\Facades\Route::has($routePrefix . 'absensi.template-fingerspot')): ?>
+                <a href="<?php echo e(route($routePrefix . 'absensi.template-fingerspot')); ?>"
+                    class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition">
+                    <span class="material-symbols-outlined text-sm">download</span>
+                    Download Template .xlsx
+                </a>
+                <?php endif; ?>
+
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeImportModal()"
+                        class="rounded-xl border border-gray-200 px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 transition cursor-pointer shadow-sm">
+                        <span class="material-symbols-outlined text-sm">upload</span>
+                        Mulai Import
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
 <?php $__env->stopSection(); ?>
 <?php echo $__env->make('layouts.app', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH C:\Users\hi\web_absen\resources\views/admin/rekap-absensi/index.blade.php ENDPATH**/ ?>

@@ -407,17 +407,15 @@ class ApprovalRoutingService
     {
         $ids = collect();
 
-        if (Schema::hasColumn('employes', 'atasan_id')) {
-            $directIds = Employe::where('atasan_id', $atasan->id)->pluck('id');
-            $ids = $ids->merge($directIds);
-        }
+        $directIds = Employe::where('atasan_id', $atasan->id)->pluck('id');
+        $ids = $ids->merge($directIds);
 
         $atasanLevel = $this->resolvePositionLevel($atasan);
         if ($atasan->division_id && $atasanLevel > self::LEVEL_STAFF) {
             $divisionPeers = Employe::with('user')
                 ->where('division_id', $atasan->division_id)
                 ->where('id', '!=', $atasan->id)
-                ->when(Schema::hasColumn('employes', 'atasan_id'), fn($q) => $q->whereNull('atasan_id'))
+                ->whereNull('atasan_id')
                 ->get()
                 ->filter(fn(Employe $emp) => $this->resolvePositionLevel($emp) < $atasanLevel)
                 ->pluck('id');
@@ -425,20 +423,18 @@ class ApprovalRoutingService
             $ids = $ids->merge($divisionPeers);
         }
 
-        if (Schema::hasTable('approval_routes')) {
-            $routes = ApprovalRoute::active()
-                ->where('approver_employe_id', $atasan->id)
-                ->get();
+        $routes = ApprovalRoute::active()
+            ->where('approver_employe_id', $atasan->id)
+            ->get();
 
-            foreach ($routes as $route) {
-                if ($route->employe_id) {
-                    $ids->push((int) $route->employe_id);
-                } elseif ($route->division_id) {
-                    $divEmpIds = Employe::where('division_id', $route->division_id)
-                        ->where('id', '!=', $atasan->id)
-                        ->pluck('id');
-                    $ids = $ids->merge($divEmpIds);
-                }
+        foreach ($routes as $route) {
+            if ($route->employe_id) {
+                $ids->push((int) $route->employe_id);
+            } elseif ($route->division_id) {
+                $divEmpIds = Employe::where('division_id', $route->division_id)
+                    ->where('id', '!=', $atasan->id)
+                    ->pluck('id');
+                $ids = $ids->merge($divEmpIds);
             }
         }
 
@@ -515,10 +511,6 @@ class ApprovalRoutingService
      */
     public function findActiveCustomRoute(Employe $employe, string $requestType = 'all'): ?ApprovalRoute
     {
-        if (!Schema::hasTable('approval_routes')) {
-            return null;
-        }
-
         $types = $requestType === 'all' ? ['all'] : [$requestType, 'all'];
 
         $employeRoute = ApprovalRoute::active()

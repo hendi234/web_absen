@@ -12,6 +12,7 @@ use App\Models\Shift;
 use App\Models\User;
 use App\Services\ApprovalRoutingService;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,15 @@ class EmployeeController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
+        $descriptorCheck = $this->normalizeFaceDescriptor($request->input('face_descriptor'));
+        if (!$descriptorCheck['valid']) {
+            return redirect()
+                ->back()
+                ->withErrors(['face_descriptor' => 'Data descriptor wajah tidak valid. Silakan unggah ulang foto wajah yang jelas.'])
+                ->withInput();
+        }
+        $normalizedDescriptor = $descriptorCheck['value'];
+
         $routingService = app(ApprovalRoutingService::class);
         $candidateAtasanId = $request->filled('atasan_id') ? (int) $request->atasan_id : null;
         if ($candidateAtasanId && Schema::hasColumn('employes', 'atasan_id')) {
@@ -126,13 +136,18 @@ class EmployeeController extends Controller
             }
         }
 
+        $uploadedPaths = [];
+        $publicDisk = Storage::disk('public');
+
         DB::beginTransaction();
         try {
             $avatarName = null;
+            $facePath = null;
             if ($request->hasFile('avatar_url')) {
-                $file = $request->file('avatar_url');
-                $avatarName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-                $file->storeAs('public/karyawan', $avatarName);
+                $stored = $this->storeEmployeePhoto($request->file('avatar_url'));
+                $avatarName = $stored['avatar_name'];
+                $facePath = $stored['face_path'];
+                $uploadedPaths = $stored['uploaded_paths'];
             }
 
             $employeData = [
@@ -152,6 +167,14 @@ class EmployeeController extends Controller
                 'updated_by' => Auth::id(),
             ];
 
+            if ($facePath !== null) {
+                $employeData['avatar'] = $facePath;
+            }
+
+            if ($normalizedDescriptor !== null) {
+                $employeData['face_descriptor'] = $normalizedDescriptor;
+            }
+
             if (Schema::hasColumn('employes', 'atasan_id')) {
                 $employeData['atasan_id'] = $candidateAtasanId;
             }
@@ -161,7 +184,6 @@ class EmployeeController extends Controller
             User::create([
                 'name' => $request->name,
                 'nip' => $request->nip,
-                'finger_id' => $request->filled('finger_id') ? trim($request->finger_id) : null,
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
                 'id_roles' => (int) $request->role_id,
@@ -171,7 +193,6 @@ class EmployeeController extends Controller
                 'id_employes' => $employee->id,
                 'permissions' => User::defaultModulePermissionsForRoleId((int) $request->role_id),
                 'avatar_url' => $avatarName,
-                'face_descriptor' => $request->face_descriptor,
             ]);
 
             DB::commit();
@@ -184,6 +205,9 @@ class EmployeeController extends Controller
                 ->with('success', 'Data berhasil ditambahkan.');
         } catch (\Throwable $e) {
             DB::rollBack();
+            if (!empty($uploadedPaths)) {
+                $publicDisk->delete($uploadedPaths);
+            }
             return redirect()
                 ->back()
                 ->withErrors(['general' => 'Gagal menyimpan data: ' . $e->getMessage()])
@@ -253,6 +277,15 @@ class EmployeeController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
+        $descriptorCheck = $this->normalizeFaceDescriptor($request->input('face_descriptor'));
+        if (!$descriptorCheck['valid']) {
+            return redirect()
+                ->back()
+                ->withErrors(['face_descriptor' => 'Data descriptor wajah tidak valid. Silakan unggah ulang foto wajah yang jelas.'])
+                ->withInput();
+        }
+        $normalizedDescriptor = $descriptorCheck['value'];
+
         $routingService = app(ApprovalRoutingService::class);
         $candidateAtasanId = $request->filled('atasan_id') ? (int) $request->atasan_id : null;
         if ($candidateAtasanId && Schema::hasColumn('employes', 'atasan_id')) {
@@ -264,16 +297,20 @@ class EmployeeController extends Controller
             }
         }
 
+        $oldAvatarName = $employee->user?->avatar_url;
+        $oldFacePath = $employee->avatar;
+        $uploadedPaths = [];
+        $publicDisk = Storage::disk('public');
+
         DB::beginTransaction();
         try {
-            $avatarName = $employee->user->avatar_url ?? null;
+            $newAvatarName = null;
+            $newFacePath = null;
             if ($request->hasFile('avatar_url')) {
-                if ($avatarName && Storage::exists('public/karyawan/' . $avatarName)) {
-                    Storage::delete('public/karyawan/' . $avatarName);
-                }
-                $file = $request->file('avatar_url');
-                $avatarName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-                $file->storeAs('public/karyawan', $avatarName);
+                $stored = $this->storeEmployeePhoto($request->file('avatar_url'));
+                $newAvatarName = $stored['avatar_name'];
+                $newFacePath = $stored['face_path'];
+                $uploadedPaths = $stored['uploaded_paths'];
             }
 
             $employeUpdate = [
@@ -292,6 +329,14 @@ class EmployeeController extends Controller
                 'updated_by' => Auth::id(),
             ];
 
+            if ($newFacePath !== null) {
+                $employeUpdate['avatar'] = $newFacePath;
+            }
+
+            if ($normalizedDescriptor !== null) {
+                $employeUpdate['face_descriptor'] = $normalizedDescriptor;
+            }
+
             if (Schema::hasColumn('employes', 'atasan_id')) {
                 $employeUpdate['atasan_id'] = $candidateAtasanId;
             }
@@ -301,21 +346,19 @@ class EmployeeController extends Controller
             $userData = [
                 'name' => $request->name,
                 'nip' => $request->nip,
-                'finger_id' => $request->filled('finger_id') ? trim($request->finger_id) : null,
                 'email' => $request->email,
                 'id_roles' => (int) $request->role_id,
                 'role_id' => (int) $request->role_id,
                 'division_id' => (int) $request->division_id,
                 'cabang_id' => (int) $request->cabang_id,
-                'avatar_url' => $avatarName,
             ];
+
+            if ($newAvatarName !== null) {
+                $userData['avatar_url'] = $newAvatarName;
+            }
 
             if ($request->filled('password')) {
                 $userData['password'] = Hash::make($request->password);
-            }
-
-            if ($request->filled('face_descriptor')) {
-                $userData['face_descriptor'] = $request->face_descriptor;
             }
 
             if ($employee->user) {
@@ -333,6 +376,14 @@ class EmployeeController extends Controller
 
             DB::commit();
 
+            // Hapus file foto lama hanya setelah transaksi database sukses di-commit
+            if ($newAvatarName !== null && $oldAvatarName && $oldAvatarName !== $newAvatarName && $publicDisk->exists('karyawan/' . $oldAvatarName)) {
+                $publicDisk->delete('karyawan/' . $oldAvatarName);
+            }
+            if ($newFacePath !== null && $oldFacePath && $oldFacePath !== $newFacePath && $publicDisk->exists($oldFacePath)) {
+                $publicDisk->delete($oldFacePath);
+            }
+
             /** @var \App\Models\User|null $user */
             $user = Auth::user();
             $routePrefix = $user?->isSuperAdmin() ? 'superadmin.' : 'admin.';
@@ -341,6 +392,9 @@ class EmployeeController extends Controller
                 ->with('success', 'Data berhasil diperbarui.');
         } catch (\Throwable $e) {
             DB::rollBack();
+            if (!empty($uploadedPaths)) {
+                $publicDisk->delete($uploadedPaths);
+            }
             return redirect()
                 ->back()
                 ->withErrors(['general' => 'Gagal memperbarui data: ' . $e->getMessage()])
@@ -353,18 +407,25 @@ class EmployeeController extends Controller
         $this->authorizeTargetEmployee($employee);
 
         $name = $employee->name;
+        $oldAvatarName = $employee->user?->avatar_url;
+        $oldFacePath = $employee->avatar;
+        $publicDisk = Storage::disk('public');
 
         DB::beginTransaction();
         try {
             if ($employee->user) {
-                if ($employee->user->avatar_url && Storage::exists('public/karyawan/' . $employee->user->avatar_url)) {
-                    Storage::delete('public/karyawan/' . $employee->user->avatar_url);
-                }
                 $employee->user->delete();
             }
             $employee->delete();
 
             DB::commit();
+
+            if ($oldAvatarName && $publicDisk->exists('karyawan/' . $oldAvatarName)) {
+                $publicDisk->delete('karyawan/' . $oldAvatarName);
+            }
+            if ($oldFacePath && $publicDisk->exists($oldFacePath)) {
+                $publicDisk->delete($oldFacePath);
+            }
 
             /** @var \App\Models\User|null $user */
             $user = Auth::user();
@@ -378,6 +439,65 @@ class EmployeeController extends Controller
                 ->back()
                 ->withErrors(['general' => 'Gagal menghapus data: ' . $e->getMessage()]);
         }
+    }
+
+    /**
+     * Validasi dan normalisasi descriptor wajah (wajib array JSON 128 angka float jika diisi).
+     *
+     * @return array{valid: bool, value: ?string}
+     */
+    protected function normalizeFaceDescriptor(?string $raw): array
+    {
+        if ($raw === null || trim($raw) === '') {
+            return ['valid' => true, 'value' => null];
+        }
+
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded) || count($decoded) !== 128) {
+            return ['valid' => false, 'value' => null];
+        }
+
+        $normalized = [];
+        foreach ($decoded as $val) {
+            if ((!is_int($val) && !is_float($val) && !is_numeric($val)) || !is_finite((float) $val)) {
+                return ['valid' => false, 'value' => null];
+            }
+            $normalized[] = (float) $val;
+        }
+
+        return ['valid' => true, 'value' => json_encode($normalized)];
+    }
+
+    /**
+     * Simpan foto profil ke disk public (karyawan/) dan salinan referensi wajah (faces/).
+     *
+     * @return array{avatar_name: string, face_path: ?string, uploaded_paths: array<int, string>}
+     */
+    protected function storeEmployeePhoto(UploadedFile $file): array
+    {
+        $publicDisk = Storage::disk('public');
+        $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
+        $uniqueBase = time() . '_' . uniqid();
+        $avatarName = $uniqueBase . '.' . $ext;
+
+        $storedProfilePath = $file->storeAs('karyawan', $avatarName, 'public');
+        if ($storedProfilePath === false) {
+            throw new \RuntimeException('Gagal menyimpan file foto profil.');
+        }
+
+        $uploadedPaths = [$storedProfilePath];
+        $facePath = 'faces/' . $uniqueBase . '.' . $ext;
+        if ($publicDisk->copy($storedProfilePath, $facePath)) {
+            $uploadedPaths[] = $facePath;
+        } else {
+            $facePath = null;
+        }
+
+        return [
+            'avatar_name' => $avatarName,
+            'face_path' => $facePath,
+            'uploaded_paths' => $uploadedPaths,
+        ];
     }
 
     protected function isPrivilegedRoleId(int $roleId): bool

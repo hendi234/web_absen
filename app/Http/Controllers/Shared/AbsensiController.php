@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use App\Models\AbsensiHarian;
 use App\Models\AbsenMasuk;
 use App\Models\AbsenKeluar;
@@ -199,7 +200,12 @@ class AbsensiController extends Controller
             return redirect()->route('shared.absensi.form-masuk');
         }
 
-        $absenMasukToday = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->first();
+        $todayStart = $today->copy()->startOfDay();
+        $todayEnd = $today->copy()->endOfDay();
+
+        $absenMasukToday = AbsenMasuk::where('user_id', $user->id)
+            ->whereBetween('time_attendance', [$todayStart, $todayEnd])
+            ->first();
         if (!$absenMasukToday) {
             return redirect()->route('shared.absensi.form-masuk');
         }
@@ -233,7 +239,12 @@ class AbsensiController extends Controller
         }
 
         if (!$isLapangan) {
-            $sudahAbsenMasuk = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->exists();
+            $todayStart = $today->copy()->startOfDay();
+            $todayEnd = $today->copy()->endOfDay();
+
+            $sudahAbsenMasuk = AbsenMasuk::where('user_id', $user->id)
+                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
+                ->exists();
             if ($sudahAbsenMasuk) {
                 return redirect()->route('shared.absensi.index')->with('error', 'Anda sudah melakukan absen masuk hari ini.');
             }
@@ -299,16 +310,39 @@ class AbsensiController extends Controller
         $isLapangan = $this->isDivisiLapangan();
 
         if (!$isLapangan) {
-            $sudahMasuk = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->exists();
+            $todayStart = $today->copy()->startOfDay();
+            $todayEnd = $today->copy()->endOfDay();
+
+            $sudahMasuk = AbsenMasuk::where('user_id', $user->id)
+                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
+                ->exists();
             if ($sudahMasuk) {
                 return response()->json(['success' => false, 'message' => 'Anda sudah melakukan absen masuk hari ini.'], 422);
             }
+
+            $shift = $user->employe?->shift;
+            if (!$shift) {
+                return response()->json(['success' => false, 'message' => 'Shift kerja Anda belum diatur. Hubungi Admin/HRD.'], 422);
+            }
+
+            $hariIni = $now->copy()->locale('id')->dayName;
+            $polaKerja = $shift->pola_kerja;
+            if (!is_array($polaKerja) || !in_array($hariIni, $polaKerja)) {
+                return response()->json(['success' => false, 'message' => "Hari ini ($hariIni) bukan jadwal kerja Anda."], 422);
+            }
+
             if (self::BLOKIR_ABSEN_TENGAH_MALAM && $now->hour >= 0 && $now->hour < 4) {
                 return response()->json(['success' => false, 'message' => 'Absen masuk tidak diizinkan antara jam 00:00 - 04:00.'], 422);
             }
         }
 
-        $fotoPath = $this->imageService->processBase64Image($validated['foto'], 'masuk', $user->id, $timezone);
+        $fotoPath = null;
+        try {
+            $fotoPath = $this->imageService->processBase64Image($validated['foto'], 'masuk', $user->id, $timezone);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
         $locationName = $this->resolveLocationName(
             $user,
             (float) $validated['latitude'],
@@ -328,7 +362,15 @@ class AbsensiController extends Controller
                 'approval_status'  => $approvalStatus,
             ], $now, $timezone);
         } catch (\DomainException $e) {
+            if ($fotoPath) {
+                Storage::disk('public')->delete($fotoPath);
+            }
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            if ($fotoPath) {
+                Storage::disk('public')->delete($fotoPath);
+            }
+            throw $e;
         }
 
         $msg = $isOutOfRadius
@@ -396,7 +438,13 @@ class AbsensiController extends Controller
             ], 422);
         }
 
-        $fotoPath = $this->imageService->processBase64Image($validated['foto'], 'keluar', $user->id, $timezone);
+        $fotoPath = null;
+        try {
+            $fotoPath = $this->imageService->processBase64Image($validated['foto'], 'keluar', $user->id, $timezone);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
         $locationName = $this->resolveLocationName(
             $user,
             (float) $validated['latitude'],
@@ -416,7 +464,15 @@ class AbsensiController extends Controller
                 'approval_status'  => $approvalStatus,
             ], $now, $timezone);
         } catch (\DomainException $e) {
+            if ($fotoPath) {
+                Storage::disk('public')->delete($fotoPath);
+            }
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            if ($fotoPath) {
+                Storage::disk('public')->delete($fotoPath);
+            }
+            throw $e;
         }
 
         $msg = $isOutOfRadius
@@ -450,9 +506,20 @@ class AbsensiController extends Controller
             $absenKeluar = null;
             $absensiHarian = $session['daily'];
         } else {
-            $absenMasuk = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today)->latest('time_attendance')->first();
-            $absenKeluar = AbsenKeluar::where('user_id', $user->id)->whereDate('time_attendance', $today)->latest('time_attendance')->first();
-            $absensiHarian = AbsensiHarian::where('user_id', $user->id)->whereDate('tanggal', $today)->first();
+            $todayStart = $today->copy()->startOfDay();
+            $todayEnd = $today->copy()->endOfDay();
+
+            $absenMasuk = AbsenMasuk::where('user_id', $user->id)
+                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
+                ->latest('time_attendance')
+                ->first();
+            $absenKeluar = AbsenKeluar::where('user_id', $user->id)
+                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
+                ->latest('time_attendance')
+                ->first();
+            $absensiHarian = AbsensiHarian::where('user_id', $user->id)
+                ->where('tanggal', $today->toDateString())
+                ->first();
         }
 
         return response()->json([

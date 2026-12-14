@@ -9,9 +9,9 @@ $serverTimeIso = \Carbon\Carbon::now($timezone)->toIso8601String();
 
     {{-- Left side - Toggle Sidebar Button & Greeting --}}
     <div class="flex items-center gap-3 z-10 min-w-0 flex-1">
-        <button @click="sidebarOpen = !sidebarOpen"
-            class="hidden md:flex p-2 rounded-xl hover:bg-slate-100 transition-all text-slate-600 focus:outline-none shrink-0 border border-slate-200/60 shadow-sm">
-            <span class="material-symbols-outlined text-[20px]" x-text="sidebarOpen ? 'menu_open' : 'menu'"></span>
+        <button type="button" onclick="window.toggleSidebar()"
+            class="hidden md:flex p-2 rounded-xl hover:bg-slate-100 transition-colors text-slate-600 focus:outline-none shrink-0 border border-slate-200/60 shadow-sm">
+            <span class="material-symbols-outlined text-[20px] sidebar-toggle-icon-open">menu_open</span><span class="material-symbols-outlined text-[20px] sidebar-toggle-icon-closed">menu</span>
         </button>
 
         <div class="flex items-center gap-1.5 lg:gap-2 min-w-0 px-2 py-1 md:p-0 rounded-xl">

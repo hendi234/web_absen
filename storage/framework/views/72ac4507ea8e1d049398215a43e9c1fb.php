@@ -13,6 +13,14 @@
     <link rel="manifest" href="<?php echo e(asset('manifest.json')); ?>">
     <meta name="theme-color" content="#0F6A3A">
 
+    <script>
+        try {
+            if (localStorage.getItem('sidebarOpen') === 'false') {
+                document.documentElement.classList.add('sidebar-collapsed');
+            }
+        } catch (e) {}
+    </script>
+
     <!-- Fonts & Icons (100% Host Lokal di public/fonts/) -->
     <link rel="stylesheet" href="<?php echo e(asset('fonts/fonts.css')); ?>?v=2">
 
@@ -126,37 +134,54 @@
             pointer-events: none;
             transition: width 0.25s ease-out, opacity 0.2s ease;
         }
+
+        /* Sidebar Collapse CSS Murni (menghindari Alpine.js memindai seluruh <body>) */
+        #desktop-sidebar .sidebar-only-collapsed,
+        #mobile-sidebar .sidebar-only-collapsed {
+            display: none;
+        }
+        #desktop-sidebar .sidebar-align-header,
+        #mobile-sidebar .sidebar-align-header {
+            justify-content: flex-start;
+        }
+        #desktop-sidebar .sidebar-align-item,
+        #mobile-sidebar .sidebar-align-item {
+            justify-content: flex-start;
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+        }
+        html.sidebar-collapsed #desktop-sidebar {
+            width: 80px !important;
+        }
+        @media (min-width: 768px) {
+            html.sidebar-collapsed #main-layout-container {
+                padding-left: 80px !important;
+            }
+        }
+        html.sidebar-collapsed #desktop-sidebar .sidebar-only-expanded {
+            display: none !important;
+        }
+        html.sidebar-collapsed #desktop-sidebar .sidebar-only-collapsed {
+            display: flex !important;
+        }
+        html.sidebar-collapsed #desktop-sidebar .sidebar-align-header {
+            justify-content: center !important;
+        }
+        html.sidebar-collapsed #desktop-sidebar .sidebar-align-item {
+            justify-content: center !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+        html.sidebar-collapsed .sidebar-toggle-icon-open {
+            display: none !important;
+        }
+        html:not(.sidebar-collapsed) .sidebar-toggle-icon-closed {
+            display: none !important;
+        }
     </style>
 </head>
 
-<body class="bg-slate-50 text-slate-800 antialiased" x-data="{
-        sidebarOpen: true,
-        mobileSidebarOpen: false,
-        isDesktop: window.innerWidth >= 768,
-        init() {
-            let saved = localStorage.getItem('sidebarOpen');
-            if (saved !== null) { this.sidebarOpen = saved === 'true'; }
-            this.$watch('sidebarOpen', value => { localStorage.setItem('sidebarOpen', value); });
-            this.$watch('mobileSidebarOpen', value => {
-                if (value) {
-                    this.$nextTick(() => {
-                        const mNav = document.querySelector('#mobile-sidebar .sidebar-scroll');
-                        const active = mNav?.querySelector('a.bg-gradient-to-r');
-                        if (mNav && active) {
-                            const navRect = mNav.getBoundingClientRect();
-                            const itemRect = active.getBoundingClientRect();
-                            const target = mNav.scrollTop + (itemRect.top - navRect.top) - (mNav.clientHeight / 2) + (itemRect.height / 2);
-                            mNav.scrollTop = Math.max(0, target);
-                        }
-                    });
-                }
-            });
-            window.addEventListener('resize', () => {
-                this.isDesktop = window.innerWidth >= 768;
-                if (this.isDesktop) { this.mobileSidebarOpen = false; }
-            });
-        }
-      }" x-init="init()">
+<body class="bg-slate-50 text-slate-800 antialiased">
 
     <?php
     $user = auth()->user();
@@ -197,61 +222,99 @@
     <div class="min-h-screen flex w-full min-w-0">
         
         <aside id="desktop-sidebar"
-            class="fixed top-0 left-0 h-full bg-white z-40 overflow-hidden hidden md:block md:w-[200px] border-r border-slate-200/80 shadow-sm"
-            :style="{ width: sidebarOpen ? '200px' : '80px' }">
+            class="fixed top-0 left-0 h-full bg-white z-40 overflow-hidden hidden md:block md:w-[200px] border-r border-slate-200/80 shadow-sm">
             <?php echo $__env->make('components.sidebar.base', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
         </aside>
         <script>
             (function () {
                 const key = 'sidebar_scroll_top';
                 const nav = document.querySelector('#desktop-sidebar .sidebar-scroll');
-                if (!nav) return;
+                if (nav) {
+                    const saved = parseInt(sessionStorage.getItem(key) || '', 10);
+                    if (!Number.isNaN(saved) && saved >= 0) {
+                        nav.scrollTop = saved;
+                    }
 
-                const saved = parseInt(sessionStorage.getItem(key) || '', 10);
-                if (!Number.isNaN(saved) && saved >= 0) {
-                    nav.scrollTop = saved;
+                    const ensureActiveVisible = () => {
+                        const active = nav.querySelector('a.bg-gradient-to-r');
+                        if (!active) return;
+                        const navRect = nav.getBoundingClientRect();
+                        if (navRect.height <= 0) return;
+                        const itemRect = active.getBoundingClientRect();
+                        const pad = 20;
+                        if (itemRect.top < navRect.top + pad || itemRect.bottom > navRect.bottom - pad) {
+                            const target = nav.scrollTop + (itemRect.top - navRect.top) - (nav.clientHeight / 2) + (itemRect.height / 2);
+                            nav.scrollTop = Math.max(0, target);
+                            sessionStorage.setItem(key, String(Math.round(nav.scrollTop)));
+                        }
+                    };
+
+                    ensureActiveVisible();
+                    requestAnimationFrame(ensureActiveVisible);
+
+                    nav.addEventListener('scroll', function () {
+                        sessionStorage.setItem(key, String(Math.round(nav.scrollTop)));
+                    }, { passive: true });
+
+                    nav.addEventListener('click', function (e) {
+                        if (e.target.closest('a[href]')) {
+                            sessionStorage.setItem(key, String(Math.round(nav.scrollTop)));
+                        }
+                    });
                 }
 
-                const ensureActiveVisible = () => {
-                    const active = nav.querySelector('a.bg-gradient-to-r');
-                    if (!active) return;
-                    const navRect = nav.getBoundingClientRect();
-                    if (navRect.height <= 0) return;
-                    const itemRect = active.getBoundingClientRect();
-                    const pad = 20;
-                    if (itemRect.top < navRect.top + pad || itemRect.bottom > navRect.bottom - pad) {
-                        const target = nav.scrollTop + (itemRect.top - navRect.top) - (nav.clientHeight / 2) + (itemRect.height / 2);
-                        nav.scrollTop = Math.max(0, target);
-                        sessionStorage.setItem(key, String(Math.round(nav.scrollTop)));
-                    }
+                window.toggleSidebar = function () {
+                    const collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
+                    try { localStorage.setItem('sidebarOpen', collapsed ? 'false' : 'true'); } catch (e) {}
                 };
 
-                ensureActiveVisible();
-                requestAnimationFrame(ensureActiveVisible);
+                window.openMobileSidebar = function () {
+                    const drawer = document.getElementById('mobile-sidebar-drawer');
+                    if (!drawer) return;
+                    drawer.classList.remove('hidden');
+                    drawer.classList.add('flex');
+                    requestAnimationFrame(() => {
+                        const mNav = document.querySelector('#mobile-sidebar .sidebar-scroll');
+                        const active = mNav?.querySelector('a.bg-gradient-to-r');
+                        if (mNav && active) {
+                            const navRect = mNav.getBoundingClientRect();
+                            const itemRect = active.getBoundingClientRect();
+                            const target = mNav.scrollTop + (itemRect.top - navRect.top) - (mNav.clientHeight / 2) + (itemRect.height / 2);
+                            mNav.scrollTop = Math.max(0, target);
+                        }
+                    });
+                };
 
-                nav.addEventListener('scroll', function () {
-                    sessionStorage.setItem(key, String(Math.round(nav.scrollTop)));
+                window.closeMobileSidebar = function () {
+                    const drawer = document.getElementById('mobile-sidebar-drawer');
+                    if (!drawer) return;
+                    drawer.classList.add('hidden');
+                    drawer.classList.remove('flex');
+                };
+
+                window.toggleMobileSidebar = function () {
+                    const drawer = document.getElementById('mobile-sidebar-drawer');
+                    if (!drawer) return;
+                    if (drawer.classList.contains('hidden')) window.openMobileSidebar();
+                    else window.closeMobileSidebar();
+                };
+
+                window.addEventListener('resize', function () {
+                    if (window.innerWidth >= 768) window.closeMobileSidebar();
                 }, { passive: true });
-
-                nav.addEventListener('click', function (e) {
-                    if (e.target.closest('a[href]')) {
-                        sessionStorage.setItem(key, String(Math.round(nav.scrollTop)));
-                    }
-                });
             })();
         </script>
 
         
-        <div x-show="mobileSidebarOpen" x-cloak class="fixed inset-0 z-50 md:hidden flex">
-            <div class="fixed inset-0 bg-slate-900/50" @click="mobileSidebarOpen = false"></div>
+        <div id="mobile-sidebar-drawer" class="hidden fixed inset-0 z-50 md:hidden">
+            <div class="fixed inset-0 bg-slate-900/50" onclick="window.closeMobileSidebar()"></div>
             <aside id="mobile-sidebar" class="relative w-[240px] max-w-[80vw] h-full bg-white z-10 shadow-2xl">
                 <?php echo $__env->make('components.sidebar.base', ['sidebarOpen' => true], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
             </aside>
         </div>
 
         
-        <div class="min-h-screen flex-1 flex flex-col min-w-0 md:pl-[200px]"
-            :style="isDesktop ? { paddingLeft: sidebarOpen ? '200px' : '80px' } : {}">
+        <div id="main-layout-container" class="min-h-screen flex-1 flex flex-col min-w-0 md:pl-[200px]">
 
             
             <div class="hidden md:block w-full min-w-0 sticky top-0 z-30 bg-white">

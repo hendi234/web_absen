@@ -14,7 +14,7 @@ $userInitial = strtoupper(substr($currentUser?->name ?? 'M', 0, 1));
     {{-- Kiri: Toggle Sidebar & Judul --}}
     <div class="flex items-center gap-3 min-w-0">
         <button type="button"
-            @click="window.innerWidth < 768 ? (mobileSidebarOpen = !mobileSidebarOpen) : (sidebarOpen = !sidebarOpen)"
+            onclick="window.innerWidth < 768 ? window.toggleMobileSidebar() : window.toggleSidebar()"
             class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 flex items-center justify-center transition cursor-pointer shrink-0"
             aria-label="Toggle Menu">
             <span class="material-symbols-outlined text-[20px]">menu</span>

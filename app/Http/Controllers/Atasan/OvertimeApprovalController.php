@@ -11,7 +11,6 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class OvertimeApprovalController extends Controller
 {
@@ -24,13 +23,12 @@ class OvertimeApprovalController extends Controller
     {
         $atasan = $this->resolveEmploye(Auth::user());
         $subordinateIds = $this->resolveSubordinateIds($atasan);
-        $hasCurrentApproverCol = Schema::hasColumn('overtime_requests', 'current_approver_id');
 
         $basePendingQuery = OvertimeRequest::with(['employes.division', 'employes.user', 'shift'])
             ->where('manager_status', 'pending')
             ->where('status', 'pending');
 
-        $this->applyAtasanPendingScope($basePendingQuery, $atasan, $subordinateIds, $hasCurrentApproverCol);
+        $this->applyAtasanPendingScope($basePendingQuery, $atasan, $subordinateIds);
 
         $baseApprovedQuery = OvertimeRequest::with(['employes.division', 'employes.user', 'shift'])
             ->where('status', 'approved')
@@ -149,15 +147,8 @@ class OvertimeApprovalController extends Controller
                 'manager_rejected_reason' => null,
                 'owner_status' => 'pending',
                 'hrd_status' => 'pending',
+                'current_approver_id' => $initialRoute['approver_employe_id'] ?? null,
             ];
-
-            if (Schema::hasColumn('overtime_requests', 'current_approver_id')) {
-                $resetData['current_approver_id'] = $initialRoute['approver_employe_id'] ?? null;
-            }
-
-            if (Schema::hasColumn('overtime_requests', 'owner_scope') && $initialRoute) {
-                $resetData['owner_scope'] = $initialRoute['owner_scope'] ?? null;
-            }
 
             $overtimeRequest->update($resetData);
         });
@@ -166,28 +157,23 @@ class OvertimeApprovalController extends Controller
             ->with('success', 'Status pengajuan lembur berhasil di-reset ke Pending.');
     }
 
-    protected function applyAtasanPendingScope($query, ?Employe $atasan, $subordinateIds, bool $hasCurrentApproverCol): void
+    protected function applyAtasanPendingScope($query, ?Employe $atasan, $subordinateIds): void
     {
         $atasanId = (int) ($atasan?->id ?? 0);
         $ids = $subordinateIds->isEmpty() ? [0] : $subordinateIds->all();
 
-        $query->where(function ($outer) use ($atasan, $atasanId, $ids, $hasCurrentApproverCol) {
-            if ($hasCurrentApproverCol) {
-                $outer->where('current_approver_id', $atasanId)
-                    ->orWhere(function ($teamBranch) use ($atasan, $ids) {
-                        $teamBranch->whereIn('employes_id', $ids)
-                            ->where(function ($approverFilter) use ($atasan) {
-                                $approverFilter->whereNull('current_approver_id');
-                                if ($this->isManagerOrHead($atasan)) {
-                                    $approverFilter->orWhereNotNull('current_approver_id');
-                                }
-                            });
-                        $this->applyNonOverriddenCustomRouteWhere($teamBranch, $atasan, 'overtime');
-                    });
-            } else {
-                $outer->whereIn('employes_id', $ids);
-                $this->applyNonOverriddenCustomRouteWhere($outer, $atasan, 'overtime');
-            }
+        $query->where(function ($outer) use ($atasan, $atasanId, $ids) {
+            $outer->where('current_approver_id', $atasanId)
+                ->orWhere(function ($teamBranch) use ($atasan, $ids) {
+                    $teamBranch->whereIn('employes_id', $ids)
+                        ->where(function ($approverFilter) use ($atasan) {
+                            $approverFilter->whereNull('current_approver_id');
+                            if ($this->isManagerOrHead($atasan)) {
+                                $approverFilter->orWhereNotNull('current_approver_id');
+                            }
+                        });
+                    $this->applyNonOverriddenCustomRouteWhere($teamBranch, $atasan, 'overtime');
+                });
         });
     }
 
@@ -211,10 +197,6 @@ class OvertimeApprovalController extends Controller
 
     protected function applyNonOverriddenCustomRouteWhere($query, ?Employe $atasan, string $requestType): void
     {
-        if (!Schema::hasTable('approval_routes')) {
-            return;
-        }
-
         $atasanId = (int) ($atasan?->id ?? 0);
 
         $query->whereHas('employes', function ($eq) use ($atasanId, $requestType) {
@@ -246,7 +228,7 @@ class OvertimeApprovalController extends Controller
             return false;
         }
 
-        if (Schema::hasTable('approval_routes') && method_exists($this->routingService, 'findActiveCustomRoute')) {
+        if (method_exists($this->routingService, 'findActiveCustomRoute')) {
             $route = $this->routingService->findActiveCustomRoute($employe, $requestType);
             if ($route && in_array($route->target_type ?? '', ['owner_bd', 'owner_utama', 'management'], true)) {
                 return true;
@@ -266,16 +248,11 @@ class OvertimeApprovalController extends Controller
             return true;
         }
 
-        if (Schema::hasColumn('employes', 'atasan_id') && (int) ($requester->atasan_id ?? 0) === (int) $atasan->id) {
+        if ((int) ($requester->atasan_id ?? 0) === (int) $atasan->id) {
             return true;
         }
 
-        if (Schema::hasColumn('employes', 'manager_id') && (int) ($requester->manager_id ?? 0) === (int) $atasan->id) {
-            return true;
-        }
-
-        $hasExplicitOtherAtasan = (Schema::hasColumn('employes', 'atasan_id') && !empty($requester->atasan_id) && (int) $requester->atasan_id !== (int) $atasan->id)
-            || (Schema::hasColumn('employes', 'manager_id') && !empty($requester->manager_id) && (int) $requester->manager_id !== (int) $atasan->id);
+        $hasExplicitOtherAtasan = !empty($requester->atasan_id) && (int) $requester->atasan_id !== (int) $atasan->id;
 
         if ($hasExplicitOtherAtasan && !$this->isManagerOrHead($atasan)) {
             return false;
@@ -308,26 +285,28 @@ class OvertimeApprovalController extends Controller
             return collect();
         }
 
+        $atasanId = (int) $atasan->id;
         $ids = collect($this->routingService->getSubordinateEmployeIds($atasan));
         $atasanLevel = $this->routingService->resolvePositionLevel($atasan);
         $isMgrOrHead = $this->isManagerOrHead($atasan);
 
         $candidates = Employe::with('user')
-            ->where('id', '!=', $atasan->id)
+            ->where('id', '!=', $atasanId)
+            ->where(function ($q) use ($atasan, $atasanId) {
+                $q->where('atasan_id', $atasanId);
+                if ($atasan->division_id) {
+                    $q->orWhere('division_id', $atasan->division_id);
+                }
+            })
             ->get();
 
         foreach ($candidates as $emp) {
-            $hasExplicitDirect = (Schema::hasColumn('employes', 'atasan_id') && (int) ($emp->atasan_id ?? 0) === (int) $atasan->id)
-                || (Schema::hasColumn('employes', 'manager_id') && (int) ($emp->manager_id ?? 0) === (int) $atasan->id);
-
-            if ($hasExplicitDirect) {
+            if ((int) ($emp->atasan_id ?? 0) === $atasanId) {
                 $ids->push((int) $emp->id);
                 continue;
             }
 
-            $hasExplicitOtherAtasan = (Schema::hasColumn('employes', 'atasan_id') && !empty($emp->atasan_id) && (int) $emp->atasan_id !== (int) $atasan->id)
-                || (Schema::hasColumn('employes', 'manager_id') && !empty($emp->manager_id) && (int) $emp->manager_id !== (int) $atasan->id);
-
+            $hasExplicitOtherAtasan = !empty($emp->atasan_id) && (int) $emp->atasan_id !== $atasanId;
             if ($hasExplicitOtherAtasan && !$isMgrOrHead) {
                 continue;
             }
@@ -341,7 +320,7 @@ class OvertimeApprovalController extends Controller
         }
 
         return $ids->map(fn($id) => (int) $id)
-            ->reject(fn($id) => $id === (int) $atasan->id)
+            ->reject(fn($id) => $id === $atasanId)
             ->unique()
             ->values();
     }

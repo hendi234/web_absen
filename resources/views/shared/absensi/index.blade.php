@@ -144,9 +144,9 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                 <span class="material-symbols-outlined text-base">block</span> Absen Dinonaktifkan
             </div>
             @else
-            @if($adaAbsenHariIni && !$isLapangan)
+            @if($isSedangBekerja || ($adaAbsenHariIni && !$isLapangan))
             <div
-                class="flex-1 bg-slate-100 text-slate-400 rounded-xl py-3 flex items-center justify-center gap-1.5 font-bold text-[11px]">
+                class="flex-1 bg-slate-100 text-slate-400 rounded-xl py-3 flex items-center justify-center gap-1.5 font-bold text-[11px] cursor-not-allowed">
                 <span class="material-symbols-outlined text-base">{{ $sudahSelesai ? 'check_circle' : 'login' }}</span>
                 {{ $sudahSelesai ? 'Selesai' : 'Sudah Masuk' }}
             </div>
@@ -217,13 +217,6 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
             <span class="material-symbols-outlined text-orange-500 text-4xl relative z-10">logout</span>
             <div class="font-black text-orange-500 text-xs mt-1 relative z-10">ABSEN PULANG</div>
             <div class="text-[8px] text-slate-400 mt-0.5 relative z-10">Klik untuk selesai</div>
-        </a>
-        @endif
-
-        @if($isLapangan && $isSedangBekerja && !$isBlockedByTimeOffHariIni)
-        <a href="{{ route('shared.absensi.form-masuk') }}"
-            class="mt-4 px-5 py-2.5 bg-emerald-100 text-emerald-800 rounded-full font-bold text-xs shadow-md hover:bg-emerald-200 transition-colors flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-sm">add_circle</span> Absen Masuk
         </a>
         @endif
     </div>
@@ -356,17 +349,19 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                 $rowDateStr = \Carbon\Carbon::parse($row->tanggal)->format('Y-m-d');
                 $isToday = ($rowDateStr === $todayStr);
                 $hasManualKeluar = $row->absenKeluar && !$isAutoClosed;
+                $isDailyClosedNoOut = !$hasManualKeluar && ($isAutoClosed || str_contains($descStr, 'Belum absen pulang') || (!$isToday && $hasAbsenMasukFisik && !$row->status));
                 if ($hasManualKeluar) {
                 $statusText = 'Selesai';
                 $statusBadge = 'bg-green-100 text-green-700';
-                } else {
-                if ($isToday && $isSedangBekerja) {
+                } elseif ($isDailyClosedNoOut) {
+                $statusText = 'Tidak Absen Pulang';
+                $statusBadge = 'bg-rose-100 text-rose-700';
+                } elseif ($isSedangBekerja && ($isToday || $row->status)) {
                 $statusText = 'Sedang Bekerja';
                 $statusBadge = 'bg-yellow-100 text-yellow-700';
                 } else {
-                $statusText = 'Selesai';
-                $statusBadge = 'bg-green-100 text-green-700';
-                }
+                $statusText = 'Tidak Absen Pulang';
+                $statusBadge = 'bg-rose-100 text-rose-700';
                 }
                 @endphp
                 <div
@@ -639,18 +634,38 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                                 Tercatat {{ $timeOffLabelHariIni }}</div>
                         </div>
                     </div>
-                    @else
-                    <a href="{{ route('shared.absensi.form-masuk') }}"
-                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg {{ ($adaAbsenHariIni && !$isLapangan) ? 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-80' : 'bg-gradient-to-br from-[#0F6A3A] via-emerald-600 to-teal-700 text-white hover:shadow-emerald-600/35 ' }}">
+                    @elseif($isSedangBekerja || ($adaAbsenHariIni && !$isLapangan))
+                    <div
+                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg bg-slate-200 text-slate-400 cursor-not-allowed opacity-80 select-none">
                         <div class="flex flex-col items-center justify-center relative z-10">
                             <div
-                                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 flex items-center justify-center mb-4 transition-transform">
+                                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/40 flex items-center justify-center mb-4">
                                 <span class="material-symbols-outlined text-4xl sm:text-5xl">login</span>
                             </div>
                             <div class="font-black text-xl sm:text-2xl tracking-wide">ABSEN MASUK</div>
                             <div class="text-xs sm:text-sm opacity-90 mt-2 font-medium">
                                 @if($adaAbsenHariIni)
                                 Sudah Masuk: {{
+                                \Carbon\Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->format('H:i')
+                                }}
+                                @else
+                                Sesi sedang aktif
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    @else
+                    <a href="{{ route('shared.absensi.form-masuk') }}"
+                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg bg-gradient-to-br from-[#0F6A3A] via-emerald-600 to-teal-700 text-white hover:shadow-emerald-600/35">
+                        <div class="flex flex-col items-center justify-center relative z-10">
+                            <div
+                                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 flex items-center justify-center mb-4 transition-transform">
+                                <span class="material-symbols-outlined text-4xl sm:text-5xl">login</span>
+                            </div>
+                            <div class="font-black text-xl sm:text-2xl tracking-wide">{{ $isSesiBaruHariIni ? 'SESI BARU' : 'ABSEN MASUK' }}</div>
+                            <div class="text-xs sm:text-sm opacity-90 mt-2 font-medium">
+                                @if($adaAbsenHariIni)
+                                Sesi Sebelumnya: {{
                                 \Carbon\Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->format('H:i')
                                 }}
                                 @else
@@ -689,9 +704,29 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                                 Tercatat {{ $timeOffLabelHariIni }}</div>
                         </div>
                     </div>
+                    @elseif(!$isSedangBekerja)
+                    <div
+                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg bg-slate-200 text-slate-400 cursor-not-allowed opacity-80 select-none">
+                        <div class="flex flex-col items-center justify-center relative z-10">
+                            <div
+                                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/40 flex items-center justify-center mb-4">
+                                <span class="material-symbols-outlined text-4xl sm:text-5xl">logout</span>
+                            </div>
+                            <div class="font-black text-xl sm:text-2xl tracking-wide">ABSEN PULANG</div>
+                            <div class="text-xs sm:text-sm opacity-90 mt-2 font-medium">
+                                @if($absenKeluarToday)
+                                Sudah Pulang: {{
+                                \Carbon\Carbon::parse($absenKeluarToday->time_attendance)->timezone($timezone)->format('H:i')
+                                }}
+                                @else
+                                Belum ada sesi aktif
+                                @endif
+                            </div>
+                        </div>
+                    </div>
                     @else
                     <a href="{{ route('shared.absensi.form-keluar') }}"
-                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg {{ (!$isSedangBekerja) ? 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-80' : 'bg-gradient-to-br from-orange-500 to-red-600 text-white hover:shadow-orange-500/40 ' }}">
+                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg bg-gradient-to-br from-orange-500 to-red-600 text-white hover:shadow-orange-500/40">
                         <div class="flex flex-col items-center justify-center relative z-10">
                             <div
                                 class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 flex items-center justify-center mb-4 transition-transform">
@@ -699,15 +734,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                             </div>
                             <div class="font-black text-xl sm:text-2xl tracking-wide">ABSEN PULANG</div>
                             <div class="text-xs sm:text-sm opacity-90 mt-2 font-medium">
-                                @if($isSedangBekerja)
                                 Klik untuk selesai sesi
-                                @elseif($absenKeluarToday)
-                                Sudah Pulang: {{
-                                \Carbon\Carbon::parse($absenKeluarToday->time_attendance)->timezone($timezone)->format('H:i')
-                                }}
-                                @else
-                                Belum ada sesi aktif
-                                @endif
                             </div>
                         </div>
                     </a>
@@ -778,17 +805,19 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                         $rowDateStr = \Carbon\Carbon::parse($row->tanggal)->format('Y-m-d');
                         $isToday = ($rowDateStr === $todayStr);
                         $hasManualKeluar = $row->absenKeluar && !$isAutoClosed;
+                        $isDailyClosedNoOut = !$hasManualKeluar && ($isAutoClosed || str_contains($descStr, 'Belum absen pulang') || (!$isToday && $hasAbsenMasukFisik && !$row->status));
                         if ($hasManualKeluar) {
                         $statusText = 'Selesai';
                         $statusBadge = 'bg-emerald-100 text-emerald-700';
-                        } else {
-                        if ($isToday && $isSedangBekerja) {
+                        } elseif ($isDailyClosedNoOut) {
+                        $statusText = 'Tidak Absen Pulang';
+                        $statusBadge = 'bg-rose-100 text-rose-700';
+                        } elseif ($isSedangBekerja && ($isToday || $row->status)) {
                         $statusText = 'Sedang Bekerja';
                         $statusBadge = 'bg-amber-100 text-amber-700';
                         } else {
-                        $statusText = 'Selesai';
-                        $statusBadge = 'bg-emerald-100 text-emerald-700';
-                        }
+                        $statusText = 'Tidak Absen Pulang';
+                        $statusBadge = 'bg-rose-100 text-rose-700';
                         }
                         @endphp
                         <div

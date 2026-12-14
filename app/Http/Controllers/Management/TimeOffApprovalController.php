@@ -11,7 +11,6 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class TimeOffApprovalController extends Controller
 {
@@ -160,7 +159,7 @@ class TimeOffApprovalController extends Controller
         $authUser = Auth::user();
         $allowedBdFlags = $this->allowedBdFlags($authUser);
         $owner = $this->resolveEmploye($authUser);
-        $hasCurrentApproverCol = Schema::hasColumn('time_off_requests', 'current_approver_id');
+        $hasCurrentApproverCol = true;
 
         $alreadyProcessed = false;
         $outOfScope = false;
@@ -220,7 +219,7 @@ class TimeOffApprovalController extends Controller
         $authUser = Auth::user();
         $allowedBdFlags = $this->allowedBdFlags($authUser);
         $owner = $this->resolveEmploye($authUser);
-        $hasCurrentApproverCol = Schema::hasColumn('time_off_requests', 'current_approver_id');
+        $hasCurrentApproverCol = true;
 
         $alreadyProcessed = false;
         $outOfScope = false;
@@ -274,7 +273,7 @@ class TimeOffApprovalController extends Controller
     {
         $authUser = Auth::user();
         $allowedBdFlags = $this->allowedBdFlags($authUser);
-        $hasCurrentApproverCol = Schema::hasColumn('time_off_requests', 'current_approver_id');
+        $hasCurrentApproverCol = true;
 
         $outOfScope = false;
 
@@ -311,10 +310,6 @@ class TimeOffApprovalController extends Controller
 
             if ($hasCurrentApproverCol) {
                 $resetData['current_approver_id'] = $initialRoute['approver_employe_id'] ?? null;
-            }
-
-            if (Schema::hasColumn('time_off_requests', 'owner_scope') && $initialRoute) {
-                $resetData['owner_scope'] = $initialRoute['owner_scope'] ?? null;
             }
 
             $timeOffRequest->update($resetData);
@@ -391,10 +386,10 @@ class TimeOffApprovalController extends Controller
      */
     protected function applyScopeFilter($query, array $allowedBdFlags): void
     {
-        $hasDivIsBd = Schema::hasTable('divisions') && Schema::hasColumn('divisions', 'is_bd');
-        $hasPositionCol = Schema::hasTable('employes') && Schema::hasColumn('employes', 'position');
-        $hasReqOwnerScope = Schema::hasTable('time_off_requests') && Schema::hasColumn('time_off_requests', 'owner_scope');
-        $hasRoutesTable = Schema::hasTable('approval_routes');
+        $hasDivIsBd = true;
+        $hasPositionCol = true;
+        $hasReqOwnerScope = false;
+        $hasRoutesTable = true;
 
         $query->where(function ($outer) use ($hasDivIsBd, $hasPositionCol, $hasReqOwnerScope, $hasRoutesTable, $allowedBdFlags) {
             if (in_array(1, $allowedBdFlags, true)) {
@@ -481,13 +476,13 @@ class TimeOffApprovalController extends Controller
      */
     protected function applyBdCustomRouteWhere($query, bool $mustMatchBdRoute): void
     {
-        $hasTargetType = Schema::hasColumn('approval_routes', 'target_type');
-        $hasOwnerScope = Schema::hasColumn('approval_routes', 'owner_scope');
-        $hasRequestType = Schema::hasColumn('approval_routes', 'request_type');
-        $hasIsActive = Schema::hasColumn('approval_routes', 'is_active');
-        $hasEmployeCol = Schema::hasColumn('approval_routes', 'employe_id');
-        $hasTargetUserCol = Schema::hasColumn('approval_routes', 'target_user_id');
-        $hasDivCol = Schema::hasColumn('approval_routes', 'division_id');
+        $hasTargetType = true;
+        $hasOwnerScope = false;
+        $hasRequestType = true;
+        $hasIsActive = true;
+        $hasEmployeCol = true;
+        $hasTargetUserCol = false;
+        $hasDivCol = true;
 
         if (!$hasTargetType && !$hasOwnerScope) {
             return;
@@ -568,24 +563,21 @@ class TimeOffApprovalController extends Controller
             return false;
         }
 
-        $hasDivIsBd = Schema::hasTable('divisions') && Schema::hasColumn('divisions', 'is_bd');
-        $hasReqOwnerScope = Schema::hasTable('time_off_requests') && Schema::hasColumn('time_off_requests', 'owner_scope');
-        $divFlag = $hasDivIsBd ? (int) ($employe->division?->is_bd ?? 0) : 0;
+        $hasDivIsBd = true;
+        $hasReqOwnerScope = false;
+        $divFlag = (int) ($employe->division?->is_bd ?? 0);
 
-        $routedToBd = ($hasReqOwnerScope && ($request->owner_scope ?? null) === 'bd') || $divFlag === 1;
+        $routedToBd = $divFlag === 1;
         $hasExplicitNonBdOwnerRoute = false;
 
-        if (Schema::hasTable('approval_routes')) {
-            $customRoute = $this->routingService->findActiveCustomRoute($employe, 'time_off');
-            if ($customRoute) {
-                $targetType = (string) ($customRoute->target_type ?? '');
-                $routeScope = Schema::hasColumn('approval_routes', 'owner_scope') ? (string) ($customRoute->owner_scope ?? '') : '';
+        $customRoute = $this->routingService->findActiveCustomRoute($employe, 'time_off');
+        if ($customRoute) {
+            $targetType = (string) ($customRoute->target_type ?? '');
 
-                if ($targetType === 'owner_bd' || $routeScope === 'bd') {
-                    $routedToBd = true;
-                } elseif (in_array($targetType, ['owner_utama', 'management'], true) || in_array($routeScope, ['utama', 'management'], true)) {
-                    $hasExplicitNonBdOwnerRoute = true;
-                }
+            if ($targetType === 'owner_bd') {
+                $routedToBd = true;
+            } elseif (in_array($targetType, ['owner_utama', 'management'], true)) {
+                $hasExplicitNonBdOwnerRoute = true;
             }
         }
 

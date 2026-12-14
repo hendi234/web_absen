@@ -66,11 +66,26 @@ $routePrefix = auth()->user()->id_roles == 1 ? 'superadmin.' : 'admin.';
                         class="w-24 h-24 mx-auto rounded-full object-cover border-2 border-emerald-200 shadow-sm">
                     <h2 class="text-lg font-bold text-gray-800 mt-3">{{ $employee->name ?? '-' }}</h2>
                     <p class="text-xs text-gray-500 mt-0.5">{{ $employee->position ?? '-' }}</p>
-                    <span
-                        class="mt-2 inline-flex items-center rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-bold text-emerald-800">
-                        {{ $employee->user?->role?->name ? ucfirst(strtolower($employee->user->role->name)) : 'Pegawai'
-                        }}
-                    </span>
+                    <div class="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+                        <span
+                            class="inline-flex items-center rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-bold text-emerald-800">
+                            {{ $employee->user?->role?->name ? ucfirst(strtolower($employee->user->role->name)) : 'Pegawai'
+                            }}
+                        </span>
+                        @if(!empty($employee->face_descriptor))
+                        <span
+                            class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                            <span class="material-symbols-outlined text-[13px]">verified_user</span>
+                            Wajah Terverifikasi
+                        </span>
+                        @else
+                        <span
+                            class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
+                            <span class="material-symbols-outlined text-[13px]">face_retouching_off</span>
+                            Wajah Belum Terdaftar
+                        </span>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="mt-4 space-y-2.5 text-xs">
@@ -181,6 +196,23 @@ $routePrefix = auth()->user()->id_roles == 1 ? 'superadmin.' : 'admin.';
                         class="inline-block mt-1.5 px-2.5 py-1 {{ $employee->is_office_bound ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-orange-50 text-orange-700 border border-orange-200' }} text-xs font-bold rounded-full">
                         {{ $employee->is_office_bound ? 'On Lokasi (Kantor)' : 'Off Lokasi (Lapangan)' }}
                     </span>
+                </div>
+
+                <div class="p-4 bg-gray-50/80 rounded-xl border border-gray-100 md:col-span-2">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Verifikasi Wajah</p>
+                    @if(!empty($employee->face_descriptor))
+                    <span
+                        class="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-full">
+                        <span class="material-symbols-outlined text-sm">verified_user</span>
+                        Wajah Terverifikasi
+                    </span>
+                    @else
+                    <span
+                        class="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold rounded-full">
+                        <span class="material-symbols-outlined text-sm">face_retouching_off</span>
+                        Wajah Belum Terdaftar
+                    </span>
+                    @endif
                 </div>
             </div>
         </div>

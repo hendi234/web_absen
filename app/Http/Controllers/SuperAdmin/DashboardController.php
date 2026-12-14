@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -16,6 +17,10 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    protected function hasAuditLogsTable(): bool
+    {
+        return (bool) Cache::remember('schema_has_audit_logs', 300, fn () => Schema::hasTable('audit_logs'));
+    }
     protected function getSoftDeletedCount(): int
     {
         $total = 0;
@@ -45,22 +50,13 @@ class DashboardController extends Controller
             6 => 'Finance',
         ];
 
-        if (Schema::hasTable('roles')) {
-            $roleRows = DB::table('roles')->get();
-            foreach ($roleRows as $roleRow) {
-                $id = (int) ($roleRow->id ?? 0);
-                $label = $roleRow->name ?? $roleRow->nama_role ?? $roleRow->title ?? null;
-                if ($id > 0 && $label) {
-                    $defaultNames[$id] = (string) $label;
-                }
+        $roleRows = DB::table('roles')->get();
+        foreach ($roleRows as $roleRow) {
+            $id = (int) ($roleRow->id ?? 0);
+            $label = $roleRow->name ?? $roleRow->nama_role ?? $roleRow->title ?? null;
+            if ($id > 0 && $label) {
+                $defaultNames[$id] = (string) $label;
             }
-        }
-
-        if (!Schema::hasColumn('users', 'id_roles')) {
-            return [
-                'labels' => ['Total User'],
-                'counts' => [(int) User::count()],
-            ];
         }
 
         $grouped = User::query()
@@ -112,8 +108,8 @@ class DashboardController extends Controller
         $logFile = storage_path('logs/laravel.log');
         $logSizeKb = File::exists($logFile) ? round(File::size($logFile) / 1024, 1) : 0;
 
-        $auditToday = Schema::hasTable('audit_logs')
-            ? (int) DB::table('audit_logs')->whereDate('created_at', today())->count()
+        $auditToday = $this->hasAuditLogsTable()
+            ? (int) DB::table('audit_logs')->whereBetween('created_at', [today()->startOfDay(), today()->endOfDay()])->count()
             : 0;
 
         $trashCount = $this->getSoftDeletedCount();
@@ -164,7 +160,7 @@ class DashboardController extends Controller
 
     protected function getRecentAuditLogs(string $search = '', ?string $from = null, ?string $to = null)
     {
-        if (!Schema::hasTable('audit_logs')) {
+        if (!$this->hasAuditLogsTable()) {
             return collect();
         }
 
@@ -219,11 +215,18 @@ class DashboardController extends Controller
         $dataSoftDelete = (int) ($systemHealth['trash_count'] ?? 0);
 
         $last7DaysTrend = [];
+        $auditCounts7d = [];
+        if ($this->hasAuditLogsTable()) {
+            $auditCounts7d = DB::table('audit_logs')
+                ->whereBetween('created_at', [Carbon::now()->subDays(6)->startOfDay(), Carbon::now()->endOfDay()])
+                ->selectRaw('DATE(created_at) as dt, COUNT(*) as total')
+                ->groupBy('dt')
+                ->pluck('total', 'dt')
+                ->toArray();
+        }
         for ($i = 6; $i >= 0; $i--) {
             $day = Carbon::now()->subDays($i);
-            $last7DaysTrend[] = Schema::hasTable('audit_logs')
-                ? (int) DB::table('audit_logs')->whereDate('created_at', $day->toDateString())->count()
-                : 0;
+            $last7DaysTrend[] = (int) ($auditCounts7d[$day->toDateString()] ?? 0);
         }
 
         $stats = [
@@ -320,9 +323,37 @@ class DashboardController extends Controller
             $start = $end->copy()->subDays(89)->startOfDay();
         }
 
-        $hasAuditTable = Schema::hasTable('audit_logs');
-        $hasUsersTable = Schema::hasTable('users');
-        $hasLastLoginCol = $hasUsersTable && Schema::hasColumn('users', 'last_login_at');
+        $hasAuditTable = $this->hasAuditLogsTable();
+        $hasLastLoginCol = false;
+
+        $auditByDate = $hasAuditTable
+            ? DB::table('audit_logs')
+                ->whereBetween('created_at', [$start, $end])
+                ->selectRaw('DATE(created_at) as dt, COUNT(*) as total')
+                ->groupBy('dt')
+                ->pluck('total', 'dt')
+                ->toArray()
+            : [];
+
+        $loginByDate = $hasAuditTable
+            ? DB::table('audit_logs')
+                ->whereBetween('created_at', [$start, $end])
+                ->where(function ($q) {
+                    $q->whereRaw('UPPER(COALESCE(action, "")) LIKE ?', ['%LOGIN%'])
+                        ->orWhereRaw('UPPER(COALESCE(action, "")) LIKE ?', ['%MASUK%']);
+                })
+                ->selectRaw('DATE(created_at) as dt, COUNT(*) as total')
+                ->groupBy('dt')
+                ->pluck('total', 'dt')
+                ->toArray()
+            : [];
+
+        $userActivityByDate = DB::table('users')
+            ->whereBetween('updated_at', [$start, $end])
+            ->selectRaw('DATE(updated_at) as dt, COUNT(*) as total')
+            ->groupBy('dt')
+            ->pluck('total', 'dt')
+            ->toArray();
 
         $labels = [];
         $auditSeries = [];
@@ -334,19 +365,9 @@ class DashboardController extends Controller
             $dateStr = $current->format('Y-m-d');
             $labels[] = $current->locale('id')->isoFormat('dddd, D MMM');
 
-            $auditCount = $hasAuditTable
-                ? (int) DB::table('audit_logs')->whereDate('created_at', $dateStr)->count()
-                : 0;
-
-            $userCount = $hasUsersTable
-                ? (int) DB::table('users')->whereDate('updated_at', $dateStr)->count()
-                : 0;
-
-            $loginCount = $this->getLoginCountForDate($dateStr, $hasAuditTable, $hasLastLoginCol);
-
-            $auditSeries[] = $auditCount;
-            $userActivitySeries[] = $userCount;
-            $loginSeries[] = $loginCount;
+            $auditSeries[] = (int) ($auditByDate[$dateStr] ?? 0);
+            $userActivitySeries[] = (int) ($userActivityByDate[$dateStr] ?? 0);
+            $loginSeries[] = (int) ($loginByDate[$dateStr] ?? 0);
 
             $current->addDay();
         }

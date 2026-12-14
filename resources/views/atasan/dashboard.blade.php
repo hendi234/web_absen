@@ -13,9 +13,10 @@ $today = \Carbon\Carbon::today($timezone);
 $totalHadir = $totalHadirBulanIni ?? 0;
 
 $hasShift = !empty($shift) || !empty($employe?->shift_id) || !empty($employe?->shift);
-$divName = strtoupper(trim($employe?->division?->name ?? ''));
-$isLapangan = (bool) ($isLapangan ?? ($employe?->division?->is_lapangan ?? false) || in_array($divName, ['LAPANGAN',
-'FIELD', 'OPERATIONAL'], true));
+$isLapangan = (bool) ($isLapangan ?? ($employe?->division?->is_lapangan ?? false));
+$atasanIsOor = (bool) ($todayIsOutOfRadius ?? ($todayAbsensi->is_out_of_radius ?? false));
+$atasanApprovalStatus = $todayApprovalStatus ?? ($todayAbsensi->approval_status ?? null);
+$atasanIsCrossDay = (bool) ($isCrossDay ?? false);
 
 $displayMasuk = $absenMasukToday ?? $lastSessionMasuk ?? null;
 $displayKeluar = $absenKeluarToday ?? $lastSessionKeluar ?? null;
@@ -223,9 +224,14 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                         </span>
                     </div>
 
+                    @if($atasanIsCrossDay)
+                    <h3 class="text-[15px] font-bold text-slate-800">Absen Berjalan</h3>
+                    <p class="text-[11px] text-slate-500 mb-2">Shift Lintas Hari</p>
+                    @else
                     <h3 class="text-[15px] font-bold text-slate-800 mb-2">Absen Hari Ini</h3>
+                    @endif
 
-                    <div class="mb-2">
+                    <div class="mb-2 flex flex-wrap items-center justify-center gap-1.5">
                         @if($isPulangCepatHariIni ?? false)
                         <span
                             class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-lg border border-amber-200 shadow-2xs">
@@ -243,6 +249,20 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                             class="inline-flex items-center gap-1 px-2.5 py-1 {{ ($isSedangBekerja ?? false) || ($hasAbsenMasuk ?? false) ? 'bg-emerald-100 text-[#0F6A3A] border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200' }} text-[10px] font-bold rounded-lg border shadow-2xs">
                             <span class="material-symbols-outlined text-[12px]">{{ $statusIcon ?? 'info' }}</span>
                             {{ $statusText ?? 'Belum Absen' }}
+                        </span>
+                        @endif
+
+                        @if($atasanIsOor && $atasanApprovalStatus === 'pending')
+                        <span
+                            class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-lg border border-amber-300 shadow-2xs">
+                            <span class="material-symbols-outlined text-[12px]">pending_actions</span>
+                            Menunggu ACC Luar Radius
+                        </span>
+                        @elseif($atasanIsOor && $atasanApprovalStatus === 'rejected')
+                        <span
+                            class="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-lg border border-rose-200 shadow-2xs">
+                            <span class="material-symbols-outlined text-[12px]">cancel</span>
+                            Luar Radius Ditolak
                         </span>
                         @endif
                     </div>
@@ -887,30 +907,20 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
         </div>
 
         {{-- KARTU ABSEN MASUK, PULANG & HADIR BULAN INI --}}
+        @php
+            $isWorkingAtasanDesk = (bool) ($isSedangBekerja ?? ((bool) ($hasAbsenMasuk ?? false) && !(bool) ($hasAbsenKeluar ?? false)));
+            $canClockInAtasanDesk = $isLapangan ? !$isWorkingAtasanDesk : !(bool) ($hasAbsenMasuk ?? false);
+            $canClockOutAtasanDesk = $isWorkingAtasanDesk;
+        @endphp
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
+            @if($canClockInAtasanDesk)
             <a href="{{ route('shared.absensi.form-masuk') }}"
-                class="group rounded-2xl bg-gradient-to-br from-[#0F6A3A] to-emerald-700 text-white p-5 shadow-md hover:shadow-lg transition-transform duration-150 block relative overflow-hidden">
-                <div class="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity">
-                </div>
+                class="group rounded-2xl bg-gradient-to-br from-[#0F6A3A] to-emerald-700 text-white p-5 shadow-md hover:shadow-lg transition-colors duration-150 block relative overflow-hidden">
                 <div class="flex items-start justify-between relative z-10">
                     <div>
                         <p class="text-xs font-bold uppercase tracking-wider text-emerald-100">Absen Masuk</p>
-                        <p class="text-2xl lg:text-3xl font-black mt-1">Klik Disini</p>
-                        @if(($hasAbsenMasuk ?? false) || (isset($todayAbsensi) && $todayAbsensi->absenMasuk))
-                        @if($statusTerlambatHariIni)
-                        <p class="text-[11px] font-bold text-amber-200 mt-1.5 flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[14px]">error</span>
-                            Terlambat {{ $durasiTerlambatHariIni }}
-                        </p>
-                        @else
-                        <p class="text-[11px] font-bold text-emerald-200 mt-1.5 flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[14px]">check_circle</span>
-                            Sudah Absen
-                        </p>
-                        @endif
-                        @else
-                        <p class="text-[11px] text-emerald-100/90 mt-1.5">Belum absen masuk</p>
-                        @endif
+                        <p class="text-2xl lg:text-3xl font-black mt-1">{{ $isLapangan && ($hasAbsenMasuk ?? false) ? 'Sesi Baru' : 'Klik Disini' }}</p>
+                        <p class="text-[11px] text-emerald-100/90 mt-1.5">{{ $isLapangan && ($hasAbsenMasuk ?? false) ? 'Mulai sesi lapangan berikutnya' : 'Belum absen masuk' }}</p>
                     </div>
                     <div class="flex flex-col items-end gap-1.5">
                         @if($displayMasuk)
@@ -926,24 +936,91 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                     </div>
                 </div>
                 <div class="flex items-center gap-1 text-[11px] mt-3.5 text-emerald-50 font-medium relative z-10">
-                    <span class="material-symbols-outlined text-xs">{{ ($hasAbsenMasuk ?? false) ? 'check_circle' :
-                        'schedule' }}</span>
-                    <span>{{ ($hasAbsenMasuk ?? false) ? 'Sudah absen (' . $clockIn . ')' : 'Belum absen' }}</span>
+                    <span class="material-symbols-outlined text-xs">schedule</span>
+                    <span>{{ $isLapangan && ($hasAbsenMasuk ?? false) ? 'Sesi sebelumnya: ' . $clockIn : 'Belum absen' }}</span>
                 </div>
             </a>
-
-            <a href="{{ route('shared.absensi.form-keluar') }}"
-                class="group rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white p-5 shadow-md hover:shadow-lg transition-transform duration-150 block relative overflow-hidden">
-                <div class="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity">
+            @else
+            <div
+                class="rounded-2xl bg-slate-100 border border-slate-200 text-slate-500 p-5 shadow-xs block relative overflow-hidden cursor-not-allowed select-none">
+                <div class="flex items-start justify-between relative z-10">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Absen Masuk</p>
+                        <p class="text-2xl lg:text-3xl font-black text-slate-600 mt-1">{{ ($hasAbsenKeluar ?? false) ? 'Selesai' : 'Sudah Masuk' }}</p>
+                        @if($statusTerlambatHariIni)
+                        <p class="text-[11px] font-bold text-rose-600 mt-1.5 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">error</span>
+                            Terlambat {{ $durasiTerlambatHariIni }}
+                        </p>
+                        @else
+                        <p class="text-[11px] font-bold text-emerald-700 mt-1.5 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                            Sudah Absen
+                        </p>
+                        @endif
+                        @if($atasanIsOor && $atasanApprovalStatus === 'pending')
+                        <span class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold">
+                            <span class="material-symbols-outlined text-[12px]">pending_actions</span>
+                            Menunggu ACC Luar Radius
+                        </span>
+                        @elseif($atasanIsOor && $atasanApprovalStatus === 'rejected')
+                        <span class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-bold">
+                            <span class="material-symbols-outlined text-[12px]">cancel</span>
+                            Luar Radius Ditolak
+                        </span>
+                        @endif
+                    </div>
+                    <div class="flex flex-col items-end gap-1.5">
+                        @if($displayMasuk)
+                        <span
+                            class="text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2 py-1 rounded-md shadow-2xs text-center leading-tight">
+                            {{ $clockIn }}
+                        </span>
+                        @endif
+                        <div
+                            class="w-10 h-10 rounded-xl bg-slate-200/80 border border-slate-300/60 flex items-center justify-center shrink-0 text-slate-400">
+                            <span class="material-symbols-outlined text-lg">login</span>
+                        </div>
+                    </div>
                 </div>
+                <div class="flex items-center gap-1 text-[11px] mt-3.5 text-slate-500 font-medium relative z-10">
+                    <span class="material-symbols-outlined text-xs text-emerald-600">check_circle</span>
+                    <span>Sudah absen ({{ $clockIn }})</span>
+                </div>
+            </div>
+            @endif
+
+            @if($canClockOutAtasanDesk)
+            <a href="{{ route('shared.absensi.form-keluar') }}"
+                class="group rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white p-5 shadow-md hover:shadow-lg transition-colors duration-150 block relative overflow-hidden">
                 <div class="flex items-start justify-between relative z-10">
                     <div>
                         <p class="text-xs font-bold uppercase tracking-wider text-teal-100">Absen Pulang</p>
                         <p class="text-2xl lg:text-3xl font-black mt-1">Klik Disini</p>
-                        <p class="text-[11px] text-teal-50/90 mt-1.5">{{ ($hasAbsenKeluar ?? false) ? 'Sudah absen (' .
-                            $clockOut . ')' : 'Belum absen pulang' }}</p>
+                        <p class="text-[11px] text-teal-50/90 mt-1.5">{{ $atasanIsCrossDay ? 'Sesi shift berjalan (lintas hari)' : 'Sesi aktif — klik untuk absen pulang' }}</p>
+                    </div>
+                    <div class="flex flex-col items-end gap-1.5">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0 group-hover:bg-white/25 transition-colors">
+                            <span class="material-symbols-outlined text-lg">logout</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1 text-[11px] mt-3.5 text-teal-50 font-medium relative z-10">
+                    <span class="material-symbols-outlined text-xs">schedule</span>
+                    <span>Masuk pukul {{ $clockIn }}</span>
+                </div>
+            </a>
+            @else
+            <div
+                class="rounded-2xl bg-slate-100 border border-slate-200 text-slate-500 p-5 shadow-xs block relative overflow-hidden cursor-not-allowed select-none">
+                <div class="flex items-start justify-between relative z-10">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Absen Pulang</p>
+                        <p class="text-2xl lg:text-3xl font-black text-slate-600 mt-1">{{ ($hasAbsenKeluar ?? false) ? 'Sudah Pulang' : 'Belum Masuk' }}</p>
+                        <p class="text-[11px] text-slate-500 mt-1.5">{{ ($hasAbsenKeluar ?? false) ? 'Sudah absen (' . $clockOut . ')' : 'Silakan absen masuk terlebih dahulu' }}</p>
                         @if($isPulangCepatHariIni ?? false)
-                        <p class="text-[11px] font-bold text-amber-200 mt-1 flex items-center gap-1">
+                        <p class="text-[11px] font-bold text-amber-600 mt-1 flex items-center gap-1">
                             <span class="material-symbols-outlined text-[14px]">warning</span>
                             Pulang Cepat
                         </p>
@@ -952,22 +1029,22 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                     <div class="flex flex-col items-end gap-1.5">
                         @if($displayKeluar)
                         <span
-                            class="text-[10px] font-bold text-white bg-black/25 px-2 py-1 rounded-md shadow-2xs text-center leading-tight">
+                            class="text-[10px] font-bold text-teal-800 bg-teal-100 border border-teal-200 px-2 py-1 rounded-md shadow-2xs text-center leading-tight">
                             {{ $clockOut }}
                         </span>
                         @endif
                         <div
-                            class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0 group-hover:bg-white/25 transition-colors">
+                            class="w-10 h-10 rounded-xl bg-slate-200/80 border border-slate-300/60 flex items-center justify-center shrink-0 text-slate-400">
                             <span class="material-symbols-outlined text-lg">logout</span>
                         </div>
                     </div>
                 </div>
-                <div class="flex items-center gap-1 text-[11px] mt-3.5 text-teal-50 font-medium relative z-10">
-                    <span class="material-symbols-outlined text-xs">{{ ($hasAbsenKeluar ?? false) ? 'check_circle' :
-                        'schedule' }}</span>
-                    <span>{{ ($hasAbsenKeluar ?? false) ? 'Sudah pulang' : 'Belum selesai' }}</span>
+                <div class="flex items-center gap-1 text-[11px] mt-3.5 text-slate-500 font-medium relative z-10">
+                    <span class="material-symbols-outlined text-xs {{ ($hasAbsenKeluar ?? false) ? 'text-emerald-600' : 'text-slate-400' }}">{{ ($hasAbsenKeluar ?? false) ? 'check_circle' : 'schedule' }}</span>
+                    <span>{{ ($hasAbsenKeluar ?? false) ? 'Sudah pulang' : 'Belum ada sesi aktif' }}</span>
                 </div>
-            </a>
+            </div>
+            @endif
 
             <div
                 class="rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 border border-emerald-200/90 text-slate-800 p-5 shadow-sm sm:col-span-2 lg:col-span-1 flex flex-col justify-between">

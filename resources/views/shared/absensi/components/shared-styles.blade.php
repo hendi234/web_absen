@@ -300,27 +300,6 @@
     /* =========================================
        DESKTOP BUTTONS (Dinamis via Variable)
        ========================================= */
-    #captureBtnDesktop:disabled {
-        background-color: #9ca3af !important;
-        cursor: not-allowed !important;
-        opacity: 0.5 !important;
-        pointer-events: none !important;
-        transform: none !important;
-    }
-
-    #captureBtnDesktop:not(:disabled) {
-        background: var(--theme-primary) !important;
-        cursor: pointer !important;
-        opacity: 1 !important;
-        pointer-events: auto !important;
-    }
-
-    #captureBtnDesktop:not(:disabled):hover {
-        background: var(--theme-primary-hover) !important;
-        transform: scale(1.02);
-        box-shadow: 0 4px 12px var(--theme-shadow);
-    }
-
     #submitBtnDesktop:not(:disabled) {
         background: var(--theme-primary) !important;
         cursor: pointer !important;
@@ -387,7 +366,6 @@
             object-fit: contain;
         }
 
-        #captureBtnDesktop,
         #startCameraBtnDesktop,
         #submitBtnDesktop {
             font-size: 0.95rem !important;

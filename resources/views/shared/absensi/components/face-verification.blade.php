@@ -3,6 +3,7 @@
 <input type="hidden" id="saved-face-descriptor" value="{{ Auth::user()->employe?->face_descriptor }}">
 
 <script defer src="{{ asset('js/face-api.min.js') }}"></script>
+@include('shared.absensi.components.face-geometry-guard')
 
 <script>
     window.FaceVerifier = (function () {
@@ -230,11 +231,12 @@
         }
 
         /**
-         * Two-Stage Auto-Verify ringan untuk kamera live:
-         * Tahap 1: TinyFaceDetector + cek skor (>= 0.65) + posisi tengah oval + cek pencahayaan (brightness).
-         * Tahap 2: faceLandmark68TinyNet + faceRecognitionNet (hanya jika lolos Tahap 1 & jeda adaptif 380ms pasca-mismatch).
+         * Two-Stage Strict Auto-Verify untuk kamera live:
+         * Tahap 1 (FaceGeometryGuard): detectAllFaces === 1, posisi & ukuran pas di lingkaran oval, cahaya cukup, pose lurus (roll/yaw/pitch).
+         * Tahap 2 (Identity Matching): faceRecognitionNet dijalankan HANYA jika Tahap 1 lolos 100%,
+         * menggunakan langsung hasil landmark Tahap 1 (tanpa menjalankan ulang detektor/landmark).
          */
-        async function verifyLive(videoEl) {
+        async function verifyLive(videoEl, ovalRingEl, onStage1Pass) {
             if (!faceapiLoaded || liveDetectBusy || typeof faceapi === 'undefined') return null;
             if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return null;
             const registeredDescriptor = getRegisteredDescriptor();
@@ -242,49 +244,19 @@
 
             liveDetectBusy = true;
             try {
-                const w = videoEl.videoWidth;
-                const h = videoEl.videoHeight;
-                const MAX_SIZE = 224;
-                if (!reusableCanvas) reusableCanvas = document.createElement('canvas');
-                if (w > h) {
-                    reusableCanvas.width = MAX_SIZE;
-                    reusableCanvas.height = Math.round((h / w) * MAX_SIZE);
-                } else {
-                    reusableCanvas.height = MAX_SIZE;
-                    reusableCanvas.width = Math.round((w / h) * MAX_SIZE);
-                }
-                const cw = reusableCanvas.width;
-                const ch = reusableCanvas.height;
-                const ctx = reusableCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
-                ctx.drawImage(videoEl, 0, 0, cw, ch);
-
-                // TAHAP 1: Deteksi cepat TinyFaceDetector saja
-                const stage1 = await faceapi.detectSingleFace(
-                    reusableCanvas,
-                    new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.45 })
-                );
-
-                if (!stage1) {
-                    return { status: 'no_face' };
+                if (!window.FaceGeometryGuard?.validate) {
+                    return null;
                 }
 
-                const box = stage1.box;
-                const cx = (box.x + box.width / 2) / cw;
-                const cy = (box.y + box.height / 2) / ch;
-                const isCentered = cx >= 0.22 && cx <= 0.78 && cy >= 0.16 && cy <= 0.84;
-                const isLargeEnough = box.width >= cw * 0.18;
-
-                if (stage1.score < 0.65 || !isCentered || !isLargeEnough) {
-                    return { status: 'reposition', message: 'POSISIKAN WAJAH DI TENGAH LINGKARAN' };
-                }
-
-                // Cek pencahayaan pada area wajah sebelum inferensi berat
-                const brightness = measureFaceBrightness(ctx, cw, ch, box);
-                if (brightness < 42) {
-                    return { status: 'too_dark', message: 'CAHAYA TERLALU GELAP • CARI TEMPAT TERANG' };
-                }
-                if (brightness > 238) {
-                    return { status: 'too_bright', message: 'CAHAYA TERLALU SILAU • HINDARI BACKLIGHT' };
+                // TAHAP 1: Validasi ketat single-face + bounding-box oval + cahaya + pose lurus
+                const guardRes = await window.FaceGeometryGuard.validate(videoEl, ovalRingEl, { mirrored: true });
+                if (!guardRes || !guardRes.ok) {
+                    return {
+                        status: guardRes?.code || 'invalid',
+                        state: guardRes?.state || 'warning',
+                        badge: guardRes?.badge || 'POSISIKAN WAJAH DI LINGKARAN',
+                        message: guardRes?.message || 'Posisikan wajah Anda di dalam lingkaran'
+                    };
                 }
 
                 // Jeda adaptif 380ms pasca-mismatch agar CPU/GPU HP tidak panas
@@ -292,25 +264,37 @@
                     return { status: 'cooldown' };
                 }
 
-                // TAHAP 2: Landmark Tiny + Face Descriptor (6.3 MB) hanya saat wajah sudah stabil & terang
-                const detection = await faceapi
-                    .detectSingleFace(
-                        reusableCanvas,
-                        new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.45 })
-                    )
-                    .withFaceLandmarks(true)
-                    .withFaceDescriptor();
-
-                if (!detection) {
-                    return { status: 'no_face' };
+                // Wajah lolos seluruh syarat geometri & pose -> beri umpan balik hijau seketika sebelum descriptor
+                if (typeof onStage1Pass === 'function') {
+                    try { onStage1Pass(); } catch (_) { }
                 }
 
-                const distance = faceapi.euclideanDistance(detection.descriptor, registeredDescriptor);
+                // TAHAP 2: Ekstrak descriptor 128-dim langsung dari landmark Tahap 1 (single-pass)
+                const descriptor = await window.FaceGeometryGuard.computeDescriptorFromLandmarks(
+                    guardRes.canvas,
+                    guardRes.withLandmarks
+                );
+                if (!descriptor) {
+                    return {
+                        status: 'no_face',
+                        state: 'warning',
+                        badge: 'POSISIKAN WAJAH DI LINGKARAN',
+                        message: 'Posisikan wajah Anda di dalam lingkaran'
+                    };
+                }
+
+                const distance = faceapi.euclideanDistance(descriptor, registeredDescriptor);
                 if (distance <= 0.5) {
                     return { status: 'matched', distance };
                 }
                 lastMismatchAt = Date.now();
-                return { status: 'mismatch', distance };
+                return {
+                    status: 'mismatch',
+                    state: 'error',
+                    badge: 'WAJAH TIDAK DIKENALI',
+                    message: 'Wajah tidak cocok dengan data profil Anda',
+                    distance
+                };
             } catch (_) {
                 return null;
             } finally {

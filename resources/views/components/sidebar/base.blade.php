@@ -79,9 +79,8 @@ default => 'KR',
 <div class="h-screen max-h-screen w-full bg-white flex flex-col px-3 py-2 overflow-hidden select-none">
 
     {{-- Header Sidebar --}}
-    <div class="flex items-center pb-2 mb-1 border-b border-slate-100 transition-colors duration-300 shrink-0 px-1 bg-white z-20"
-        :class="sidebarOpen ? 'justify-start' : 'justify-center'">
-        <div x-show="sidebarOpen" class="flex items-center gap-2 overflow-hidden">
+    <div class="sidebar-align-header flex items-center pb-2 mb-1 border-b border-slate-100 transition-colors duration-300 shrink-0 px-1 bg-white z-20">
+        <div class="sidebar-only-expanded flex items-center gap-2 overflow-hidden">
             <div class="w-10 h-10 shrink-0 flex items-center justify-center">
                 <img src="{{ asset('images/artur.png') }}" alt="PT Arthur Teknik" class="w-full h-full object-contain">
             </div>
@@ -91,7 +90,7 @@ default => 'KR',
                     $roleLabel }}</p>
             </div>
         </div>
-        <div x-show="!sidebarOpen" class="w-10 h-10 flex items-center justify-center shrink-0"
+        <div class="sidebar-only-collapsed w-10 h-10 flex items-center justify-center shrink-0"
             title="PT Arthur Teknik - {{ $roleLabel }}">
             <img src="{{ asset('images/artur.png') }}" alt="PT Arthur Teknik" class="w-full h-full object-contain">
         </div>
@@ -101,75 +100,65 @@ default => 'KR',
     <nav
         class="flex flex-col gap-0.5 flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-2 sidebar-scroll text-[11.5px]">
 
-        <div x-show="sidebarOpen"
-            class="text-[8.5px] font-bold text-slate-400 uppercase mt-1 mb-0.5 px-2 tracking-wider">Menu Utama</div>
+        <div class="sidebar-only-expanded text-[8.5px] font-bold text-slate-400 uppercase mt-1 mb-0.5 px-2 tracking-wider">Menu Utama</div>
 
         @if($isSuperAdmin)
-        <a href="{{ route('superadmin.dashboard') }}"
-            :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"
-            class="group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('superadmin.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+        <a href="{{ route('superadmin.dashboard') }}" class="sidebar-align-item group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('superadmin.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
             <div
                 class="w-6 h-6 rounded-md flex items-center justify-center transition-colors shrink-0 {{ request()->routeIs('superadmin.dashboard') ? 'bg-white text-[#0F6A3A] shadow-sm' : 'bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-[#0F6A3A]' }}">
                 <span class="material-symbols-outlined text-[14px]">dashboard</span>
             </div>
-            <span x-show="sidebarOpen" class="ml-2 font-medium whitespace-nowrap">Dashboard</span>
+            <span class="sidebar-only-expanded ml-2 font-medium whitespace-nowrap">Dashboard</span>
         </a>
         @elseif($isAdmin)
-        <a href="{{ route('admin.dashboard') }}" :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"
-            class="group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('admin.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+        <a href="{{ route('admin.dashboard') }}" class="sidebar-align-item group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('admin.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
             <div
                 class="w-6 h-6 rounded-md flex items-center justify-center transition-colors shrink-0 {{ request()->routeIs('admin.dashboard') ? 'bg-white text-[#0F6A3A] shadow-sm' : 'bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-[#0F6A3A]' }}">
                 <span class="material-symbols-outlined text-[14px]">dashboard</span>
             </div>
-            <span x-show="sidebarOpen" class="ml-2 font-medium whitespace-nowrap">Dashboard</span>
+            <span class="sidebar-only-expanded ml-2 font-medium whitespace-nowrap">Dashboard</span>
         </a>
         @elseif($isAtasan)
-        <a href="{{ route('atasan.dashboard') }}" :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"
-            class="group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('atasan.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+        <a href="{{ route('atasan.dashboard') }}" class="sidebar-align-item group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('atasan.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
             <div
                 class="w-6 h-6 rounded-md flex items-center justify-center transition-colors shrink-0 {{ request()->routeIs('atasan.dashboard') ? 'bg-white text-[#0F6A3A] shadow-sm' : 'bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-[#0F6A3A]' }}">
                 <span class="material-symbols-outlined text-[14px]">dashboard</span>
             </div>
-            <span x-show="sidebarOpen" class="ml-2 font-medium whitespace-nowrap">Dashboard</span>
+            <span class="sidebar-only-expanded ml-2 font-medium whitespace-nowrap">Dashboard</span>
         </a>
         @elseif($isFinance)
-        <a href="{{ route('finance.dashboard') }}" :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"
-            class="group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('finance.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+        <a href="{{ route('finance.dashboard') }}" class="sidebar-align-item group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('finance.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
             <div
                 class="w-6 h-6 rounded-md flex items-center justify-center transition-colors shrink-0 {{ request()->routeIs('finance.dashboard') ? 'bg-white text-[#0F6A3A] shadow-sm' : 'bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-[#0F6A3A]' }}">
                 <span class="material-symbols-outlined text-[14px]">dashboard</span>
             </div>
-            <span x-show="sidebarOpen" class="ml-2 font-medium whitespace-nowrap">Dashboard</span>
+            <span class="sidebar-only-expanded ml-2 font-medium whitespace-nowrap">Dashboard</span>
         </a>
         @elseif($isManagement)
-        <a href="{{ route('management.dashboard') }}"
-            :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"
-            class="group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('management.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+        <a href="{{ route('management.dashboard') }}" class="sidebar-align-item group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('management.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
             <div
                 class="w-6 h-6 rounded-md flex items-center justify-center transition-colors shrink-0 {{ request()->routeIs('management.dashboard') ? 'bg-white text-[#0F6A3A] shadow-sm' : 'bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-[#0F6A3A]' }}">
                 <span class="material-symbols-outlined text-[14px]">dashboard</span>
             </div>
-            <span x-show="sidebarOpen" class="ml-2 font-medium whitespace-nowrap">Dashboard</span>
+            <span class="sidebar-only-expanded ml-2 font-medium whitespace-nowrap">Dashboard</span>
         </a>
         @else
-        <a href="{{ route('karyawan.dashboard') }}" :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"
-            class="group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('karyawan.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+        <a href="{{ route('karyawan.dashboard') }}" class="sidebar-align-item group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('karyawan.dashboard') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
             <div
                 class="w-6 h-6 rounded-md flex items-center justify-center transition-colors shrink-0 {{ request()->routeIs('karyawan.dashboard') ? 'bg-white text-[#0F6A3A] shadow-sm' : 'bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-[#0F6A3A]' }}">
                 <span class="material-symbols-outlined text-[14px]">dashboard</span>
             </div>
-            <span x-show="sidebarOpen" class="ml-2 font-medium whitespace-nowrap">Dashboard</span>
+            <span class="sidebar-only-expanded ml-2 font-medium whitespace-nowrap">Dashboard</span>
         </a>
         @endif
 
         @if(!$isManagement)
-        <a href="{{ route('profile.index') }}" :class="sidebarOpen ? 'justify-start px-2' : 'justify-center px-0'"
-            class="group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('profile.*') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+        <a href="{{ route('profile.index') }}" class="sidebar-align-item group flex items-center py-1.5 rounded-lg transition-colors duration-150 {{ request()->routeIs('profile.*') ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
             <div
                 class="w-6 h-6 rounded-md flex items-center justify-center transition-colors shrink-0 {{ request()->routeIs('profile.*') ? 'bg-white text-[#0F6A3A] shadow-sm' : 'bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-[#0F6A3A]' }}">
                 <span class="material-symbols-outlined text-[14px]">account_circle</span>
             </div>
-            <span x-show="sidebarOpen" class="ml-2 font-medium whitespace-nowrap">Profil</span>
+            <span class="sidebar-only-expanded ml-2 font-medium whitespace-nowrap">Profil</span>
         </a>
         @endif
 
@@ -238,13 +227,12 @@ default => 'KR',
     <div class="pt-1.5 mt-1 border-t border-slate-100 shrink-0 bg-white z-20">
         <form method="POST" action="{{ route('logout') }}" id="logout-form-sidebar">
             @csrf
-            <button type="submit" :class="sidebarOpen ? 'px-2 justify-start' : 'justify-center px-0'"
-                class="group w-full flex items-center py-1.5 rounded-lg transition-colors duration-150 bg-red-600 hover:bg-red-700 text-white text-[11.5px] shadow-sm cursor-pointer">
+            <button type="submit" class="sidebar-align-item group w-full flex items-center py-1.5 rounded-lg transition-colors duration-150 bg-red-600 hover:bg-red-700 text-white text-[11.5px] shadow-sm cursor-pointer">
                 <div
                     class="w-6 h-6 rounded-md flex items-center justify-center bg-white/20 shrink-0 transition-colors text-white">
                     <span class="material-symbols-outlined text-[14px]">logout</span>
                 </div>
-                <span x-show="sidebarOpen" class="ml-2 font-bold whitespace-nowrap">Logout</span>
+                <span class="sidebar-only-expanded ml-2 font-bold whitespace-nowrap">Logout</span>
             </button>
         </form>
     </div>

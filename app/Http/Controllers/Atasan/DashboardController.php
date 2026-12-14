@@ -13,8 +13,9 @@ use App\Models\AbsenKeluar;
 use App\Models\AbsensiHarian;
 use App\Models\Pengumuman;
 use App\Services\ApprovalRoutingService;
+use App\Services\AttendanceService;
 use App\Services\TimeOffService;
-use Carbon\Carbon;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -27,10 +28,12 @@ class DashboardController extends Controller
     private array $directSubordinateCache = [];
     public function __construct(
         protected ?TimeOffService $timeOffService = null,
-        protected ?ApprovalRoutingService $routingService = null
+        protected ?ApprovalRoutingService $routingService = null,
+        protected ?AttendanceService $attendanceService = null
     ) {
         $this->timeOffService = $this->timeOffService ?? app(TimeOffService::class);
         $this->routingService = $this->routingService ?? app(ApprovalRoutingService::class);
+        $this->attendanceService = $this->attendanceService ?? app(AttendanceService::class);
     }
 
     private function resolveAtasanEmploye($user): ?Employe
@@ -703,8 +706,7 @@ class DashboardController extends Controller
         $shift = $employe?->shift ?? null;
 
         $timezone = $employe?->cabang?->timezone ?? config('app.timezone');
-        $divName = strtoupper(trim($employe?->division?->name ?? ''));
-        $isLapangan = (bool) ($employe?->division?->is_lapangan ?? false) || in_array($divName, ['LAPANGAN', 'FIELD', 'OPERATIONAL'], true);
+        $isLapangan = $this->attendanceService->isFieldEmployee($user);
 
         $isOperational = true;
         $atasanDivisionId = $this->getAtasanDivisionId($user);
@@ -727,7 +729,7 @@ class DashboardController extends Controller
             $endDate = Carbon::now($timezone)->format('Y-m-d');
         }
 
-        // ========== STATUS ABSEN ATASAN ==========
+        // ========== STATUS ABSEN ATASAN (VIA AttendanceService) ==========
         $hasAbsenMasuk = false;
         $hasAbsenKeluar = false;
         $status = 'belum_absen';
@@ -737,10 +739,12 @@ class DashboardController extends Controller
         $recentActivities = [];
 
         $isSedangBekerja = false;
+        $isCrossDay = false;
         $lastSessionMasuk = null;
         $lastSessionKeluar = null;
         $absenMasukToday = null;
         $absenKeluarToday = null;
+        $todayAbsensi = null;
 
         $hour = (int) Carbon::now($timezone)->format('H');
         if ($hour < 12) {
@@ -751,15 +755,29 @@ class DashboardController extends Controller
             $greeting = 'Malam';
         }
 
-        $isCrossDayShift = false;
-        if ($shift && !empty($shift->jam_masuk) && !empty($shift->jam_pulang)) {
-            $isCrossDayShift = Carbon::parse($shift->jam_pulang)->lt(Carbon::parse($shift->jam_masuk));
-        }
+        $todayStart = $today->copy()->startOfDay();
+        $todayEnd = $today->copy()->endOfDay();
 
-        if ($shift && !$isCrossDayShift) {
-            $todayStart = $today->copy()->startOfDay();
-            $todayEnd = $today->copy()->endOfDay();
+        $session = $this->attendanceService->resolveActiveSession($user, $nowTz, $timezone);
+        $isSedangBekerja = $session['active_in'] !== null;
 
+        if ($isSedangBekerja) {
+            $absenMasukToday = $session['active_in'];
+            $absenKeluarToday = null;
+            $hasAbsenMasuk = true;
+            $hasAbsenKeluar = false;
+            $status = 'sedang_bekerja';
+            $statusText = 'Sedang Bekerja';
+            $statusIcon = 'work';
+            $jamMasuk = Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->format('H:i:s');
+            $statusDetail = "Jam masuk: {$jamMasuk}";
+            $checkInDateStr = Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->toDateString();
+            $isCrossDay = ($checkInDateStr !== $today->toDateString());
+            $todayAbsensi = $session['daily'];
+            if ($todayAbsensi) {
+                $todayAbsensi->loadMissing(['absenMasuk', 'absenKeluar']);
+            }
+        } else {
             $absenMasukToday = AbsenMasuk::where('user_id', $user->id)
                 ->whereBetween('time_attendance', [$todayStart, $todayEnd])
                 ->latest('time_attendance')
@@ -770,102 +788,86 @@ class DashboardController extends Controller
                 ->latest('time_attendance')
                 ->first();
 
-            if ($absenMasukToday && !$absenKeluarToday) {
-                $isSedangBekerja = true;
-                $hasAbsenMasuk = true;
-                $status = 'sedang_bekerja';
-                $statusText = 'Sedang Bekerja';
-                $statusIcon = 'work';
-                $jamMasuk = Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->format('H:i:s');
-                $statusDetail = "Jam masuk: {$jamMasuk}";
-            } elseif ($absenMasukToday && $absenKeluarToday) {
+            if ($absenMasukToday && $absenKeluarToday) {
+                $lastSessionMasuk = $absenMasukToday;
+                $lastSessionKeluar = $absenKeluarToday;
                 $hasAbsenMasuk = true;
                 $hasAbsenKeluar = true;
                 $status = 'selesai';
-                $statusText = 'Selesai Absen Hari Ini';
+                $statusText = $isLapangan ? 'Selesai Sesi' : 'Selesai Absen Hari Ini';
                 $statusIcon = 'check_circle';
                 $jamMasuk = Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->format('H:i:s');
                 $jamKeluar = Carbon::parse($absenKeluarToday->time_attendance)->timezone($timezone)->format('H:i:s');
-                $statusDetail = "Masuk: {$jamMasuk} / Pulang: {$jamKeluar}";
+                $statusDetail = $isLapangan
+                    ? "Sesi terakhir: Masuk {$jamMasuk} / Pulang {$jamKeluar}"
+                    : "Masuk: {$jamMasuk} / Pulang: {$jamKeluar}";
+            } elseif ($absenMasukToday) {
+                $hasAbsenMasuk = true;
+                $hasAbsenKeluar = false;
+                $status = 'selesai';
+                $statusText = 'Selesai';
+                $statusIcon = 'check_circle';
+                $jamMasuk = Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->format('H:i:s');
+                $statusDetail = "Jam masuk: {$jamMasuk}";
             } else {
                 $hasAbsenMasuk = false;
                 $hasAbsenKeluar = false;
-                $isSedangBekerja = false;
                 $status = 'belum_absen';
                 $statusText = 'Belum Absen Masuk';
                 $statusIcon = 'schedule';
                 $statusDetail = 'Silakan lakukan absen masuk hari ini';
             }
-        } elseif ($isLapangan || $isCrossDayShift) {
-            $lastMasuk = AbsenMasuk::where('user_id', $user->id)->latest('time_attendance')->first();
-            $lastKeluar = AbsenKeluar::where('user_id', $user->id)->latest('time_attendance')->first();
-
-            if ($lastMasuk && (!$lastKeluar || Carbon::parse($lastMasuk->time_attendance)->gt(Carbon::parse($lastKeluar->time_attendance)))) {
-                $masukDateTz = Carbon::parse($lastMasuk->time_attendance)->timezone($timezone)->startOfDay();
-                if ($masukDateTz->equalTo($today) || ($isCrossDayShift && $masukDateTz->equalTo($yesterday))) {
-                    $isSedangBekerja = true;
-                    $absenMasukToday = $lastMasuk;
-                    $absenKeluarToday = null;
-                    $hasAbsenMasuk = true;
-                    $status = 'sedang_bekerja';
-                    $statusText = 'Sedang Bekerja';
-                    $statusIcon = 'work';
-                    $jamMasuk = Carbon::parse($lastMasuk->time_attendance)->timezone($timezone)->format('H:i:s');
-                    $statusDetail = "Jam masuk: {$jamMasuk}";
-                }
-            } elseif ($lastMasuk && $lastKeluar) {
-                $keluarDateTz = Carbon::parse($lastKeluar->time_attendance)->timezone($timezone)->startOfDay();
-                if ($keluarDateTz->equalTo($today)) {
-                    $lastSessionMasuk = $lastMasuk;
-                    $lastSessionKeluar = $lastKeluar;
-                    $hasAbsenMasuk = true;
-                    $hasAbsenKeluar = true;
-                    $status = 'selesai';
-                    $statusText = 'Selesai Sesi';
-                    $statusIcon = 'check_circle';
-                    $jamMasuk = Carbon::parse($lastMasuk->time_attendance)->timezone($timezone)->format('H:i:s');
-                    $jamKeluar = Carbon::parse($lastKeluar->time_attendance)->timezone($timezone)->format('H:i:s');
-                    $statusDetail = "Sesi terakhir: Masuk {$jamMasuk} / Pulang {$jamKeluar}";
-                }
-            }
-        } else {
-            $todayStart = $today->copy()->startOfDay();
-            $todayEnd = $today->copy()->endOfDay();
-            $absenMasukToday = AbsenMasuk::where('user_id', $user->id)->whereBetween('time_attendance', [$todayStart, $todayEnd])->first();
-            $absenKeluarToday = AbsenKeluar::where('user_id', $user->id)->whereBetween('time_attendance', [$todayStart, $todayEnd])->first();
-            $isSedangBekerja = ($absenMasukToday && !$absenKeluarToday);
-
-            if ($absenMasukToday) {
-                $hasAbsenMasuk = true;
-                if ($absenKeluarToday) {
-                    $hasAbsenKeluar = true;
-                    $status = 'selesai';
-                    $statusText = 'Selesai Absen Hari Ini';
-                    $statusIcon = 'check_circle';
-                    $jamMasuk = Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->format('H:i:s');
-                    $jamKeluar = Carbon::parse($absenKeluarToday->time_attendance)->timezone($timezone)->format('H:i:s');
-                    $statusDetail = "Masuk: {$jamMasuk} / Pulang: {$jamKeluar}";
-                } else {
-                    $status = 'sedang_bekerja';
-                    $statusText = 'Sedang Bekerja';
-                    $statusIcon = 'work';
-                    $jamMasuk = Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->format('H:i:s');
-                    $statusDetail = "Jam masuk: {$jamMasuk}";
-                }
-            }
         }
 
-        // ========== AKTIVITAS TERBARU ==========
+        // ========== AKTIVITAS TERBARU & STATUS TERLAMBAT / PULANG CEPAT ==========
+        $isTerlambatHariIni = false;
+        $menitTerlambatHariIni = 0;
+        $isPulangCepatHariIni = false;
+        $menitPulangCepatHariIni = 0;
+
         try {
-            $todayAbsensi = AbsensiHarian::where('user_id', $user->id)
-                ->with(['absenMasuk', 'absenKeluar'])
-                ->where('tanggal', $today->toDateString())
-                ->first();
+            if (!$todayAbsensi) {
+                $todayAbsensi = AbsensiHarian::where('user_id', $user->id)
+                    ->with(['absenMasuk', 'absenKeluar'])
+                    ->where('tanggal', $today->toDateString())
+                    ->first();
+            }
 
             $yesterdayAbsensi = AbsensiHarian::where('user_id', $user->id)
                 ->with(['absenMasuk', 'absenKeluar'])
                 ->where('tanggal', $yesterday->toDateString())
                 ->first();
+
+            $firstInForCalc = $todayAbsensi?->absenMasuk ?? $absenMasukToday;
+            $outForCalc = $isSedangBekerja ? null : ($absenKeluarToday ?? $todayAbsensi?->absenKeluar);
+            if ($shift && !$isLapangan) {
+                if ($firstInForCalc?->time_attendance) {
+                    $lateCalc = $this->attendanceService->calculateLateness(
+                        Carbon::parse($firstInForCalc->time_attendance)->timezone($timezone),
+                        $shift,
+                        $isLapangan,
+                        $timezone
+                    );
+                    $isTerlambatHariIni = $lateCalc['is_terlambat'];
+                    $menitTerlambatHariIni = $lateCalc['menit_terlambat'];
+                }
+                if ($firstInForCalc?->time_attendance && $outForCalc?->time_attendance) {
+                    $earlyCalc = $this->attendanceService->calculateEarlyReturn(
+                        Carbon::parse($firstInForCalc->time_attendance)->timezone($timezone),
+                        Carbon::parse($outForCalc->time_attendance)->timezone($timezone),
+                        $shift,
+                        $isLapangan,
+                        $timezone
+                    );
+                    $isPulangCepatHariIni = $earlyCalc['is_pulang_cepat'];
+                    $menitPulangCepatHariIni = $earlyCalc['menit_pulang_cepat'];
+                }
+            } elseif (!$isLapangan && $todayAbsensi) {
+                $isTerlambatHariIni = (bool) ($todayAbsensi->is_terlambat ?? false) || ((int) ($todayAbsensi->menit_terlambat ?? 0) > 0);
+                $menitTerlambatHariIni = (int) ($todayAbsensi->menit_terlambat ?? 0);
+                $isPulangCepatHariIni = (bool) ($todayAbsensi->is_pulang_cepat ?? false) || ((int) ($todayAbsensi->menit_pulang_cepat ?? 0) > 0);
+                $menitPulangCepatHariIni = (int) ($todayAbsensi->menit_pulang_cepat ?? 0);
+            }
 
             if ($todayAbsensi) {
                 if ($todayAbsensi->absenMasuk && !$todayAbsensi->absenKeluar) {
@@ -1098,6 +1100,9 @@ class DashboardController extends Controller
                 ->get();
         });
 
+        $todayApprovalStatus = $todayAbsensi?->approval_status ?? ($absenMasukToday?->approval_status ?? null);
+        $todayIsOutOfRadius = (bool) ($todayAbsensi?->is_out_of_radius ?? $absenMasukToday?->is_out_of_radius ?? false);
+
         return view('atasan.dashboard', compact(
             'greeting',
             'stats',
@@ -1129,6 +1134,14 @@ class DashboardController extends Controller
             'isOperational',
             'isLapangan',
             'isSedangBekerja',
+            'isCrossDay',
+            'todayAbsensi',
+            'isTerlambatHariIni',
+            'menitTerlambatHariIni',
+            'isPulangCepatHariIni',
+            'menitPulangCepatHariIni',
+            'todayApprovalStatus',
+            'todayIsOutOfRadius',
             'absenMasukToday',
             'absenKeluarToday',
             'lastSessionMasuk',

@@ -11,7 +11,6 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class OvertimeApprovalController extends Controller
 {
@@ -24,7 +23,7 @@ class OvertimeApprovalController extends Controller
     {
         $owner = $this->resolveEmploye(Auth::user());
         $ownerScope = $this->resolveOwnerScope($owner);
-        $hasCurrentApproverCol = Schema::hasColumn('overtime_requests', 'current_approver_id');
+        $hasCurrentApproverCol = true;
 
         $basePendingQuery = OvertimeRequest::with(['employes.division', 'employes.user', 'shift'])
             ->where('status', 'pending');
@@ -102,7 +101,7 @@ class OvertimeApprovalController extends Controller
         $ownerScope = $this->resolveOwnerScope($owner);
         $alreadyProcessed = false;
         $outOfScope = false;
-        $hasCurrentApproverCol = Schema::hasColumn('overtime_requests', 'current_approver_id');
+        $hasCurrentApproverCol = true;
 
         DB::transaction(function () use ($id, $owner, $ownerScope, &$alreadyProcessed, &$outOfScope, $hasCurrentApproverCol) {
             $overtimeRequest = OvertimeRequest::with(['employes.division', 'employes.user'])
@@ -157,7 +156,7 @@ class OvertimeApprovalController extends Controller
         $ownerScope = $this->resolveOwnerScope($owner);
         $alreadyProcessed = false;
         $outOfScope = false;
-        $hasCurrentApproverCol = Schema::hasColumn('overtime_requests', 'current_approver_id');
+        $hasCurrentApproverCol = true;
 
         DB::transaction(function () use ($request, $id, $owner, $ownerScope, &$alreadyProcessed, &$outOfScope, $hasCurrentApproverCol) {
             $overtimeRequest = OvertimeRequest::with(['employes.division', 'employes.user'])
@@ -225,15 +224,8 @@ class OvertimeApprovalController extends Controller
                 'owner_approved_at' => null,
                 'owner_rejected_reason' => null,
                 'hrd_status' => 'pending',
+                'current_approver_id' => $initialRoute['approver_employe_id'] ?? null,
             ];
-
-            if (Schema::hasColumn('overtime_requests', 'current_approver_id')) {
-                $resetData['current_approver_id'] = $initialRoute['approver_employe_id'] ?? null;
-            }
-
-            if (Schema::hasColumn('overtime_requests', 'owner_scope') && $initialRoute) {
-                $resetData['owner_scope'] = $initialRoute['owner_scope'] ?? null;
-            }
 
             $overtimeRequest->update($resetData);
         });
@@ -259,8 +251,8 @@ class OvertimeApprovalController extends Controller
     protected function applyManagementScope($query, ?Employe $owner, string $ownerScope, bool $hasCurrentApproverCol): void
     {
         $ownerId = (int) ($owner?->id ?? 0);
-        $hasOwnerScopeCol = Schema::hasColumn('overtime_requests', 'owner_scope');
-        $hasRoutesTable = Schema::hasTable('approval_routes');
+        $hasOwnerScopeCol = false;
+        $hasRoutesTable = true;
 
         $query->where(function ($outer) use ($owner, $ownerId, $ownerScope, $hasCurrentApproverCol, $hasOwnerScopeCol, $hasRoutesTable) {
             if ($hasCurrentApproverCol && $ownerId > 0) {
@@ -312,17 +304,8 @@ class OvertimeApprovalController extends Controller
     {
         $ownerId = (int) ($owner?->id ?? 0);
 
-        if (Schema::hasColumn('overtime_requests', 'current_approver_id') && (int) ($request->current_approver_id ?? 0) === $ownerId && $ownerId > 0) {
+        if ((int) ($request->current_approver_id ?? 0) === $ownerId && $ownerId > 0) {
             return true;
-        }
-
-        if (Schema::hasColumn('overtime_requests', 'owner_scope') && !empty($request->owner_scope)) {
-            if (in_array($request->owner_scope, [$ownerScope, 'management'], true)) {
-                return true;
-            }
-            if ($request->owner_scope !== $ownerScope) {
-                return false;
-            }
         }
 
         $employe = $request->employes;
@@ -330,7 +313,7 @@ class OvertimeApprovalController extends Controller
             return false;
         }
 
-        if (Schema::hasTable('approval_routes') && method_exists($this->routingService, 'findActiveCustomRoute')) {
+        if (method_exists($this->routingService, 'findActiveCustomRoute')) {
             $route = $this->routingService->findActiveCustomRoute($employe, 'overtime');
             if ($route && in_array($route->target_type ?? '', ['owner_bd', 'owner_utama', 'management'], true)) {
                 if ($ownerScope === 'bd') {

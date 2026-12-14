@@ -14,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 
 class DashboardController extends Controller
@@ -188,7 +187,6 @@ class DashboardController extends Controller
      */
     protected function resolveScopedUserAndEmployeIds(?string $divisionId = null, array $allowedBdFlags = [0]): array
     {
-        $hasDivIsBd = Schema::hasTable('divisions') && Schema::hasColumn('divisions', 'is_bd');
         $flags = empty($allowedBdFlags) ? [0] : $allowedBdFlags;
 
         $userQuery = User::whereIn('id_roles', [3, 4]);
@@ -197,7 +195,7 @@ class DashboardController extends Controller
             $userQuery->whereHas('employe', function ($q) use ($divisionId) {
                 $q->where('division_id', $divisionId);
             });
-        } elseif ($hasDivIsBd) {
+        } else {
             $userQuery->whereHas('employe.division', function ($q) use ($flags) {
                 $q->whereIn('is_bd', $flags);
             });
@@ -211,7 +209,7 @@ class DashboardController extends Controller
 
         if (!empty($divisionId)) {
             $employeQuery->where('division_id', $divisionId);
-        } elseif ($hasDivIsBd) {
+        } else {
             $employeQuery->whereHas('division', function ($q) use ($flags) {
                 $q->whereIn('is_bd', $flags);
             });
@@ -241,62 +239,20 @@ class DashboardController extends Controller
 
     protected function applyApprovedDateFilter($query, string $tableName, string $dateFormatted)
     {
-        if (!Schema::hasTable($tableName)) {
-            return $query->whereRaw('1 = 0');
-        }
-
-        $hasApprovedAt = Schema::hasColumn($tableName, 'approved_at');
-
-        return $query->where('status', 'approved')->where(function ($q) use ($dateFormatted, $hasApprovedAt) {
-            if ($hasApprovedAt) {
-                $q->where(function ($sub) use ($dateFormatted) {
-                    $sub->whereNotNull('approved_at')
-                        ->whereDate('approved_at', $dateFormatted);
-                })->orWhere(function ($sub) use ($dateFormatted) {
-                    $sub->whereNull('approved_at')
-                        ->whereDate('updated_at', $dateFormatted);
-                });
-            } else {
-                $q->whereDate('updated_at', $dateFormatted);
-            }
-        });
+        return $query->where('status', 'approved')->whereDate('updated_at', $dateFormatted);
     }
 
     protected function applyApprovedDateRangeFilter($query, string $tableName, string $startDate, string $endDate)
     {
-        if (!Schema::hasTable($tableName)) {
-            return $query->whereRaw('1 = 0');
-        }
-
-        $hasApprovedAt = Schema::hasColumn($tableName, 'approved_at');
-
-        return $query->where('status', 'approved')->where(function ($q) use ($startDate, $endDate, $hasApprovedAt) {
-            if ($hasApprovedAt) {
-                $q->where(function ($sub) use ($startDate, $endDate) {
-                    $sub->whereNotNull('approved_at')
-                        ->whereBetween('approved_at', [
-                            Carbon::parse($startDate)->startOfDay(),
-                            Carbon::parse($endDate)->endOfDay(),
-                        ]);
-                })->orWhere(function ($sub) use ($startDate, $endDate) {
-                    $sub->whereNull('approved_at')
-                        ->whereBetween('updated_at', [
-                            Carbon::parse($startDate)->startOfDay(),
-                            Carbon::parse($endDate)->endOfDay(),
-                        ]);
-                });
-            } else {
-                $q->whereBetween('updated_at', [
-                    Carbon::parse($startDate)->startOfDay(),
-                    Carbon::parse($endDate)->endOfDay(),
-                ]);
-            }
-        });
+        return $query->where('status', 'approved')->whereBetween('updated_at', [
+            Carbon::parse($startDate)->startOfDay(),
+            Carbon::parse($endDate)->endOfDay(),
+        ]);
     }
 
     protected function getTopApprovedTimeOff(array $employeIds, string $startDate, string $endDate)
     {
-        if (empty($employeIds) || !Schema::hasTable('time_off_requests')) {
+        if (empty($employeIds)) {
             return collect();
         }
 
@@ -322,7 +278,7 @@ class DashboardController extends Controller
 
     protected function getTopApprovedOvertime(array $employeIds, string $startDate, string $endDate)
     {
-        if (empty($employeIds) || !Schema::hasTable('overtime_requests')) {
+        if (empty($employeIds)) {
             return collect();
         }
 
@@ -351,47 +307,25 @@ class DashboardController extends Controller
      */
     protected function countPendingFromTable(string $table, array $allowedBdFlags): int
     {
-        if (!Schema::hasTable($table)) {
+        if (!in_array($table, ['time_off_requests', 'overtime_requests'], true)) {
             return 0;
         }
 
-        $query = DB::table($table);
-
-        if (Schema::hasColumn($table, 'status')) {
-            $query->whereIn('status', ['pending', 'PENDING', 'waiting_owner', 'menunggu_owner', 'pending_owner']);
-        } elseif (Schema::hasColumn($table, 'approval_status')) {
-            $query->whereIn('approval_status', ['pending', 'PENDING', 'waiting_owner']);
-        }
-
-        if (Schema::hasColumn($table, 'owner_status')) {
-            $query->where(function ($sub) {
+        $query = DB::table($table)
+            ->whereIn('status', ['pending', 'PENDING', 'waiting_owner', 'menunggu_owner', 'pending_owner'])
+            ->where(function ($sub) {
                 $sub->whereIn('owner_status', ['pending', 'PENDING', 'waiting_owner', 'menunggu_owner'])
                     ->orWhereNull('owner_status');
-            });
-        }
+            })
+            ->whereNull('deleted_at');
 
-        if (Schema::hasColumn($table, 'deleted_at')) {
-            $query->whereNull('deleted_at');
-        }
-
-        if (!empty($allowedBdFlags) && Schema::hasTable('divisions') && Schema::hasColumn('divisions', 'is_bd')) {
+        if (!empty($allowedBdFlags)) {
             $divIds = DB::table('divisions')->whereIn('is_bd', $allowedBdFlags)->pluck('id');
-
-            if (Schema::hasColumn($table, 'division_id')) {
-                $query->whereIn('division_id', $divIds);
-            } elseif (Schema::hasColumn($table, 'employes_id') && Schema::hasTable('employes')) {
-                $empIds = DB::table('employes')
-                    ->when(Schema::hasColumn('employes', 'deleted_at'), fn($sub) => $sub->whereNull('deleted_at'))
-                    ->whereIn('division_id', $divIds)
-                    ->pluck('id');
-                $query->whereIn('employes_id', $empIds);
-            } elseif (Schema::hasColumn($table, 'employe_id') && Schema::hasTable('employes')) {
-                $empIds = DB::table('employes')
-                    ->when(Schema::hasColumn('employes', 'deleted_at'), fn($sub) => $sub->whereNull('deleted_at'))
-                    ->whereIn('division_id', $divIds)
-                    ->pluck('id');
-                $query->whereIn('employe_id', $empIds);
-            }
+            $empIds = DB::table('employes')
+                ->whereNull('deleted_at')
+                ->whereIn('division_id', $divIds)
+                ->pluck('id');
+            $query->whereIn('employes_id', $empIds);
         }
 
         return (int) $query->count();
@@ -403,7 +337,7 @@ class DashboardController extends Controller
         $allowedBdFlags = $this->allowedBdFlags();
         $isBd = $this->isBdOwner();
         $ownerLabel = $this->resolveOwnerLabel($allowedBdFlags);
-        $hasDivIsBd = Schema::hasTable('divisions') && Schema::hasColumn('divisions', 'is_bd');
+        $hasDivIsBd = true;
 
         $timezone = $user?->employe?->cabang?->timezone ?? config('app.timezone');
         $nowTz = Carbon::now($timezone);
@@ -691,7 +625,7 @@ class DashboardController extends Controller
         array $allowedBdFlags = [0]
     ): array {
         $tz = $defaultTimezone ?? config('app.timezone');
-        $hasDivIsBd = Schema::hasTable('divisions') && Schema::hasColumn('divisions', 'is_bd');
+        $hasDivIsBd = true;
         $flags = empty($allowedBdFlags) ? [0] : $allowedBdFlags;
 
         $start = Carbon::parse($startDate)->startOfDay();
@@ -1164,7 +1098,7 @@ class DashboardController extends Controller
     public function laporanAbsensi(Request $request)
     {
         $allowedBdFlags = $this->allowedBdFlags();
-        $hasDivIsBd = Schema::hasTable('divisions') && Schema::hasColumn('divisions', 'is_bd');
+        $hasDivIsBd = true;
         [$allUserIds] = $this->resolveScopedUserAndEmployeIds(null, $allowedBdFlags);
 
         $tanggal = $request->input('tanggal');

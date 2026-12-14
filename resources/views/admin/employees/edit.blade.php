@@ -606,9 +606,24 @@ $divisiLabel)),
 
                 {{-- Avatar & Face API --}}
                 <div class="md:col-span-2 lg:col-span-2">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                        Foto Profil &amp; Referensi Wajah
-                    </label>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-700">
+                            Foto Profil &amp; Referensi Wajah
+                        </label>
+                        @if(!empty($employee->face_descriptor))
+                        <span
+                            class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                            <span class="material-symbols-outlined text-[14px]">verified_user</span>
+                            Wajah Terverifikasi
+                        </span>
+                        @else
+                        <span
+                            class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
+                            <span class="material-symbols-outlined text-[14px]">face_retouching_off</span>
+                            Wajah Belum Terdaftar
+                        </span>
+                        @endif
+                    </div>
                     <div
                         class="flex flex-col sm:flex-row items-center gap-4 p-4 bg-gray-50/80 rounded-2xl border border-gray-200/80">
                         @php
@@ -630,6 +645,7 @@ $divisiLabel)),
                             <div id="face-loading-text" class="hidden mt-2 p-2.5 rounded-xl border text-xs font-medium">
                             </div>
                             @error('avatar_url') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                            @error('face_descriptor') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                         </div>
                     </div>
                 </div>
@@ -787,17 +803,51 @@ $divisiLabel)),
     const faceLoadingText = document.getElementById('face-loading-text');
     const submitBtn = document.getElementById('submitBtn');
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    document.addEventListener('DOMContentLoaded', () => {
         if (!avatarInput || !avatarPreview || !faceLoadingText || !submitBtn) return;
 
         const MODEL_URL = '{{ asset("face-api-model") }}';
-        try {
-            await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-            await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
-            await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
-        } catch (error) {
-            console.error("Gagal memuat model Face API", error);
+        let faceModelsPromise = null;
+
+        function ensureFaceModels() {
+            if (faceModelsPromise) return faceModelsPromise;
+            faceModelsPromise = (async () => {
+                if (typeof faceapi === 'undefined') throw new Error('Face API belum dimuat');
+                if (faceapi.tf) {
+                    try {
+                        if (faceapi.tf.getBackend() !== 'webgl') {
+                            await faceapi.tf.setBackend('webgl');
+                            await faceapi.tf.ready();
+                        }
+                    } catch (_) { }
+                }
+                await Promise.all([
+                    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+                    faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+                    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+                ]);
+                return true;
+            })().catch((err) => {
+                faceModelsPromise = null;
+                throw err;
+            });
+            return faceModelsPromise;
         }
+
+        function downscaleImageToCanvas(img, maxDim = 320) {
+            const origW = img.naturalWidth || img.width || 320;
+            const origH = img.naturalHeight || img.height || 320;
+            const scale = Math.min(1, maxDim / Math.max(origW, origH));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(origW * scale));
+            canvas.height = Math.max(1, Math.round(origH * scale));
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            return canvas;
+        }
+
+        // Preload paralel di latar belakang agar siap saat admin memilih foto
+        ensureFaceModels().catch((error) => console.error('Gagal memuat model Face API', error));
 
         avatarInput.addEventListener('change', async function (e) {
             const file = e.target.files[0];
@@ -813,8 +863,14 @@ $divisiLabel)),
                 document.getElementById('face_descriptor').value = "";
 
                 try {
+                    await ensureFaceModels();
                     const img = await faceapi.bufferToImage(file);
-                    const detection = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+                    const aiCanvas = downscaleImageToCanvas(img, 320);
+                    const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
+                    const detection = await faceapi
+                        .detectSingleFace(aiCanvas, opts)
+                        .withFaceLandmarks(true)
+                        .withFaceDescriptor();
 
                     if (detection) {
                         document.getElementById('face_descriptor').value = JSON.stringify(Array.from(detection.descriptor));

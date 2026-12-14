@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class FaceRegistrationController extends Controller
@@ -50,7 +49,7 @@ class FaceRegistrationController extends Controller
         }
 
         $decodedDescriptor = json_decode($request->input('face_descriptor'), true);
-        if (!is_array($decodedDescriptor) || count($decodedDescriptor) === 0) {
+        if (!is_array($decodedDescriptor) || count($decodedDescriptor) !== 128) {
             return back()->with('error', 'Data descriptor wajah tidak valid. Silakan scan ulang wajah Anda.');
         }
 
@@ -61,7 +60,7 @@ class FaceRegistrationController extends Controller
         if ($request->hasFile('avatar_url')) {
             // 1. Simpan file khusus registrasi/verifikasi wajah (tidak diubah saat user edit foto profil)
             $facePath = $request->file('avatar_url')->store('faces', 'public');
-            $employeUpdate['avatar_url'] = $facePath;
+            $employeUpdate['avatar'] = $facePath;
 
             // 2. Salin ke folder profil (karyawan/) agar masuk ke foto profil tanpa mengganggu data wajah
             $profileFilename = time() . '_profile_' . basename($facePath);
@@ -74,21 +73,17 @@ class FaceRegistrationController extends Controller
                         Storage::disk('public')->delete('karyawan/' . $user->avatar_url);
                     }
 
-                    $userUpdate = ['avatar_url' => $profileFilename];
-                    if (Schema::hasColumn('users', 'avatar')) {
-                        $userUpdate['avatar'] = 'karyawan/' . $profileFilename;
-                    }
-                    $user->update($userUpdate);
+                    $user->update(['avatar_url' => $profileFilename]);
                 }
             }
         }
 
         $employe->update($employeUpdate);
 
-        $roleId = (int) ($user?->id_roles ?? $user?->role_id ?? 4);
-        $defaultHome = $roleId === 3 && Route::has('atasan.dashboard')
-            ? route('atasan.dashboard')
-            : (Route::has('karyawan.dashboard') ? route('karyawan.dashboard') : url('/dashboard'));
+        $dashboardRoute = ($user && method_exists($user, 'dashboardRouteName'))
+            ? $user->dashboardRouteName()
+            : 'dashboard';
+        $defaultHome = Route::has($dashboardRoute) ? route($dashboardRoute) : url('/dashboard');
 
         $redirectTo = $request->input('redirect_to');
         $safeRedirect = ($redirectTo && str_starts_with($redirectTo, url('/')))

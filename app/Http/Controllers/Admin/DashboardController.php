@@ -14,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
@@ -233,49 +232,15 @@ class DashboardController extends Controller
 
     protected function applyApprovedDateFilter($query, string $tableName, string $dateFormatted)
     {
-        $hasApprovedAt = Schema::hasColumn($tableName, 'approved_at');
-
-        return $query->where('status', 'approved')->where(function ($q) use ($dateFormatted, $hasApprovedAt) {
-            if ($hasApprovedAt) {
-                $q->where(function ($sub) use ($dateFormatted) {
-                    $sub->whereNotNull('approved_at')
-                        ->whereDate('approved_at', $dateFormatted);
-                })->orWhere(function ($sub) use ($dateFormatted) {
-                    $sub->whereNull('approved_at')
-                        ->whereDate('updated_at', $dateFormatted);
-                });
-            } else {
-                $q->whereDate('updated_at', $dateFormatted);
-            }
-        });
+        return $query->where('status', 'approved')->whereDate('updated_at', $dateFormatted);
     }
 
     protected function applyApprovedDateRangeFilter($query, string $tableName, string $startDate, string $endDate)
     {
-        $hasApprovedAt = Schema::hasColumn($tableName, 'approved_at');
-
-        return $query->where('status', 'approved')->where(function ($q) use ($startDate, $endDate, $hasApprovedAt) {
-            if ($hasApprovedAt) {
-                $q->where(function ($sub) use ($startDate, $endDate) {
-                    $sub->whereNotNull('approved_at')
-                        ->whereBetween('approved_at', [
-                            Carbon::parse($startDate)->startOfDay(),
-                            Carbon::parse($endDate)->endOfDay(),
-                        ]);
-                })->orWhere(function ($sub) use ($startDate, $endDate) {
-                    $sub->whereNull('approved_at')
-                        ->whereBetween('updated_at', [
-                            Carbon::parse($startDate)->startOfDay(),
-                            Carbon::parse($endDate)->endOfDay(),
-                        ]);
-                });
-            } else {
-                $q->whereBetween('updated_at', [
-                    Carbon::parse($startDate)->startOfDay(),
-                    Carbon::parse($endDate)->endOfDay(),
-                ]);
-            }
-        });
+        return $query->where('status', 'approved')->whereBetween('updated_at', [
+            Carbon::parse($startDate)->startOfDay(),
+            Carbon::parse($endDate)->endOfDay(),
+        ]);
     }
 
     protected function getTopApprovedTimeOff(array $employeIds, string $startDate, string $endDate)
@@ -349,7 +314,7 @@ class DashboardController extends Controller
             $kepalaDivisi = User::where('id_roles', 3)->count();
 
             $terlambatHariIni = AbsensiHarian::approvedAttendance()
-                ->whereDate('tanggal', $nowTz->toDateString())
+                ->where('tanggal', $nowTz->toDateString())
                 ->where('is_terlambat', true)
                 ->count();
             $karyawanLapangan = Employe::whereHas('division', function ($q) {
@@ -405,9 +370,12 @@ class DashboardController extends Controller
             $cabangs = Cabang::all()->sortBy(function ($cabang) {
                 return $cabang->name === 'Owner' ? 0 : 1;
             });
+            $userCountsByCabang = User::select('cabang_id', DB::raw('COUNT(*) as total'))
+                ->groupBy('cabang_id')
+                ->pluck('total', 'cabang_id');
 
             foreach ($cabangs as $cabang) {
-                $jumlahUserDiCabang = User::where('cabang_id', $cabang->id)->count();
+                $jumlahUserDiCabang = (int) ($userCountsByCabang[$cabang->id] ?? 0);
                 $icon = $cabang->name === 'Owner' ? 'business_center' : 'building-office';
                 $stats[] = (object) [
                     'label' => $cabang->name,
@@ -647,6 +615,17 @@ class DashboardController extends Controller
             ->whereIn('user_id', $validUserIds)
             ->get();
 
+        $startStr = $start->toDateString();
+        $endStr = $end->toDateString();
+        $rangeStartDt = $start->copy()->startOfDay();
+        $rangeEndDt = $end->copy()->endOfDay();
+
+        $hadirByDate = [];
+        $terlambatByDate = [];
+        $hadirByDivisionId = [];
+        $terlambatByDivisionId = [];
+        $hadirByCabangId = [];
+        $terlambatByCabangId = [];
         $earlyByDate = [];
         $earlyByUserId = [];
         $earlyByDivisionId = [];
@@ -656,15 +635,33 @@ class DashboardController extends Controller
             $u = $rec->absenMasuk?->user ?? $rec->absenKeluar?->user ?? $rec->user;
             $emp = $u?->employe;
             $empTz = $emp?->cabang?->timezone ?? $tz;
+            $dateKey = $rec->tanggal instanceof Carbon
+                ? $rec->tanggal->format('Y-m-d')
+                : Carbon::parse($rec->tanggal)->format('Y-m-d');
+
+            $hadirByDate[$dateKey] = ($hadirByDate[$dateKey] ?? 0) + 1;
+            if ((bool) $rec->is_terlambat) {
+                $terlambatByDate[$dateKey] = ($terlambatByDate[$dateKey] ?? 0) + 1;
+            }
+
+            if ($emp?->division_id) {
+                $hadirByDivisionId[$emp->division_id] = ($hadirByDivisionId[$emp->division_id] ?? 0) + 1;
+                if ((bool) $rec->is_terlambat) {
+                    $terlambatByDivisionId[$emp->division_id] = ($terlambatByDivisionId[$emp->division_id] ?? 0) + 1;
+                }
+            }
+
+            $cabangKey = $u?->cabang_id ?? $emp?->cabang_id;
+            if ($cabangKey) {
+                $hadirByCabangId[$cabangKey] = ($hadirByCabangId[$cabangKey] ?? 0) + 1;
+                if ((bool) $rec->is_terlambat) {
+                    $terlambatByCabangId[$cabangKey] = ($terlambatByCabangId[$cabangKey] ?? 0) + 1;
+                }
+            }
+
             $early = $this->getEarlyReturnData($rec, $u, $empTz);
-
             if ($early['is_pulang_cepat']) {
-                $dateKey = $rec->tanggal instanceof Carbon
-                    ? $rec->tanggal->format('Y-m-d')
-                    : Carbon::parse($rec->tanggal)->format('Y-m-d');
-
                 $earlyByDate[$dateKey] = ($earlyByDate[$dateKey] ?? 0) + 1;
-
                 if ($u?->id) {
                     $earlyByUserId[$u->id] = ($earlyByUserId[$u->id] ?? 0) + 1;
                 }
@@ -677,6 +674,22 @@ class DashboardController extends Controller
             }
         }
 
+        $izinByDate = empty($employeIds) ? [] : TimeOffRequest::whereIn('employes_id', $employeIds)
+            ->where('status', 'approved')
+            ->whereBetween('updated_at', [$rangeStartDt, $rangeEndDt])
+            ->selectRaw('DATE(updated_at) as dt, COUNT(*) as total')
+            ->groupBy('dt')
+            ->pluck('total', 'dt')
+            ->toArray();
+
+        $lemburByDate = empty($employeIds) ? [] : OvertimeRequest::whereIn('employes_id', $employeIds)
+            ->where('status', 'approved')
+            ->whereBetween('updated_at', [$rangeStartDt, $rangeEndDt])
+            ->selectRaw('DATE(updated_at) as dt, COUNT(*) as total')
+            ->groupBy('dt')
+            ->pluck('total', 'dt')
+            ->toArray();
+
         $results = [];
         $current = $start->copy();
 
@@ -685,34 +698,11 @@ class DashboardController extends Controller
             $dayName = $current->locale('id')->isoFormat('dddd');
             $label = $dayName . ', ' . $current->format('j') . ' ' . $current->locale('id')->isoFormat('MMM');
 
-            $hadir = empty($validUserIds) ? 0 : AbsensiHarian::whereDate('tanggal', $dateFormatted)
-                ->where(function ($q) {
-                    $this->applyRealAttendanceWhere($q);
-                })
-                ->whereIn('user_id', $validUserIds)
-                ->count();
-
-            $terlambat = empty($validUserIds) ? 0 : AbsensiHarian::whereDate('tanggal', $dateFormatted)
-                ->where(function ($q) {
-                    $this->applyRealAttendanceWhere($q);
-                })
-                ->where('is_terlambat', true)
-                ->whereIn('user_id', $validUserIds)
-                ->count();
-
+            $hadir = (int) ($hadirByDate[$dateFormatted] ?? 0);
+            $terlambat = (int) ($terlambatByDate[$dateFormatted] ?? 0);
             $pulangCepat = (int) ($earlyByDate[$dateFormatted] ?? 0);
-
-            $izin = empty($employeIds) ? 0 : $this->applyApprovedDateFilter(
-                TimeOffRequest::whereIn('employes_id', $employeIds),
-                'time_off_requests',
-                $dateFormatted
-            )->count();
-
-            $lembur = empty($employeIds) ? 0 : $this->applyApprovedDateFilter(
-                OvertimeRequest::whereIn('employes_id', $employeIds),
-                'overtime_requests',
-                $dateFormatted
-            )->count();
+            $izin = (int) ($izinByDate[$dateFormatted] ?? 0);
+            $lembur = (int) ($lemburByDate[$dateFormatted] ?? 0);
 
             $tepatWaktu = $hadir > 0 ? max(0, $hadir - $terlambat) : 0;
             $tidakHadir = max(0, $totalActiveUsers - $hadir - $izin);
@@ -742,24 +732,12 @@ class DashboardController extends Controller
             $current->addDay();
         }
 
-        usort($results, fn($a, $b) => strcmp($a['sort_date'], $b['sort_date']));
-
         $atasanMap = $this->getAtasanMapByDivision();
 
-        $lateRecords = empty($validUserIds) ? collect() : AbsensiHarian::with([
-            'absenMasuk.user.employe.division',
-            'absenMasuk.user.employe.cabang',
-            'user.employe.division',
-            'user.employe.cabang',
-        ])
-            ->where(function ($q) {
-                $this->applyRealAttendanceWhere($q);
-            })
-            ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
-            ->where('is_terlambat', true)
-            ->whereIn('user_id', $validUserIds)
-            ->orderByDesc('tanggal')
-            ->get();
+        $lateRecords = $allAttendanceInRange
+            ->filter(fn($rec) => (bool) $rec->is_terlambat)
+            ->sortByDesc(fn($rec) => $rec->tanggal instanceof Carbon ? $rec->tanggal->timestamp : strtotime((string) $rec->tanggal))
+            ->values();
 
         $lateDetails = $lateRecords->map(function ($rec) use ($tz, $atasanMap) {
             $u = $rec->absenMasuk?->user ?? $rec->user;
@@ -831,59 +809,36 @@ class DashboardController extends Controller
         }
         $divisionList = $divisionQuery->get();
 
+        $izinByDivision = empty($employeIds) ? [] : DB::table('time_off_requests as tr')
+            ->join('employes as e', 'e.id', '=', 'tr.employes_id')
+            ->whereIn('tr.employes_id', $employeIds)
+            ->where('tr.status', 'approved')
+            ->whereBetween('tr.updated_at', [$rangeStartDt, $rangeEndDt])
+            ->select('e.division_id', DB::raw('COUNT(*) as total'))
+            ->groupBy('e.division_id')
+            ->pluck('total', 'division_id')
+            ->toArray();
+
+        $lemburByDivision = empty($employeIds) ? [] : DB::table('overtime_requests as orq')
+            ->join('employes as e', 'e.id', '=', 'orq.employes_id')
+            ->whereIn('orq.employes_id', $employeIds)
+            ->where('orq.status', 'approved')
+            ->whereBetween('orq.updated_at', [$rangeStartDt, $rangeEndDt])
+            ->select('e.division_id', DB::raw('COUNT(*) as total'))
+            ->groupBy('e.division_id')
+            ->pluck('total', 'division_id')
+            ->toArray();
+
         $divisionBreakdown = [];
         foreach ($divisionList as $div) {
-            $divUserIds = User::whereIn('id_roles', [3, 4])
-                ->whereHas('employe', fn($q) => $q->where('division_id', $div->id))
-                ->pluck('id')
-                ->toArray();
-
-            $divEmployeIds = Employe::where('division_id', $div->id)
-                ->whereIn('id', function ($q) use ($divUserIds) {
-                    $q->select('id_employes')->from('users')->whereIn('id', $divUserIds);
-                })
-                ->pluck('id')
-                ->toArray();
-
-            $divHadir = empty($divUserIds) ? 0 : AbsensiHarian::whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
-                ->where(function ($q) {
-                    $this->applyRealAttendanceWhere($q);
-                })
-                ->whereIn('user_id', $divUserIds)
-                ->count();
-
-            $divTerlambat = empty($divUserIds) ? 0 : AbsensiHarian::whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
-                ->where(function ($q) {
-                    $this->applyRealAttendanceWhere($q);
-                })
-                ->where('is_terlambat', true)
-                ->whereIn('user_id', $divUserIds)
-                ->count();
-
-            $divPulangCepat = (int) ($earlyByDivisionId[$div->id] ?? 0);
-
-            $divIzin = empty($divEmployeIds) ? 0 : $this->applyApprovedDateRangeFilter(
-                TimeOffRequest::whereIn('employes_id', $divEmployeIds),
-                'time_off_requests',
-                $start->toDateString(),
-                $end->toDateString()
-            )->count();
-
-            $divLembur = empty($divEmployeIds) ? 0 : $this->applyApprovedDateRangeFilter(
-                OvertimeRequest::whereIn('employes_id', $divEmployeIds),
-                'overtime_requests',
-                $start->toDateString(),
-                $end->toDateString()
-            )->count();
-
             $divisionBreakdown[] = [
                 'division_id' => $div->id,
                 'name' => $div->name,
-                'hadir' => (int) $divHadir,
-                'terlambat' => (int) $divTerlambat,
-                'pulang_cepat' => $divPulangCepat,
-                'izin' => (int) $divIzin,
-                'lembur' => (int) $divLembur,
+                'hadir' => (int) ($hadirByDivisionId[$div->id] ?? 0),
+                'terlambat' => (int) ($terlambatByDivisionId[$div->id] ?? 0),
+                'pulang_cepat' => (int) ($earlyByDivisionId[$div->id] ?? 0),
+                'izin' => (int) ($izinByDivision[$div->id] ?? 0),
+                'lembur' => (int) ($lemburByDivision[$div->id] ?? 0),
             ];
         }
 
@@ -899,6 +854,16 @@ class DashboardController extends Controller
         });
 
         $cabangs = Cabang::orderBy('name')->get();
+        $branchUserTotalsQuery = User::whereIn('id_roles', [3, 4]);
+        if (!empty($divisionId)) {
+            $branchUserTotalsQuery->whereHas('employe', fn($q) => $q->where('division_id', $divisionId));
+        }
+        $branchUserTotalsMap = $branchUserTotalsQuery
+            ->select('cabang_id', DB::raw('COUNT(*) as total'))
+            ->groupBy('cabang_id')
+            ->pluck('total', 'cabang_id')
+            ->toArray();
+
         $branchLabels = [];
         $branchAttendance = [];
         $branchLate = [];
@@ -906,39 +871,11 @@ class DashboardController extends Controller
         $branchTotals = [];
 
         foreach ($cabangs as $cabang) {
-            $branchUserQuery = User::whereIn('id_roles', [3, 4])
-                ->where('cabang_id', $cabang->id);
-
-            if (!empty($divisionId)) {
-                $branchUserQuery->whereHas('employe', function ($q) use ($divisionId) {
-                    $q->where('division_id', $divisionId);
-                });
-            }
-
-            $branchUserIds = $branchUserQuery->pluck('id')->toArray();
-
-            $hadirCabang = empty($branchUserIds) ? 0 : AbsensiHarian::whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
-                ->where(function ($q) {
-                    $this->applyRealAttendanceWhere($q);
-                })
-                ->whereIn('user_id', $branchUserIds)
-                ->count();
-
-            $terlambatCabang = empty($branchUserIds) ? 0 : AbsensiHarian::whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
-                ->where(function ($q) {
-                    $this->applyRealAttendanceWhere($q);
-                })
-                ->where('is_terlambat', true)
-                ->whereIn('user_id', $branchUserIds)
-                ->count();
-
-            $pulangCepatCabang = (int) ($earlyByCabangId[$cabang->id] ?? 0);
-
             $branchLabels[] = $cabang->name;
-            $branchAttendance[] = (int) $hadirCabang;
-            $branchLate[] = (int) $terlambatCabang;
-            $branchEarly[] = $pulangCepatCabang;
-            $branchTotals[] = count($branchUserIds);
+            $branchAttendance[] = (int) ($hadirByCabangId[$cabang->id] ?? 0);
+            $branchLate[] = (int) ($terlambatByCabangId[$cabang->id] ?? 0);
+            $branchEarly[] = (int) ($earlyByCabangId[$cabang->id] ?? 0);
+            $branchTotals[] = (int) ($branchUserTotalsMap[$cabang->id] ?? 0);
         }
 
         $sumTepatWaktu = array_sum(array_column($results, 'tepat_waktu'));

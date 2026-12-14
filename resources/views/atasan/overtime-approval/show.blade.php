@@ -147,16 +147,16 @@ $resetRouteUrl = $hasResetRoute ? route('atasan.overtime-approval.reset', $overt
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 lg:min-w-[360px]">
-                    <div class="rounded-xl bg-white/10 backdrop-blur-xs px-4 py-3 border border-white/15">
+                    <div class="rounded-xl bg-white/10 px-4 py-3 border border-white/15">
                         <p class="text-[11px] uppercase tracking-wider text-teal-100">Durasi Bersih</p>
                         <p class="text-lg font-bold mt-0.5">{{ number_format($netHours, 1) }} Jam</p>
                     </div>
-                    <div class="rounded-xl bg-white/10 backdrop-blur-xs px-4 py-3 border border-white/15">
+                    <div class="rounded-xl bg-white/10 px-4 py-3 border border-white/15">
                         <p class="text-[11px] uppercase tracking-wider text-teal-100">Waktu Lembur</p>
                         <p class="text-lg font-bold mt-0.5">{{ $startTimeFormatted }} - {{ $endTimeFormatted }}</p>
                     </div>
                     <div
-                        class="col-span-2 sm:col-span-1 rounded-xl bg-white/10 backdrop-blur-xs px-4 py-3 border border-white/15">
+                        class="col-span-2 sm:col-span-1 rounded-xl bg-white/10 px-4 py-3 border border-white/15">
                         <p class="text-[11px] uppercase tracking-wider text-teal-100">Tanggal</p>
                         <p class="text-sm font-semibold mt-1 truncate">
                             {{ $overtimeRequest->overtime_date ?
@@ -347,7 +347,7 @@ $resetRouteUrl = $hasResetRoute ? route('atasan.overtime-approval.reset', $overt
     {{-- Sticky Action Bar Mobile --}}
     @if($status === 'pending')
     <div
-        class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 py-3 flex items-center gap-3 shadow-lg">
+        class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 border-t border-slate-200 px-4 py-3 flex items-center gap-3 shadow-lg">
         <button type="button" @click="openModal('reject')"
             class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
             <span>Tolak</span>
@@ -360,10 +360,10 @@ $resetRouteUrl = $hasResetRoute ? route('atasan.overtime-approval.reset', $overt
     @endif
 
     {{-- Modal Konfirmasi Aksi --}}
-    <div x-show="modalOpen" x-cloak x-transition.opacity
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+    <div x-show="modalOpen" x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
         @keydown.escape.window="closeModal()">
-        <div x-show="modalOpen" x-transition.scale.origin.center @click.outside="closeModal()"
+        <div x-show="modalOpen" @click.outside="closeModal()"
             class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-slate-200 overflow-hidden">
 
             <form :action="formAction" method="POST">
@@ -376,11 +376,7 @@ $resetRouteUrl = $hasResetRoute ? route('atasan.overtime-approval.reset', $overt
 
                 <div class="p-5 sm:p-6 space-y-4">
                     <div class="flex items-start gap-3">
-                        <div :class="{
-                            'bg-teal-100 text-teal-700': actionType === 'approve',
-                            'bg-rose-100 text-rose-700': actionType === 'reject',
-                            'bg-slate-100 text-slate-700': actionType === 'reset'
-                        }" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold">
+                        <div :class="{ 'bg-teal-100 text-teal-700': actionType === 'approve', 'bg-rose-100 text-rose-700': actionType === 'reject', 'bg-slate-100 text-slate-700': actionType === 'reset' }" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold">
                             <span
                                 x-text="actionType === 'approve' ? '✓' : (actionType === 'reject' ? '!' : '↺')"></span>
                         </div>
@@ -407,11 +403,7 @@ $resetRouteUrl = $hasResetRoute ? route('atasan.overtime-approval.reset', $overt
                         class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 transition cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" :class="{
-                                'bg-teal-600 hover:bg-teal-700 focus:ring-teal-500': actionType === 'approve',
-                                'bg-rose-600 hover:bg-rose-700 focus:ring-rose-500': actionType === 'reject',
-                                'bg-slate-700 hover:bg-slate-800 focus:ring-slate-500': actionType === 'reset'
-                            }"
+                    <button type="submit" :class="{ 'bg-teal-600 hover:bg-teal-700 focus:ring-teal-500': actionType === 'approve', 'bg-rose-600 hover:bg-rose-700 focus:ring-rose-500': actionType === 'reject', 'bg-slate-700 hover:bg-slate-800 focus:ring-slate-500': actionType === 'reset' }"
                         class="px-4 py-2 rounded-xl text-xs font-semibold text-white transition focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer">
                         <span x-text="submitLabel"></span>
                     </button>

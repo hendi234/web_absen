@@ -14,7 +14,7 @@
     <div id="oval-pill-{{ $suffix }}"
         class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 shadow-lg backdrop-blur-md transition-all duration-200"
         style="margin-bottom: {{ $gapY }}; background: rgba(8, 51, 68, 0.85); border: 1px solid rgba(34, 211, 238, 0.65); color: #a5f3fc;">
-        <span id="oval-dot-{{ $suffix }}" class="rounded-full animate-pulse"
+        <span id="oval-dot-{{ $suffix }}" class="rounded-full"
             style="width: 8px; height: 8px; background: #22d3ee; display: inline-block;"></span>
         <span id="oval-status-{{ $suffix }}" class="font-extrabold uppercase tracking-wider"
             style="font-size: 10px;">MENDETEKSI WAJAH...</span>

@@ -135,13 +135,16 @@ class DashboardController extends Controller
         $absenDate = $today;
 
         // ========== LOGIKA UTAMA ABSEN HARI INI ==========
+        $todayStart = $today->copy()->startOfDay();
+        $todayEnd = $today->copy()->endOfDay();
+
         $absenMasukToday = AbsenMasuk::where('user_id', $user?->id)
-            ->whereDate('time_attendance', $today)
+            ->whereBetween('time_attendance', [$todayStart, $todayEnd])
             ->latest('time_attendance')
             ->first();
 
         $absenKeluarToday = AbsenKeluar::where('user_id', $user?->id)
-            ->whereDate('time_attendance', $today)
+            ->whereBetween('time_attendance', [$todayStart, $todayEnd])
             ->latest('time_attendance')
             ->first();
 

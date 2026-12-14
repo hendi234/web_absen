@@ -8,23 +8,13 @@
 
     <title>@yield('title', 'Sistem Absensi - PT Arthur Teknik Indoprima')</title>
 
-    <!-- Favicon -->
+    <!-- Favicon & PWA Manifest -->
     <link rel="icon" href="{{ asset('images/artur.png') }}" type="image/png">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <meta name="theme-color" content="#0F6A3A">
 
-    <!-- Fonts & Icons (Non-blocking agar tidak menahan First Paint / layar putih) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap"
-        rel="stylesheet" media="print" onload="this.media='all'">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=swap"
-        rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript>
-        <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap"
-            rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=swap" rel="stylesheet">
-    </noscript>
+    <!-- Fonts & Icons (100% Host Lokal di public/fonts/) -->
+    <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}?v=2">
 
     <!-- Vite Assets -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -74,7 +64,6 @@
             border: 3px solid #f3f3f3;
             border-top: 3px solid #10b981;
             border-radius: 50%;
-            animation: spin 1s linear infinite;
         }
 
         @keyframes spin {
@@ -107,7 +96,6 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            animation: slideInRight 0.3s ease-out;
             border: 1px solid rgba(0, 0, 0, 0.05);
         }
 
@@ -121,20 +109,22 @@
             color: white;
         }
 
-        @keyframes slideInRight {
-            from {
-                transform: translateX(100%);
-                opacity: 0;
-            }
-
-            to {
-                transform: translateX(0);
-                opacity: 1;
-            }
-        }
 
         [x-cloak] {
             display: none !important;
+        }
+
+        #nav-progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2.5px;
+            width: 0;
+            background: linear-gradient(90deg, #10b981, #22d3ee);
+            z-index: 99999;
+            opacity: 0;
+            pointer-events: none;
+            transition: width 0.25s ease-out, opacity 0.2s ease;
         }
     </style>
 </head>
@@ -147,6 +137,20 @@
             let saved = localStorage.getItem('sidebarOpen');
             if (saved !== null) { this.sidebarOpen = saved === 'true'; }
             this.$watch('sidebarOpen', value => { localStorage.setItem('sidebarOpen', value); });
+            this.$watch('mobileSidebarOpen', value => {
+                if (value) {
+                    this.$nextTick(() => {
+                        const mNav = document.querySelector('#mobile-sidebar .sidebar-scroll');
+                        const active = mNav?.querySelector('a.bg-gradient-to-r');
+                        if (mNav && active) {
+                            const navRect = mNav.getBoundingClientRect();
+                            const itemRect = active.getBoundingClientRect();
+                            const target = mNav.scrollTop + (itemRect.top - navRect.top) - (mNav.clientHeight / 2) + (itemRect.height / 2);
+                            mNav.scrollTop = Math.max(0, target);
+                        }
+                    });
+                }
+            });
             window.addEventListener('resize', () => {
                 this.isDesktop = window.innerWidth >= 768;
                 if (this.isDesktop) { this.mobileSidebarOpen = false; }
@@ -189,24 +193,64 @@
     }
     @endphp
 
+    <div id="nav-progress-bar" aria-hidden="true"></div>
     <div class="min-h-screen flex w-full min-w-0">
         {{-- SIDEBAR SAMPING DESKTOP --}}
-        <aside
-            class="fixed top-0 left-0 h-full bg-white z-40 transition-all duration-300 overflow-y-auto hidden md:block border-r border-slate-200/80 shadow-sm"
+        <aside id="desktop-sidebar"
+            class="fixed top-0 left-0 h-full bg-white z-40 overflow-hidden hidden md:block md:w-[200px] border-r border-slate-200/80 shadow-sm"
             :style="{ width: sidebarOpen ? '200px' : '80px' }">
             @include('components.sidebar.base')
         </aside>
+        <script>
+            (function () {
+                const key = 'sidebar_scroll_top';
+                const nav = document.querySelector('#desktop-sidebar .sidebar-scroll');
+                if (!nav) return;
+
+                const saved = parseInt(sessionStorage.getItem(key) || '', 10);
+                if (!Number.isNaN(saved) && saved >= 0) {
+                    nav.scrollTop = saved;
+                }
+
+                const ensureActiveVisible = () => {
+                    const active = nav.querySelector('a.bg-gradient-to-r');
+                    if (!active) return;
+                    const navRect = nav.getBoundingClientRect();
+                    if (navRect.height <= 0) return;
+                    const itemRect = active.getBoundingClientRect();
+                    const pad = 20;
+                    if (itemRect.top < navRect.top + pad || itemRect.bottom > navRect.bottom - pad) {
+                        const target = nav.scrollTop + (itemRect.top - navRect.top) - (nav.clientHeight / 2) + (itemRect.height / 2);
+                        nav.scrollTop = Math.max(0, target);
+                        sessionStorage.setItem(key, String(Math.round(nav.scrollTop)));
+                    }
+                };
+
+                ensureActiveVisible();
+                requestAnimationFrame(ensureActiveVisible);
+
+                nav.addEventListener('scroll', function () {
+                    sessionStorage.setItem(key, String(Math.round(nav.scrollTop)));
+                }, { passive: true });
+
+                nav.addEventListener('click', function (e) {
+                    if (e.target.closest('a[href]')) {
+                        sessionStorage.setItem(key, String(Math.round(nav.scrollTop)));
+                    }
+                });
+            })();
+        </script>
 
         {{-- SIDEBAR DRAWER MOBILE --}}
         <div x-show="mobileSidebarOpen" x-cloak class="fixed inset-0 z-50 md:hidden flex">
-            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]" @click="mobileSidebarOpen = false"></div>
-            <aside class="relative w-[240px] max-w-[80vw] h-full bg-white z-10 shadow-2xl">
+            <div class="fixed inset-0 bg-slate-900/50" @click="mobileSidebarOpen = false"></div>
+            <aside id="mobile-sidebar" class="relative w-[240px] max-w-[80vw] h-full bg-white z-10 shadow-2xl">
                 @include('components.sidebar.base', ['sidebarOpen' => true])
             </aside>
         </div>
 
         {{-- MAIN CONTAINER --}}
-        <div class="min-h-screen flex-1 flex flex-col min-w-0 md:transition-all md:duration-300"
+        <div class="min-h-screen flex-1 flex flex-col min-w-0 md:pl-[200px]"
             :style="isDesktop ? { paddingLeft: sidebarOpen ? '200px' : '80px' } : {}">
 
             {{-- NAVBAR (Desktop/Tablet only) --}}
@@ -281,6 +325,68 @@
                 });
             }, 8000);
         });
+
+        // Top slim progress bar ringan untuk feedback instan saat berpindah halaman
+        (function () {
+            const bar = document.getElementById('nav-progress-bar');
+            if (!bar) return;
+            let barTimer = null;
+
+            const startProgress = () => {
+                clearTimeout(barTimer);
+                bar.style.opacity = '1';
+                bar.style.width = '35%';
+                barTimer = setTimeout(() => { bar.style.width = '82%'; }, 120);
+            };
+            const resetProgress = () => {
+                clearTimeout(barTimer);
+                bar.style.opacity = '0';
+                bar.style.width = '0';
+            };
+
+            document.addEventListener('click', function (e) {
+                if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                const link = e.target.closest('a[href]');
+                if (!link) return;
+                const href = link.getAttribute('href') || '';
+                if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.hasAttribute('download') || link.target === '_blank') return;
+                if (link.origin !== window.location.origin) return;
+                if (link.href === window.location.href) return;
+                startProgress();
+            });
+
+            window.addEventListener('pageshow', resetProgress);
+
+            // Prefetch ringan saat jari menyentuh link di bottom-nav agar navigasi Home terasa instan
+            const prefetchedUrls = new Set();
+            const prefetchOnIntent = (e) => {
+                const link = e.target.closest('.mobile-nav-container a[href], nav.md\\:hidden a[href]');
+                if (!link || link.origin !== window.location.origin) return;
+                const url = link.href;
+                if (!url || url === window.location.href || prefetchedUrls.has(url)) return;
+                prefetchedUrls.add(url);
+                const pf = document.createElement('link');
+                pf.rel = 'prefetch';
+                pf.href = url;
+                pf.as = 'document';
+                document.head.appendChild(pf);
+            };
+            document.addEventListener('pointerdown', prefetchOnIntent, { passive: true });
+            document.addEventListener('touchstart', prefetchOnIntent, { passive: true });
+        })();
+
+        // Fallback rapi untuk foto absensi yang sudah diarsipkan/dihapus secara manual oleh SuperAdmin
+        document.addEventListener('error', function (e) {
+            const img = e.target;
+            if (!(img instanceof HTMLImageElement) || img.dataset.archivedHandled === '1') return;
+            const src = img.getAttribute('src') || '';
+            if (!src.includes('/storage/absensi_images/')) return;
+            img.dataset.archivedHandled = '1';
+            const badge = document.createElement('div');
+            badge.className = 'flex flex-col items-center justify-center gap-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 p-4 text-center w-full min-h-[96px]';
+            badge.innerHTML = '<span class="material-symbols-outlined text-slate-400 text-2xl">inventory_2</span><span class="text-xs font-semibold text-slate-600">Foto diarsipkan</span>';
+            img.replaceWith(badge);
+        }, true);
     </script>
 </body>
 

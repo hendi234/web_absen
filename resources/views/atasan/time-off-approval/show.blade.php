@@ -125,7 +125,7 @@
         <div class="bg-gradient-to-br from-[#0F6A3A] via-emerald-700 to-teal-700 text-white pt-3 pb-16 px-4 rounded-b-[28px] shadow-md">
             <div class="flex items-center justify-between gap-2">
                 <a href="{{ route('atasan.time-off-approval.index') }}"
-                    class="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-white hover:bg-white/20 active:scale-95 transition"
+                    class="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-white hover:bg-white/20 transition"
                     aria-label="Kembali ke Daftar ACC Time Off">
                     <span class="material-symbols-outlined text-[21px]">arrow_back</span>
                 </a>
@@ -480,7 +480,7 @@
                                 <button type="button" @click="lightboxUrl = @js($url)"
                                     class="block rounded-xl overflow-hidden border border-emerald-200/80 hover:border-emerald-500 shadow-2xs transition group text-left cursor-pointer">
                                     <img src="{{ $url }}" alt="Lampiran"
-                                        class="w-full h-32 object-cover group-hover:scale-[1.02] transition-transform">
+                                        class="w-full h-32 object-cover transition-transform">
                                 </button>
                             @endforeach
                         </div>
@@ -613,9 +613,6 @@
         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-[2px]"
         @click.self="closeConfirm()">
         <div x-show="confirmModal.open"
-            x-transition:enter="transition ease-out duration-150"
-            x-transition:enter-start="opacity-0 scale-95"
-            x-transition:enter-end="opacity-100 scale-100"
             class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800"

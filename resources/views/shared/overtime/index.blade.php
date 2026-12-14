@@ -311,7 +311,7 @@ for ($i = -6; $i <= 3; $i++) { $d=$nowCarbon->copy()->addMonths($i);
 
                     <div class="px-4 pb-3.5">
                         <a href="{{ route('shared.overtime.create') }}"
-                            class="block w-full text-center py-2.5 px-4 bg-[#0F6A3A] hover:bg-[#0c552e] active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-xs transition">
+                            class="block w-full text-center py-2.5 px-4 bg-[#0F6A3A] hover:bg-[#0c552e] text-white font-bold text-xs rounded-xl shadow-xs transition">
                             Ajukan Lembur Baru
                         </a>
                     </div>
@@ -792,7 +792,7 @@ for ($i = -6; $i <= 3; $i++) { $d=$nowCarbon->copy()->addMonths($i);
 
         {{-- FLOATING ACTION BUTTON "+ Ajukan Lembur" (Mobile) --}}
         <a href="{{ route('shared.overtime.create') }}"
-            class="md:hidden fixed bottom-24 right-4 z-40 inline-flex items-center gap-1.5 px-4 py-3 bg-[#0F6A3A] hover:bg-[#0c552e] active:scale-95 text-white text-sm font-bold rounded-2xl shadow-lg shadow-slate-900/20 transition">
+            class="md:hidden fixed bottom-24 right-4 z-40 inline-flex items-center gap-1.5 px-4 py-3 bg-[#0F6A3A] hover:bg-[#0c552e] text-white text-sm font-bold rounded-2xl shadow-lg shadow-slate-900/20 transition">
             <span class="material-symbols-outlined text-[20px]">add</span>
             <span>Ajukan Lembur</span>
         </a>

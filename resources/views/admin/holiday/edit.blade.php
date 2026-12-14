@@ -3,7 +3,7 @@
 @section('title', 'Edit Hari Libur')
 
 @section('content')
-<div class="max-w-2xl mx-auto space-y-6 animate-fade-in">
+<div class="max-w-2xl mx-auto space-y-6">
     <div class="flex items-center gap-3">
         <a href="{{ route('admin.holiday.index') }}" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
             <span class="material-symbols-outlined text-lg">arrow_back</span>

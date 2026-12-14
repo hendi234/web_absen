@@ -37,7 +37,7 @@
         class="sm:hidden bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 pb-6 px-4 shadow-md mb-5">
         <div class="flex items-center justify-between gap-2">
             <a href="{{ $backUrl }}"
-                class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition active:scale-95 shrink-0"
+                class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition shrink-0"
                 aria-label="Kembali">
                 <span class="material-symbols-outlined text-xl">arrow_back</span>
             </a>
@@ -178,7 +178,7 @@
 
         <a href="{{ route('shared.pengumuman.show', $item) }}" data-pengumuman-card
             data-search="{{ \Illuminate\Support\Str::lower($item->judul . ' ' . $kategori . ' ' . ($adaVideo ? 'video ' : '') . ($adaPdf ? 'pdf ' : '') . strip_tags($item->isi ?? '')) }}"
-            class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md active:scale-[0.99]">
+            class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition duration-300 hover:border-emerald-200 hover:shadow-md">
 
             {{-- Area gambar --}}
             <div class="relative h-44 sm:h-48 shrink-0 overflow-hidden bg-gradient-to-br {{ $tema['gradient'] }}">
@@ -191,7 +191,7 @@
 
                 @if ($gambarUrl)
                 <img src="{{ $gambarUrl }}" alt="{{ $item->judul }}" loading="lazy"
-                    class="absolute inset-0 z-[1] h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    class="absolute inset-0 z-[1] h-full w-full object-cover transition duration-500"
                     onerror="this.style.display='none';">
                 @endif
 

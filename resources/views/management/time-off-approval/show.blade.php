@@ -244,7 +244,7 @@ $cabangName = $employee?->cabang?->name ?? ($employee?->cabang?->nama_cabang ?? 
                     <a href="{{ $url }}" target="_blank"
                         class="block rounded-xl overflow-hidden border border-slate-200 hover:border-[#059669] shadow-2xs transition group">
                         <img src="{{ $url }}" alt="Lampiran"
-                            class="w-full h-32 object-cover group-hover:scale-[1.02] transition-transform">
+                            class="w-full h-32 object-cover transition-transform">
                     </a>
                     @endforeach
                 </div>
@@ -363,12 +363,12 @@ $cabangName = $employee?->cabang?->name ?? ($employee?->cabang?->nama_cabang ?? 
     @if($statusVal === 'pending')
     <div x-show="openApproveModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
         <div class="flex items-center justify-center min-h-screen px-4 text-center sm:block sm:p-0">
-            <div x-show="openApproveModal" x-transition.opacity
+            <div x-show="openApproveModal"
                 class="fixed inset-0 transition-opacity bg-slate-900/60 backdrop-blur-[1px]"
                 @click="if (!isSubmitting) openApproveModal = false"></div>
             <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
 
-            <div x-show="openApproveModal" x-transition
+            <div x-show="openApproveModal"
                 class="inline-block w-full max-w-md overflow-hidden text-left align-middle transition-all transform bg-white shadow-2xl rounded-2xl border border-emerald-100 relative z-10">
                 <div
                     class="bg-gradient-to-r from-[#065F46] via-[#059669] to-[#0D9488] px-5 py-4 text-white flex items-center justify-between gap-3">
@@ -419,12 +419,12 @@ $cabangName = $employee?->cabang?->name ?? ($employee?->cabang?->nama_cabang ?? 
     {{-- Modal Tolak Final --}}
     <div x-show="openRejectModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
         <div class="flex items-center justify-center min-h-screen px-4 text-center sm:block sm:p-0">
-            <div x-show="openRejectModal" x-transition.opacity
+            <div x-show="openRejectModal"
                 class="fixed inset-0 transition-opacity bg-slate-900/60 backdrop-blur-[1px]"
                 @click="if (!isSubmitting) openRejectModal = false"></div>
             <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
 
-            <div x-show="openRejectModal" x-transition
+            <div x-show="openRejectModal"
                 class="inline-block w-full max-w-md overflow-hidden text-left align-middle transition-all transform bg-white shadow-2xl rounded-2xl border border-rose-100 relative z-10">
                 <div
                     class="bg-gradient-to-r from-rose-700 via-rose-600 to-red-600 px-5 py-4 text-white flex items-center justify-between gap-3">
@@ -471,12 +471,12 @@ $cabangName = $employee?->cabang?->name ?? ($employee?->cabang?->nama_cabang ?? 
     {{-- Modal Reset ke Pending --}}
     <div x-show="openResetModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
         <div class="flex items-center justify-center min-h-screen px-4 text-center sm:block sm:p-0">
-            <div x-show="openResetModal" x-transition.opacity
+            <div x-show="openResetModal"
                 class="fixed inset-0 transition-opacity bg-slate-900/60 backdrop-blur-[1px]"
                 @click="if (!isSubmitting) openResetModal = false"></div>
             <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
 
-            <div x-show="openResetModal" x-transition
+            <div x-show="openResetModal"
                 class="inline-block w-full max-w-md overflow-hidden text-left align-middle transition-all transform bg-white shadow-2xl rounded-2xl border border-emerald-100 relative z-10">
                 <div
                     class="bg-gradient-to-r from-[#065F46] via-[#059669] to-[#0D9488] px-5 py-4 text-white flex items-center justify-between gap-3">

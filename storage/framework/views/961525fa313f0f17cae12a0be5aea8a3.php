@@ -24,20 +24,8 @@
 
     /* Smooth bounce untuk item aktif */
     .nav-item-active {
-        animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
     }
 
-    @keyframes popIn {
-        0% {
-            transform: scale(0.90);
-            opacity: 0.8;
-        }
-
-        100% {
-            transform: scale(1);
-            opacity: 1;
-        }
-    }
 
     /* Safe area adjustment untuk HP modern */
     @supports (padding-bottom: env(safe-area-inset-bottom)) {
@@ -47,20 +35,8 @@
     }
 
     /* Animasi Pop-up muncul dari bawah */
-    @keyframes slideUpPop {
-        0% {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-
-        100% {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 
     .animate-pop-in {
-        animation: slideUpPop 0.3s ease-out forwards;
     }
 
     /* Efek Glow untuk FAB */
@@ -151,13 +127,13 @@ $registerFaceRoute = $profileRoute;
     <nav
         class="relative h-[68px] pointer-events-auto flex items-center px-4 justify-between filter drop-shadow-[0_8px_16px_rgba(0,0,0,0.08)]">
         <div
-            class="absolute inset-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-[24px] border border-white/60 dark:border-slate-800 <?php echo e($showCenterFab ? 'nav-notch-bg' : ''); ?>">
+            class="absolute inset-0 bg-white dark:bg-slate-900 rounded-[24px] border border-slate-200/80 dark:border-slate-800 <?php echo e($showCenterFab ? 'nav-notch-bg' : ''); ?>">
         </div>
 
         <!-- KIRI (Home) -->
         <div class="relative z-10 flex flex-1 justify-center items-center">
             <a href="<?php echo e(route('atasan.dashboard')); ?>"
-                class="flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all duration-200 active:scale-90 <?php echo e($isDashboard ? 'text-green-700 dark:text-green-400 nav-item-active' : 'text-slate-400 hover:text-green-700 dark:hover:text-green-400'); ?>">
+                class="flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-transform duration-150 <?php echo e($isDashboard ? 'text-green-700 dark:text-green-400 nav-item-active' : 'text-slate-400 hover:text-green-700 dark:hover:text-green-400'); ?>">
                 <span
                     class="material-symbols-outlined text-[24px] <?php echo e($isDashboard ? 'icon-fill text-green-700 dark:text-green-400' : 'icon-outline text-slate-400'); ?>">
                     home
@@ -177,7 +153,7 @@ $registerFaceRoute = $profileRoute;
         <!-- KANAN (Akun) -->
         <div class="relative z-10 flex flex-1 justify-center items-center">
             <a href="<?php echo e($profileRoute); ?>"
-                class="flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all duration-200 active:scale-90 <?php echo e($isProfile ? 'text-green-700 dark:text-green-400 nav-item-active' : 'text-slate-400 hover:text-green-700 dark:hover:text-green-400'); ?>">
+                class="flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-transform duration-150 <?php echo e($isProfile ? 'text-green-700 dark:text-green-400 nav-item-active' : 'text-slate-400 hover:text-green-700 dark:hover:text-green-400'); ?>">
                 <span
                     class="material-symbols-outlined text-[24px] <?php echo e($isProfile ? 'icon-fill text-green-700 dark:text-green-400' : 'icon-outline text-slate-400'); ?>">
                     person
@@ -196,7 +172,7 @@ $registerFaceRoute = $profileRoute;
             <!-- TOMBOL DAFTAR WAJAH (JIKA BELUM PUNYA SCAN WAJAH) -->
             <a href="<?php echo e($registerFaceRoute); ?>" class="flex flex-col items-center group outline-none">
                 <div
-                    class="w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center bg-gradient-to-b from-blue-500 to-blue-700 shadow-lg shadow-blue-900/30 transition-all duration-300 ease-out group-active:scale-90 group-hover:-translate-y-1 <?php echo e($isRegisterFace ? 'ring-4 ring-blue-300' : ''); ?>">
+                    class="w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center bg-gradient-to-b from-blue-500 to-blue-700 shadow-lg shadow-blue-900/30 transition-transform duration-200 ease-out <?php echo e($isRegisterFace ? 'ring-4 ring-blue-300' : ''); ?>">
                     <span
                         class="material-symbols-outlined text-white text-[28px] leading-none mb-1 <?php echo e($isRegisterFace ? 'icon-fill' : 'icon-outline'); ?>">
                         face
@@ -210,7 +186,7 @@ $registerFaceRoute = $profileRoute;
             <!-- TOMBOL ABSEN (JIKA TIDAK PUNYA SHIFT & WAJAH SUDAH TERDAFTAR) -->
             <a href="<?php echo e($routeAbsen); ?>" class="flex flex-col items-center group outline-none">
                 <div
-                    class="w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center bg-gradient-to-b from-emerald-500 to-green-700 shadow-lg shadow-green-900/30 transition-all duration-300 ease-out group-active:scale-90 group-hover:-translate-y-1 <?php echo e($isAbsen ? 'fab-active-glow ring-4 ring-green-300' : ''); ?>">
+                    class="w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center bg-gradient-to-b from-emerald-500 to-green-700 shadow-lg shadow-green-900/30 transition-transform duration-200 ease-out <?php echo e($isAbsen ? 'fab-active-glow ring-4 ring-green-300' : ''); ?>">
                     <span
                         class="material-symbols-outlined text-white text-[30px] leading-none mb-1 <?php echo e($isAbsen ? 'icon-fill' : 'icon-outline'); ?>">
                         fingerprint

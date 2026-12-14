@@ -72,7 +72,7 @@ $quickShortcuts = [
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex items-start md:items-center gap-4">
                 <div
-                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm">
+                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
                     <span class="material-symbols-outlined text-2xl text-white">monitoring</span>
                 </div>
                 <div>
@@ -80,7 +80,7 @@ $quickShortcuts = [
                         <h1 class="text-xl md:text-2xl font-bold tracking-tight">Dashboard Kesehatan &amp; Kinerja
                             Sistem</h1>
                         <span
-                            class="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-50 backdrop-blur-sm">
+                            class="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-50">
                             SUPERADMIN IT
                         </span>
                     </div>
@@ -98,7 +98,7 @@ $quickShortcuts = [
 
             <div class="flex flex-wrap items-center gap-2 shrink-0">
                 <span
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-bold text-emerald-50 backdrop-blur-sm border border-white/15">
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-bold text-emerald-50 border border-white/15">
                     <span
                         class="h-2 w-2 rounded-full {{ !empty($health['db_connected']) ? 'bg-emerald-300' : 'bg-rose-300' }}"></span>
                     {{ $health['status_label'] }}
@@ -192,7 +192,7 @@ $quickShortcuts = [
         $cardSlug = 'stat-card-' . $index;
         @endphp
         <div data-card-id="{{ $cardSlug }}" data-card-title="{{ $stat->label }}"
-            class="stat-card bg-white rounded-2xl p-4 shadow-sm border border-gray-200/80 flex flex-col justify-between hover:shadow-md hover:border-emerald-300/80 transition-all duration-200 group">
+            class="stat-card bg-white rounded-2xl p-4 shadow-sm border border-gray-200/80 flex flex-col justify-between hover:shadow-md hover:border-emerald-300/80 transition-colors duration-200 group">
             <div class="flex justify-between items-start mb-3 gap-2">
                 <div class="space-y-0.5 min-w-0 flex-1">
                     <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block truncate">
@@ -203,12 +203,7 @@ $quickShortcuts = [
                     </h3>
                 </div>
 
-                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0
-                    {{ $stat->color === 'success' ? 'bg-emerald-50 text-emerald-700' : '' }}
-                    {{ $stat->color === 'warning' ? 'bg-amber-50 text-amber-600' : '' }}
-                    {{ $stat->color === 'danger' ? 'bg-rose-50 text-rose-600' : '' }}
-                    {{ $stat->color === 'primary' ? 'bg-emerald-50 text-emerald-800' : '' }}
-                    {{ $stat->color === 'info' ? 'bg-teal-50 text-teal-700' : '' }}">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 {{ $stat->color === 'success' ? 'bg-emerald-50 text-emerald-700' : '' }} {{ $stat->color === 'warning' ? 'bg-amber-50 text-amber-600' : '' }} {{ $stat->color === 'danger' ? 'bg-rose-50 text-rose-600' : '' }} {{ $stat->color === 'primary' ? 'bg-emerald-50 text-emerald-800' : '' }} {{ $stat->color === 'info' ? 'bg-teal-50 text-teal-700' : '' }}">
                     <span class="material-symbols-outlined text-lg">
                         {{ $materialIcon[$stat->icon] ?? 'analytics' }}
                     </span>
@@ -223,12 +218,7 @@ $quickShortcuts = [
                     @php
                     $barHeight = max(15, min(100, (int) round(($val / $chartMax) * 100)));
                     @endphp
-                    <div data-bar-height="{{ $barHeight }}" class="mini-bar w-full rounded-t-sm transition-all duration-300
-                        {{ $stat->color === 'success' ? 'bg-emerald-500' : '' }}
-                        {{ $stat->color === 'warning' ? 'bg-amber-400' : '' }}
-                        {{ $stat->color === 'danger' ? 'bg-rose-500' : '' }}
-                        {{ $stat->color === 'primary' ? 'bg-emerald-600' : '' }}
-                        {{ $stat->color === 'info' ? 'bg-teal-500' : '' }}">
+                    <div data-bar-height="{{ $barHeight }}" class="mini-bar w-full rounded-t-sm transition-colors duration-300 {{ $stat->color === 'success' ? 'bg-emerald-500' : '' }} {{ $stat->color === 'warning' ? 'bg-amber-400' : '' }} {{ $stat->color === 'danger' ? 'bg-rose-500' : '' }} {{ $stat->color === 'primary' ? 'bg-emerald-600' : '' }} {{ $stat->color === 'info' ? 'bg-teal-500' : '' }}">
                     </div>
                     @endforeach
                 </div>
@@ -280,7 +270,7 @@ $quickShortcuts = [
     </div>
 
     {{-- SECTION GRAFIK UTAMA --}}
-    <div id="section-chart" class="space-y-5 transition-all duration-300">
+    <div id="section-chart" class="space-y-5 transition-colors duration-300">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {{-- Grafik 1: Tren Aktivitas Login, Audit Log & Pembaruan Akun --}}
             <div
@@ -371,11 +361,19 @@ $quickShortcuts = [
                                 Koneksi database, ruang penyimpanan (storage), dan ukuran log aplikasi.
                             </p>
                         </div>
-                        <span
-                            class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border shrink-0
-                            {{ $health['db_connected'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }}">
-                            {{ $health['status_label'] }}
-                        </span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            @if(\Illuminate\Support\Facades\Route::has('superadmin.backup.index'))
+                            <a href="{{ route('superadmin.backup.index') }}"
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-700 hover:bg-emerald-800 text-white transition-colors">
+                                <span class="material-symbols-outlined text-[13px]">hard_drive</span>
+                                <span>Kelola Storage</span>
+                            </a>
+                            @endif
+                            <span
+                                class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border {{ $health['db_connected'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }}">
+                                {{ $health['status_label'] }}
+                            </span>
+                        </div>
                     </div>
 
                     <div class="space-y-3 my-3">
@@ -390,7 +388,7 @@ $quickShortcuts = [
                             </div>
                             <div class="w-full bg-gray-200 rounded-full h-2">
                                 <div data-bar-width="{{ $dbBarWidth }}"
-                                    class="health-progress-bar {{ $health['db_connected'] ? 'bg-emerald-600' : 'bg-rose-500' }} h-2 rounded-full transition-all duration-300">
+                                    class="health-progress-bar {{ $health['db_connected'] ? 'bg-emerald-600' : 'bg-rose-500' }} h-2 rounded-full transition-colors duration-300">
                                 </div>
                             </div>
                         </div>
@@ -408,7 +406,7 @@ $quickShortcuts = [
                             </div>
                             <div class="w-full bg-gray-200 rounded-full h-2">
                                 <div data-bar-width="{{ $storageBarWidth }}"
-                                    class="health-progress-bar {{ $storageBarWidth >= 85 ? 'bg-rose-500' : ($storageBarWidth >= 70 ? 'bg-amber-400' : 'bg-emerald-600') }} h-2 rounded-full transition-all duration-300">
+                                    class="health-progress-bar {{ $storageBarWidth >= 85 ? 'bg-rose-500' : ($storageBarWidth >= 70 ? 'bg-amber-400' : 'bg-emerald-600') }} h-2 rounded-full transition-colors duration-300">
                                 </div>
                             </div>
                         </div>
@@ -500,7 +498,7 @@ $quickShortcuts = [
 
     {{-- SECTION AUDIT LOG SISTEM --}}
     <div id="section-table"
-        class="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden transition-all duration-300">
+        class="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden transition-colors duration-300">
         <div
             class="p-4 md:p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-2">
@@ -598,6 +596,9 @@ $quickShortcuts = [
 @push('scripts')
 <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
 <script>
+    if (typeof Chart !== 'undefined') {
+        Chart.defaults.animation = false;
+    }
     const dashboardRoot = document.getElementById('superadmin-dashboard-root');
     const chartUrl = dashboardRoot ? dashboardRoot.dataset.chartUrl : '';
     const storageUsedPercent = dashboardRoot ? Number(dashboardRoot.dataset.storageUsed || 0) : 0;
@@ -1014,7 +1015,7 @@ $quickShortcuts = [
         const startDate = document.getElementById('startDate')?.value;
         const endDate = document.getElementById('endDate')?.value;
         if (!startDate || !endDate) {
-            alert('Tanggal mulai dan tanggal akhir harus diisi.');
+            if (typeof showToast === 'function') showToast('Tanggal mulai dan tanggal akhir harus diisi.', 'warning');
             return;
         }
         loadChartData(startDate, endDate);

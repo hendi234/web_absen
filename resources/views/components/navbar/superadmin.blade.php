@@ -69,10 +69,7 @@ $serverTimeIso = \Carbon\Carbon::now($timezone)->toIso8601String();
             </button>
 
             {{-- DROPDOWN MENU --}}
-            <div x-show="open" @click.away="open = false" x-transition:enter="transition ease-out duration-100"
-                x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                x-transition:leave="transition ease-in duration-75" x-transition:leave-start="opacity-100 scale-100"
-                x-transition:leave-end="opacity-0 scale-95"
+            <div x-show="open" @click.away="open = false"
                 class="absolute right-0 mt-2 w-44 bg-white rounded-xl shadow-xl border border-slate-200/80 py-1.5 z-50 origin-top-right">
 
                 <a href="{{ route('profile.index') }}"

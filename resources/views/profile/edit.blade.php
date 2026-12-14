@@ -5,9 +5,7 @@
 @section('content')
 
 @if(session('success'))
-<div id="success-toast" class="fixed top-4 left-4 right-4 md:left-auto md:right-6 md:top-6 md:max-w-sm z-[9999]
-           bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white rounded-2xl shadow-2xl
-           p-3.5 sm:p-4 flex items-center gap-3 animate-slide-down-toast">
+<div id="success-toast" class="fixed top-4 left-4 right-4 md:left-auto md:right-6 md:top-6 md:max-w-sm z-[9999] bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white rounded-2xl shadow-2xl p-3.5 sm:p-4 flex items-center gap-3">
     <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center shrink-0">
         <span class="material-symbols-outlined text-white text-lg">check_circle</span>
     </div>
@@ -23,8 +21,7 @@
 @endif
 
 {{-- Toast Dinamis (JS) --}}
-<div id="dynamic-toast" class="hidden fixed top-4 left-4 right-4 md:left-auto md:right-6 md:top-6 md:max-w-sm z-[9999]
-           rounded-2xl shadow-2xl p-3.5 sm:p-4 items-center gap-3 transition-all duration-300">
+<div id="dynamic-toast" class="hidden fixed top-4 left-4 right-4 md:left-auto md:right-6 md:top-6 md:max-w-sm z-[9999] rounded-2xl shadow-2xl p-3.5 sm:p-4 items-center gap-3 transition-colors duration-300">
     <div id="dynamic-toast-icon-wrap"
         class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center shrink-0">
         <span id="dynamic-toast-icon" class="material-symbols-outlined text-white text-lg">check_circle</span>
@@ -41,7 +38,7 @@
 
 @if(isset($errors) && $errors->any())
 <div
-    class="animate-fade-in mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs sm:text-sm relative z-20 shadow-2xs">
+    class="mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs sm:text-sm relative z-20 shadow-2xs">
     <div class="flex items-center gap-2 font-bold mb-1">
         <span class="material-symbols-outlined text-rose-600 text-lg">error</span>
         <span>Terjadi kesalahan:</span>
@@ -66,7 +63,7 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
     {{-- HEADER ATAS MELENGKUNG KHUSUS MOBILE --}}
     <div
         class="block md:hidden bg-gradient-to-br from-[#0F6A3A] via-emerald-700 to-teal-700 rounded-b-[2rem] pt-5 pb-14 px-4 shadow-md">
-        <div class="animate-fade-in flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2">
             <a href="{{ route('profile.index') }}"
                 class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white transition flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-lg">arrow_back</span>
@@ -87,7 +84,7 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
     <div class="relative z-10 px-4 md:px-0 -mt-9 md:mt-0 max-w-7xl mx-auto space-y-4 md:space-y-6">
 
         {{-- HEADER BANNER DESKTOP --}}
-        <div class="hidden md:block animate-fade-in">
+        <div class="hidden md:block">
             <div
                 class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0F6A3A] via-emerald-700 to-teal-700 text-white p-6 shadow-md flex items-center justify-between gap-4">
                 <div class="pointer-events-none absolute -right-10 -top-12 w-48 h-48 rounded-full bg-white/10 blur-xl">
@@ -98,7 +95,7 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
 
                 <div class="relative z-10 flex items-center gap-4">
                     <a href="{{ route('profile.index') }}"
-                        class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white transition-all duration-300 hover:scale-105 flex items-center justify-center shrink-0">
+                        class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white transition-colors duration-300 flex items-center justify-center shrink-0">
                         <span class="material-symbols-outlined text-xl">arrow_back</span>
                     </a>
                     <div>
@@ -128,9 +125,9 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
             @method('PUT')
 
             {{-- KOLOM KIRI: KARTU AVATAR --}}
-            <div class="lg:col-span-1 animate-fade-in" style="animation-delay: 0.05s;">
+            <div class="lg:col-span-1" style="animation-delay: 0.05s;">
                 <div
-                    class="bg-white rounded-2xl md:rounded-3xl overflow-hidden shadow-sm border border-slate-200/80 hover:shadow-lg transition-all duration-300">
+                    class="bg-white rounded-2xl md:rounded-3xl overflow-hidden shadow-sm border border-slate-200/80 hover:shadow-lg transition-colors duration-300">
                     <div
                         class="hidden md:block h-24 bg-gradient-to-r from-emerald-600 via-teal-600 to-[#0F6A3A] relative">
                     </div>
@@ -140,22 +137,22 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
                             <label for="avatar_url" class="cursor-pointer block">
                                 <img src="{{ $avatarUrl }}" id="avatarPreview" alt="{{ $user->name }}"
                                     onerror="this.style.display='none'; document.getElementById('avatarFallback').style.display='flex';"
-                                    class="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover shadow-md border-4 border-emerald-50 md:border-white transition-all duration-300 group-hover:scale-105 {{ $hasAvatar ? '' : 'hidden' }}">
+                                    class="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover shadow-md border-4 border-emerald-50 md:border-white transition-colors duration-300 group- {{ $hasAvatar ? '' : 'hidden' }}">
 
                                 <div id="avatarFallback"
-                                    class="w-24 h-24 md:w-32 md:h-32 rounded-full bg-gradient-to-br from-[#0F6A3A] to-emerald-600 items-center justify-center text-white text-2xl md:text-4xl font-black shadow-md border-4 border-emerald-50 md:border-white transition-all duration-300 group-hover:scale-105 {{ $hasAvatar ? 'hidden' : 'flex' }}">
+                                    class="w-24 h-24 md:w-32 md:h-32 rounded-full bg-gradient-to-br from-[#0F6A3A] to-emerald-600 items-center justify-center text-white text-2xl md:text-4xl font-black shadow-md border-4 border-emerald-50 md:border-white transition-colors duration-300 group- {{ $hasAvatar ? 'hidden' : 'flex' }}">
                                     {{ $initialChar }}
                                 </div>
 
                                 <div
-                                    class="hidden md:flex absolute inset-0 rounded-full bg-slate-900/45 opacity-0 group-hover:opacity-100 transition-all duration-300 flex-col items-center justify-center text-white pointer-events-none">
+                                    class="hidden md:flex absolute inset-0 rounded-full bg-slate-900/45 opacity-0 group-hover:opacity-100 transition-colors duration-300 flex-col items-center justify-center text-white pointer-events-none">
                                     <span class="material-symbols-outlined text-2xl">photo_camera</span>
                                     <span class="text-[11px] font-bold mt-0.5">Ubah Foto</span>
                                 </div>
                             </label>
 
                             <button type="button" id="deleteAvatarBtn" onclick="openDeleteModal()"
-                                class="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-rose-500 hover:bg-rose-600 text-white shadow-md items-center justify-center transition-all duration-300 hover:scale-110 z-10 cursor-pointer {{ $hasAvatar ? 'flex' : 'hidden' }}"
+                                class="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-rose-500 hover:bg-rose-600 text-white shadow-md items-center justify-center transition-colors duration-300 z-10 cursor-pointer {{ $hasAvatar ? 'flex' : 'hidden' }}"
                                 title="Hapus Foto">
                                 <span class="material-symbols-outlined text-sm">delete</span>
                             </button>
@@ -167,7 +164,7 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
 
                         <div class="mt-4">
                             <label for="avatar_url"
-                                class="cursor-pointer inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-4 py-2.5 min-h-[42px] bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 rounded-xl text-xs sm:text-sm font-bold text-white shadow-xs transition-all duration-300 active:scale-[0.99] md:hover:scale-[1.02]">
+                                class="cursor-pointer inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-4 py-2.5 min-h-[42px] bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 rounded-xl text-xs sm:text-sm font-bold text-white shadow-xs transition-colors duration-300 md:">
                                 <span class="material-symbols-outlined text-base">upload</span>
                                 <span>Pilih Foto Baru</span>
                             </label>
@@ -193,11 +190,11 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
             </div>
 
             {{-- KOLOM KANAN: BLOK INFORMASI AKUN & KEAMANAN --}}
-            <div class="lg:col-span-2 space-y-4 md:space-y-6 animate-fade-in" style="animation-delay: 0.1s;">
+            <div class="lg:col-span-2 space-y-4 md:space-y-6" style="animation-delay: 0.1s;">
 
                 {{-- Blok 1: Informasi Akun --}}
                 <div
-                    class="bg-white rounded-2xl md:rounded-3xl p-4 sm:p-5 lg:p-6 shadow-sm border border-slate-200/80 hover:shadow-lg transition-all duration-300">
+                    class="bg-white rounded-2xl md:rounded-3xl p-4 sm:p-5 lg:p-6 shadow-sm border border-slate-200/80 hover:shadow-lg transition-colors duration-300">
                     <div class="flex items-center justify-between gap-2 mb-4 md:mb-5 pb-3 border-b border-emerald-100">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <div
@@ -239,7 +236,7 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
                             </label>
                             <div class="relative">
                                 <input type="email" name="email" value="{{ old('email', $user->email) }}" required
-                                    class="w-full px-3.5 py-2.5 lg:px-4 lg:py-3 min-h-[44px] rounded-xl border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 bg-slate-50/40 focus:bg-white text-slate-800 font-semibold text-xs sm:text-sm transition-all duration-200 outline-none">
+                                    class="w-full px-3.5 py-2.5 lg:px-4 lg:py-3 min-h-[44px] rounded-xl border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 bg-slate-50/40 focus:bg-white text-slate-800 font-semibold text-xs sm:text-sm transition-colors duration-200 outline-none">
                             </div>
                         </div>
                     </div>
@@ -247,7 +244,7 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
 
                 {{-- Blok 2: Ganti Password --}}
                 <div
-                    class="bg-white rounded-2xl md:rounded-3xl p-4 sm:p-5 lg:p-6 shadow-sm border border-slate-200/80 hover:shadow-lg transition-all duration-300">
+                    class="bg-white rounded-2xl md:rounded-3xl p-4 sm:p-5 lg:p-6 shadow-sm border border-slate-200/80 hover:shadow-lg transition-colors duration-300">
                     <div class="flex items-center gap-2.5 mb-4 md:mb-5 pb-3 border-b border-teal-100">
                         <div
                             class="w-9 h-9 rounded-xl bg-teal-100 flex items-center justify-center text-teal-700 shrink-0">
@@ -270,7 +267,7 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
                             <div class="relative">
                                 <input type="password" name="password" id="password" autocomplete="new-password"
                                     placeholder="Masukkan password baru"
-                                    class="w-full px-3.5 py-2.5 lg:px-4 lg:py-3 min-h-[44px] rounded-xl border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 bg-slate-50/50 focus:bg-white text-slate-800 text-xs sm:text-sm transition-all duration-200 pr-10 outline-none">
+                                    class="w-full px-3.5 py-2.5 lg:px-4 lg:py-3 min-h-[44px] rounded-xl border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 bg-slate-50/50 focus:bg-white text-slate-800 text-xs sm:text-sm transition-colors duration-200 pr-10 outline-none">
                                 <button type="button" onclick="togglePassword('password', this)"
                                     aria-label="Tampilkan atau sembunyikan password"
                                     class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-emerald-700 transition cursor-pointer">
@@ -287,7 +284,7 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
                             <div class="relative">
                                 <input type="password" name="password_confirmation" id="password_confirmation"
                                     autocomplete="new-password" placeholder="Ulangi password baru"
-                                    class="w-full px-3.5 py-2.5 lg:px-4 lg:py-3 min-h-[44px] rounded-xl border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 bg-slate-50/50 focus:bg-white text-slate-800 text-xs sm:text-sm transition-all duration-200 pr-10 outline-none">
+                                    class="w-full px-3.5 py-2.5 lg:px-4 lg:py-3 min-h-[44px] rounded-xl border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 bg-slate-50/50 focus:bg-white text-slate-800 text-xs sm:text-sm transition-colors duration-200 pr-10 outline-none">
                                 <button type="button" onclick="togglePassword('password_confirmation', this)"
                                     aria-label="Tampilkan atau sembunyikan konfirmasi password"
                                     class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-emerald-700 transition cursor-pointer">
@@ -302,12 +299,12 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
                     <div
                         class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 pt-5 mt-5 md:pt-6 md:mt-6 border-t border-slate-100">
                         <button type="submit"
-                            class="w-full sm:w-auto px-6 py-3 min-h-[44px] bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 text-white font-bold rounded-xl shadow-xs hover:shadow-md transition-all duration-300 active:scale-[0.99] md:hover:scale-[1.02] flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer">
+                            class="w-full sm:w-auto px-6 py-3 min-h-[44px] bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 text-white font-bold rounded-xl shadow-xs hover:shadow-md transition-colors duration-300 md: flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer">
                             <span class="material-symbols-outlined text-lg">save</span>
                             <span>Simpan Perubahan</span>
                         </button>
                         <a href="{{ route('profile.index') }}"
-                            class="w-full sm:w-auto px-6 py-3 min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 font-bold rounded-xl transition-all duration-300 text-center flex items-center justify-center gap-1.5 text-xs sm:text-sm">
+                            class="w-full sm:w-auto px-6 py-3 min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 font-bold rounded-xl transition-colors duration-300 text-center flex items-center justify-center gap-1.5 text-xs sm:text-sm">
                             <span class="material-symbols-outlined text-lg">close</span>
                             <span>Batal</span>
                         </a>
@@ -330,10 +327,10 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
 {{-- MODAL KONFIRMASI HAPUS FOTO --}}
 <div id="deleteModal" class="hidden fixed inset-0 z-[9999] items-center justify-center p-4">
     <div id="deleteModalBackdrop"
-        class="absolute inset-0 bg-black/50 backdrop-blur-sm opacity-0 transition-opacity duration-300"
+        class="absolute inset-0 bg-black/50 opacity-0 transition-opacity duration-300"
         onclick="closeDeleteModal()"></div>
     <div id="deleteModalContent"
-        class="relative bg-white rounded-3xl shadow-2xl max-w-sm w-full p-5 sm:p-6 transform scale-90 opacity-0 transition-all duration-300 border border-slate-100">
+        class="relative bg-white rounded-3xl shadow-2xl max-w-sm w-full p-5 sm:p-6 transform scale-90 opacity-0 transition-colors duration-300 border border-slate-100">
         <div class="flex justify-center mb-4">
             <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-rose-100 flex items-center justify-center">
                 <span class="material-symbols-outlined text-rose-500 text-3xl sm:text-4xl">delete_forever</span>
@@ -345,12 +342,12 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
         </p>
         <div class="flex flex-col gap-2">
             <button type="button" id="confirmDeleteBtn" onclick="executeDeleteAvatar()"
-                class="w-full py-3 min-h-[44px] bg-gradient-to-r from-rose-500 to-red-600 text-white font-bold rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 text-xs sm:text-sm">
+                class="w-full py-3 min-h-[44px] bg-gradient-to-r from-rose-500 to-red-600 text-white font-bold rounded-xl shadow-md transition-colors cursor-pointer flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <span class="material-symbols-outlined text-base">delete</span>
                 <span>Ya, Hapus Foto</span>
             </button>
             <button type="button" id="cancelDeleteBtn" onclick="closeDeleteModal()"
-                class="w-full py-3 min-h-[44px] bg-slate-100 text-slate-700 font-semibold rounded-xl transition-all cursor-pointer text-xs sm:text-sm">
+                class="w-full py-3 min-h-[44px] bg-slate-100 text-slate-700 font-semibold rounded-xl transition-colors cursor-pointer text-xs sm:text-sm">
                 Batal
             </button>
         </div>
@@ -393,7 +390,7 @@ $initialChar = strtoupper(mb_substr($user->name ?? 'U', 0, 1));
             'bg-gradient-to-r', 'from-[#0F6A3A]', 'to-emerald-600', 'text-white',
             'bg-rose-600', 'border', 'border-rose-500'
         );
-        toast.classList.add('flex', 'text-white', 'animate-slide-down-toast');
+        toast.classList.add('flex', 'text-white');
 
         if (type === 'error') {
             toast.classList.add('bg-rose-600');

@@ -101,7 +101,7 @@ $divisiLabel)),
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div class="flex items-start md:items-center gap-3.5">
                 <a href="{{ route($routePrefix . 'employees.index') }}"
-                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 transition"
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white hover:bg-white/25 transition"
                     title="Kembali ke daftar">
                     <span class="material-symbols-outlined text-xl">arrow_back</span>
                 </a>
@@ -111,7 +111,7 @@ $divisiLabel)),
                             Tambah Karyawan / Atasan
                         </h1>
                         <span
-                            class="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-50 backdrop-blur-sm">
+                            class="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-50">
                             MASTER KARYAWAN
                         </span>
                     </div>
@@ -124,7 +124,7 @@ $divisiLabel)),
 
             <div class="shrink-0">
                 <a href="{{ route($routePrefix . 'employees.index') }}"
-                    class="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/25 transition">
+                    class="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/25 transition">
                     <span class="material-symbols-outlined text-base">list</span>
                     Daftar Karyawan
                 </a>
@@ -202,7 +202,7 @@ $divisiLabel)),
                         Nama Lengkap <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" name="name" value="{{ old('name') }}" placeholder="Nama lengkap" required
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('name') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('name') border-red-500 @enderror">
                     <p class="text-[11px] text-gray-400 mt-1">Nama yang tampil di profil, rekap absen, dan daftar
                         persetujuan.</p>
                     @error('name') <p class="text-xs text-red-500 mt-1">{{ $errorTranslations[$message] ?? $message }}
@@ -215,7 +215,7 @@ $divisiLabel)),
                         NIP <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" name="nip" value="{{ old('nip') }}" placeholder="NIP (max 16 karakter)" required
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('nip') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('nip') border-red-500 @enderror">
                     <p class="text-[11px] text-gray-400 mt-1">Nomor induk pegawai unik (maksimal 16 karakter).</p>
                     @error('nip') <p class="text-xs text-red-500 mt-1">{{ $errorTranslations[$message] ?? $message }}
                     </p> @enderror
@@ -226,7 +226,7 @@ $divisiLabel)),
                         ID Mesin / Finger ID <span class="text-gray-400 font-normal normal-case">(Opsional)</span>
                     </label>
                     <input type="text" name="finger_id" value="{{ old('finger_id') }}" placeholder="PIN mesin Finger Spot (kosongkan jika sama dengan NIP)"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('finger_id') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('finger_id') border-red-500 @enderror">
                     <p class="text-[11px] text-gray-400 mt-1">Digunakan untuk pencocokan saat import Excel mesin Finger Spot. Fallback otomatis ke NIP jika kosong.</p>
                     @error('finger_id') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                 </div>
@@ -238,7 +238,7 @@ $divisiLabel)),
                     </label>
                     <input type="email" name="email" value="{{ old('email') }}" placeholder="email@domain.com" required
                         autocomplete="username"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('email') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('email') border-red-500 @enderror">
                     <p class="text-[11px] text-gray-400 mt-1">Email untuk login akun dan menerima notifikasi.</p>
                     @error('email') <p class="text-xs text-red-500 mt-1">{{ $errorTranslations[$message] ?? $message }}
                     </p> @enderror
@@ -251,7 +251,7 @@ $divisiLabel)),
                     </label>
                     <input type="text" name="position" value="{{ old('position') }}"
                         placeholder="Contoh: Teknisi Lapangan, Staff Finance, SPV Finance, Head Of FA and Purchase"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('position') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('position') border-red-500 @enderror">
                     <p class="text-[11px] text-gray-400 mt-1">Dipakai untuk identitas profil, laporan, serta pembacaan
                         otomatis jenjang jabatan (SPV / Kepala Gudang / Manager / Head / Staff).
                     </p>
@@ -264,7 +264,7 @@ $divisiLabel)),
                         Status Pegawai <span class="text-rose-500">*</span>
                     </label>
                     <select name="status" required
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('status') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('status') border-red-500 @enderror">
                         <option value="Aktif" {{ old('status')=='Aktif' ? 'selected' : '' }}>Aktif (Bisa login &amp;
                             absen)</option>
                         <option value="Resign" {{ old('status')=='Resign' ? 'selected' : '' }}>Resign (Nonaktif
@@ -280,7 +280,7 @@ $divisiLabel)),
                         Divisi <span class="text-rose-500">*</span>
                     </label>
                     <select name="division_id" required
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('division_id') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('division_id') border-red-500 @enderror">
                         <option value="">Pilih Divisi</option>
                         @foreach($divisions as $division)
                         <option value="{{ $division->id }}" {{ old('division_id')==$division->id ? 'selected' : '' }}>{{
@@ -315,7 +315,7 @@ $divisiLabel)),
                             @keydown.arrow-down.prevent="moveHighlight(1)" @keydown.arrow-up.prevent="moveHighlight(-1)"
                             @keydown.enter.prevent="selectHighlighted()"
                             placeholder="Ketik nama, NIP, jabatan, atau divisi..." autocomplete="off"
-                            class="w-full pl-9 pr-16 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 truncate">
+                            class="w-full pl-9 pr-16 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 truncate">
 
                         <div class="absolute right-2 flex items-center gap-0.5">
                             <button type="button" x-show="selectedId !== ''" x-cloak @click.stop="clearSelection()"
@@ -334,12 +334,7 @@ $divisiLabel)),
                     </div>
 
                     <!-- Dropdown List -->
-                    <div x-show="open" x-cloak x-transition:enter="transition ease-out duration-150"
-                        x-transition:enter-start="opacity-0 -translate-y-1"
-                        x-transition:enter-end="opacity-100 translate-y-0"
-                        x-transition:leave="transition ease-in duration-100"
-                        x-transition:leave-start="opacity-100 translate-y-0"
-                        x-transition:leave-end="opacity-0 -translate-y-1"
+                    <div x-show="open" x-cloak
                         class="absolute z-40 mt-1.5 w-full rounded-2xl border border-gray-200 bg-white shadow-xl overflow-hidden">
 
                         <!-- Quick Filter Jenjang Chips -->
@@ -393,11 +388,7 @@ $divisiLabel)),
                             <!-- Hasil Pencarian -->
                             <template x-for="(opt, idx) in filteredOptions" :key="opt.id">
                                 <button type="button" :data-idx="idx" @click="selectOption(opt)"
-                                    @mouseenter="highlightedIndex = idx" :class="{
-                                        'bg-emerald-50 text-emerald-950': selectedId === opt.id,
-                                        'bg-gray-100/80': selectedId !== opt.id && highlightedIndex === idx,
-                                        'hover:bg-gray-50': selectedId !== opt.id && highlightedIndex !== idx
-                                    }"
+                                    @mouseenter="highlightedIndex = idx" :class="{ 'bg-emerald-50 text-emerald-950': selectedId === opt.id, 'bg-gray-100/80': selectedId !== opt.id && highlightedIndex === idx, 'hover:bg-gray-50': selectedId !== opt.id && highlightedIndex !== idx }"
                                     class="w-full text-left px-3.5 py-2.5 transition flex items-start justify-between gap-2">
                                     <div class="min-w-0 flex-1">
                                         <div class="flex items-center gap-1.5 flex-wrap">
@@ -443,7 +434,7 @@ $divisiLabel)),
                         Cabang <span class="text-rose-500">*</span>
                     </label>
                     <select name="cabang_id" required
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('cabang_id') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('cabang_id') border-red-500 @enderror">
                         <option value="">Pilih Cabang</option>
                         @foreach($cabangs as $cabang)
                         <option value="{{ $cabang->id }}" {{ old('cabang_id')==$cabang->id ? 'selected' : '' }}>{{
@@ -461,7 +452,7 @@ $divisiLabel)),
                         Shift Kerja <span class="text-gray-400 font-normal normal-case">(Opsional)</span>
                     </label>
                     <select name="shift_id"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('shift_id') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('shift_id') border-red-500 @enderror">
                         <option value="">-- Tanpa Shift / Jadwal Fleksibel --</option>
                         @foreach($shifts as $shift)
                         <option value="{{ $shift->id }}" {{ old('shift_id')==$shift->id ? 'selected' : '' }}>
@@ -481,7 +472,7 @@ $divisiLabel)),
                         Role Akses Sistem <span class="text-rose-500">*</span>
                     </label>
                     <select name="role_id" required
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('role_id') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('role_id') border-red-500 @enderror">
                         <option value="">Pilih Role</option>
                         @foreach($roles as $role)
                         <option value="{{ $role->id }}" {{ old('role_id')==$role->id ? 'selected' : '' }}>{{ $role->name
@@ -530,7 +521,7 @@ $divisiLabel)),
                             <input type="radio" name="is_office_bound" value="1" required class="peer sr-only" {{
                                 old('is_office_bound', '1' )=='1' ? 'checked' : '' }}>
                             <div
-                                class="p-3.5 rounded-2xl border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/50 transition-all">
+                                class="p-3.5 rounded-2xl border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/50 transition-colors">
                                 <p class="font-bold text-gray-800 text-sm">On Lokasi (Kantor)</p>
                                 <p class="text-xs text-gray-500 mt-0.5">
                                     Wajib absen di dalam radius GPS cabang. Jika di luar radius, absen ditolak.
@@ -541,7 +532,7 @@ $divisiLabel)),
                             <input type="radio" name="is_office_bound" value="0" class="peer sr-only" {{
                                 old('is_office_bound')=='0' ? 'checked' : '' }}>
                             <div
-                                class="p-3.5 rounded-2xl border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/50 transition-all">
+                                class="p-3.5 rounded-2xl border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/50 transition-colors">
                                 <p class="font-bold text-gray-800 text-sm">Off Lokasi (Lapangan)</p>
                                 <p class="text-xs text-gray-500 mt-0.5">
                                     Bisa absen di luar radius kantor; titik GPS tetap dicatat untuk pemantauan.
@@ -558,7 +549,7 @@ $divisiLabel)),
                     </label>
                     <input type="text" name="education" value="{{ old('education') }}"
                         placeholder="Contoh: S1 Sistem Informasi / SMK"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('education') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('education') border-red-500 @enderror">
                     @error('education') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                 </div>
 
@@ -568,7 +559,7 @@ $divisiLabel)),
                         Tanggal Bergabung
                     </label>
                     <input type="date" name="join_date" value="{{ old('join_date', date('Y-m-d')) }}"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('join_date') border-red-500 @enderror">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('join_date') border-red-500 @enderror">
                     <p class="text-[11px] text-gray-400 mt-1">Dipakai sebagai acuan masa kerja dan hitungan cuti.</p>
                     @error('join_date') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                 </div>
@@ -581,7 +572,7 @@ $divisiLabel)),
                     <div class="relative">
                         <input type="password" name="password" id="password" placeholder="Minimal 6 karakter" required
                             autocomplete="new-password"
-                            class="w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('password') border-red-500 @enderror">
+                            class="w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('password') border-red-500 @enderror">
                         <button type="button" onclick="togglePasswordVisibility('password', 'icon-password')"
                             class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-emerald-700 transition focus:outline-none"
                             title="Lihat / Sembunyikan Password" aria-label="Lihat atau sembunyikan password">
@@ -601,7 +592,7 @@ $divisiLabel)),
                     <div class="relative">
                         <input type="password" name="password_confirmation" id="password_confirmation"
                             placeholder="Ulangi password" required autocomplete="new-password"
-                            class="w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800">
+                            class="w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800">
                         <button type="button"
                             onclick="togglePasswordVisibility('password_confirmation', 'icon-password-confirmation')"
                             class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-emerald-700 transition focus:outline-none"
@@ -642,12 +633,12 @@ $divisiLabel)),
             {{-- Tombol Aksi --}}
             <div class="flex flex-wrap items-center justify-end gap-3 pt-5 border-t border-gray-100">
                 <a href="{{ route($routePrefix . 'employees.index') }}"
-                    class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-600 font-semibold hover:bg-gray-50 transition-all text-sm">
+                    class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-600 font-semibold hover:bg-gray-50 transition-colors text-sm">
                     <span class="material-symbols-outlined text-base">close</span>
                     Batal
                 </a>
                 <button type="submit" id="submitBtn"
-                    class="inline-flex items-center gap-2 px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-sm transition-all text-sm">
+                    class="inline-flex items-center gap-2 px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-sm transition-colors text-sm">
                     <span class="material-symbols-outlined text-base">save</span>
                     Simpan Data
                 </button>

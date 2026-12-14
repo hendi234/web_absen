@@ -39,13 +39,13 @@ $sudahSelesai = !$isLapangan && $adaAbsenHariIni && !$isSedangBekerja;
 $hour = now($timezone)->format('H');
 if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='Selamat Siang' ; } else {
     $greeting='Selamat Malam' ; } ?>  <div
-    class="block md:hidden -mx-4 -mt-4 bg-slate-50 min-h-screen pb-6 relative">
+    class="block md:hidden -mx-3 -mt-3 bg-slate-50 min-h-screen pb-6 relative">
     
     <div
         class="bg-gradient-to-br from-[#0F6A3A] via-emerald-700 to-teal-700 rounded-b-[2rem] <?php echo e($shift ? 'pt-6 pb-20' : 'pt-6 pb-8'); ?> px-5 shadow-lg relative">
         <div class="flex justify-center items-center mb-4 relative">
             <div
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full whitespace-nowrap">
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/15 border border-white/20 rounded-full whitespace-nowrap">
                 <span class="material-symbols-outlined text-yellow-300 text-sm">wb_sunny</span>
                 <span class="text-[10px] text-white uppercase tracking-widest font-semibold"><?php echo e($greeting); ?>, <?php echo e(Auth::user()->name); ?></span>
             </div>
@@ -54,7 +54,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
         <p class="text-center text-[11px] text-white/75 uppercase tracking-widest font-medium mt-2"><?php echo e(now($timezone)->translatedFormat('l, d F Y')); ?></p>
         <div class="flex justify-center mt-3">
             <span class="text-[10px] text-white/70 flex items-center gap-1">
-                <span class="material-symbols-outlined text-xs animate-bounce">rocket_launch</span>
+                <span class="material-symbols-outlined text-xs">rocket_launch</span>
                 <?php echo e($isLapangan ? 'Divisi Lapangan 🛠️' : 'Semangat Kerja 🚀'); ?>
 
             </span>
@@ -95,9 +95,9 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
             </div>
             <div class="flex flex-col items-center">
                 <div
-                    class="w-7 h-7 rounded-full flex items-center justify-center border-2 <?php echo e($isSedangBekerja ? 'bg-white border-white animate-pulse' : ($isLapangan ? 'bg-white/20 border-white/40' : ($adaAbsenHariIni ? 'bg-white border-white' : 'bg-white/20 border-white/40'))); ?>">
+                    class="w-7 h-7 rounded-full flex items-center justify-center border-2 <?php echo e($isSedangBekerja ? 'bg-white border-white' : ($isLapangan ? 'bg-white/20 border-white/40' : ($adaAbsenHariIni ? 'bg-white border-white' : 'bg-white/20 border-white/40'))); ?>">
                     <?php if($isSedangBekerja): ?>
-                    <span class="w-2 h-2 rounded-full bg-[#0F6A3A] animate-ping"></span>
+                    <span class="w-2 h-2 rounded-full bg-[#0F6A3A]"></span>
                     <?php elseif(!$isLapangan && $adaAbsenHariIni): ?>
                     <span class="material-symbols-outlined text-[#0F6A3A] text-sm font-bold">check</span>
                     <?php else: ?>
@@ -150,14 +150,14 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
             </div>
             <?php else: ?>
             <a href="<?php echo e(route('shared.absensi.form-masuk')); ?>"
-                class="flex-1 bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white rounded-xl py-3 flex items-center justify-center gap-1.5 font-bold text-[11px] hover:opacity-95 active:scale-95 transition-all">
+                class="flex-1 bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white rounded-xl py-3 flex items-center justify-center gap-1.5 font-bold text-[11px] hover:opacity-95 transition-colors">
                 <span class="material-symbols-outlined text-base">login</span> Absen Masuk
             </a>
             <?php endif; ?>
 
             <?php if($isSedangBekerja): ?>
             <a href="<?php echo e(route('shared.absensi.form-keluar')); ?>"
-                class="flex-1 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl py-3 flex items-center justify-center gap-1.5 font-bold text-[11px] hover:opacity-95 active:scale-95 transition-all">
+                class="flex-1 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl py-3 flex items-center justify-center gap-1.5 font-bold text-[11px] hover:opacity-95 transition-colors">
                 <span class="material-symbols-outlined text-base">logout</span> Absen Pulang
             </a>
             <?php else: ?>
@@ -190,17 +190,17 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
         </div>
         <?php elseif($sudahSelesai): ?>
         <div
-            class="w-28 h-28 rounded-full bg-white shadow-xl border-4 border-white flex flex-col items-center justify-center text-center animate-pulse-slow relative">
-            <div class="absolute inset-0 rounded-full border-4 border-[#0F6A3A]/30 animate-ping-slow"></div>
-            <span class="material-symbols-outlined text-[#0F6A3A] text-4xl animate-bounce-slow">task_alt</span>
+            class="w-28 h-28 rounded-full bg-white shadow-xl border-4 border-white flex flex-col items-center justify-center text-center relative">
+            <div class="absolute inset-0 rounded-full border-4 border-[#0F6A3A]/30"></div>
+            <span class="material-symbols-outlined text-[#0F6A3A] text-4xl">task_alt</span>
             <div class="font-black text-[#0F6A3A] text-xs mt-1 tracking-wide">SELESAI</div>
             <div class="text-[8px] text-slate-400 mt-0.5">Absen hari ini selesai</div>
         </div>
         <?php elseif(!$isSedangBekerja): ?>
         <a href="<?php echo e(route('shared.absensi.form-masuk')); ?>"
-            class="group w-28 h-28 rounded-full bg-white shadow-xl border-4 border-white flex flex-col items-center justify-center text-center hover:scale-105 active:scale-95 transition-all duration-300 relative overflow-hidden">
+            class="group w-28 h-28 rounded-full bg-white shadow-xl border-4 border-white flex flex-col items-center justify-center text-center transition-colors duration-200 relative overflow-hidden">
             <div
-                class="absolute inset-0 bg-gradient-to-br from-[#0F6A3A]/0 to-[#0F6A3A]/5 group-hover:to-[#0F6A3A]/15 transition-all">
+                class="absolute inset-0 bg-gradient-to-br from-[#0F6A3A]/0 to-[#0F6A3A]/5 group-hover:to-[#0F6A3A]/15 transition-colors">
             </div>
             <span class="material-symbols-outlined text-[#0F6A3A] text-4xl relative z-10">login</span>
             <div class="font-black text-[#0F6A3A] text-xs mt-1 relative z-10"><?php echo e($isSesiBaruHariIni ? 'SESI BARU' :
@@ -209,9 +209,9 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
         </a>
         <?php else: ?>
         <a href="<?php echo e(route('shared.absensi.form-keluar')); ?>"
-            class="group w-28 h-28 rounded-full bg-white shadow-xl border-4 border-white flex flex-col items-center justify-center text-center hover:scale-105 active:scale-95 transition-all duration-300 relative overflow-hidden">
+            class="group w-28 h-28 rounded-full bg-white shadow-xl border-4 border-white flex flex-col items-center justify-center text-center transition-colors duration-200 relative overflow-hidden">
             <div
-                class="absolute inset-0 bg-gradient-to-br from-orange-500/0 to-orange-500/10 group-hover:to-orange-500/20 transition-all">
+                class="absolute inset-0 bg-gradient-to-br from-orange-500/0 to-orange-500/10 group-hover:to-orange-500/20 transition-colors">
             </div>
             <span class="material-symbols-outlined text-orange-500 text-4xl relative z-10">logout</span>
             <div class="font-black text-orange-500 text-xs mt-1 relative z-10">ABSEN PULANG</div>
@@ -221,7 +221,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
 
         <?php if($isLapangan && $isSedangBekerja && !$isBlockedByTimeOffHariIni): ?>
         <a href="<?php echo e(route('shared.absensi.form-masuk')); ?>"
-            class="mt-4 px-5 py-2.5 bg-emerald-100 text-emerald-800 rounded-full font-bold text-xs shadow-md hover:bg-emerald-200 transition-all active:scale-95 flex items-center gap-1.5">
+            class="mt-4 px-5 py-2.5 bg-emerald-100 text-emerald-800 rounded-full font-bold text-xs shadow-md hover:bg-emerald-200 transition-colors flex items-center gap-1.5">
             <span class="material-symbols-outlined text-sm">add_circle</span> Absen Masuk
         </a>
         <?php endif; ?>
@@ -449,12 +449,12 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
 
     
     <div class="hidden md:block">
-        <div id="main-content" class="opacity-0">
+        <div id="main-content">
             <section
-                class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out text-center space-y-2 py-6 px-3">
+                class="transition-colors text-center space-y-2 py-6 px-3">
                 <div
-                    class="inline-flex items-center px-3.5 py-1 bg-gradient-to-r from-[#0F6A3A] via-emerald-600 to-teal-600 text-white rounded-full animate-pulse shadow-md">
-                    <span class="material-symbols-outlined text-xs mr-1 animate-spin-slow">wb_sunny</span>
+                    class="inline-flex items-center px-3.5 py-1 bg-gradient-to-r from-[#0F6A3A] via-emerald-600 to-teal-600 text-white rounded-full shadow-md">
+                    <span class="material-symbols-outlined text-xs mr-1">wb_sunny</span>
                     <span class="text-[10px] md:text-xs uppercase tracking-widest font-medium"><?php echo e($greeting); ?>, <?php echo e(Auth::user()->name); ?></span>
                 </div>
                 <h2 class="text-3xl md:text-6xl font-bold text-slate-800" id="clock"><?php echo e(now($timezone)->format('H:i')); ?>
@@ -472,7 +472,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
 
             <?php if($isBlockedByTimeOffHariIni): ?>
             <div
-                class="max-w-2xl mx-auto mb-6 bg-gradient-to-r from-[#0F6A3A] via-emerald-700 to-teal-700 text-white p-5 rounded-2xl shadow-lg animate-item transform translate-y-8 opacity-0">
+                class="max-w-2xl mx-auto mb-6 bg-gradient-to-r from-[#0F6A3A] via-emerald-700 to-teal-700 text-white p-5 rounded-2xl shadow-lg">
                 <div class="flex items-start gap-3.5">
                     <div
                         class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 mt-0.5">
@@ -494,7 +494,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
             </div>
             <?php elseif($sessionError && !str_contains(strtolower($sessionError), 'wajah') && !$isDuplicateTimeOffError): ?>
             <div
-                class="max-w-2xl mx-auto mb-4 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm animate-item transform translate-y-8 opacity-0">
+                class="max-w-2xl mx-auto mb-4 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm">
                 <div class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-red-500 mt-0.5 text-xl">error</span>
                     <div>
@@ -507,7 +507,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
 
             <?php if(session('warning')): ?>
             <div
-                class="max-w-2xl mx-auto mb-4 bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm animate-item transform translate-y-8 opacity-0">
+                class="max-w-2xl mx-auto mb-4 bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm">
                 <div class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-amber-500 mt-0.5 text-xl">warning</span>
                     <div>
@@ -520,7 +520,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
 
             <?php if(session('success')): ?>
             <div
-                class="max-w-2xl mx-auto mb-4 bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm animate-item transform translate-y-8 opacity-0">
+                class="max-w-2xl mx-auto mb-4 bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
                 <div class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-emerald-600 mt-0.5 text-xl">check_circle</span>
                     <p class="text-sm font-medium text-emerald-800 mt-0.5"><?php echo e(session('success')); ?></p>
@@ -530,7 +530,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
 
             <?php if(session('info')): ?>
             <div
-                class="max-w-2xl mx-auto mb-4 bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-xl shadow-sm animate-item transform translate-y-8 opacity-0">
+                class="max-w-2xl mx-auto mb-4 bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-xl shadow-sm">
                 <div class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-blue-500 mt-0.5 text-xl">info</span>
                     <p class="text-sm font-medium text-blue-800 mt-0.5"><?php echo e(session('info')); ?></p>
@@ -540,7 +540,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
 
             <?php if(!$hasFace): ?>
             <div
-                class="max-w-2xl mx-auto mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm animate-item transform translate-y-8 opacity-0">
+                class="max-w-2xl mx-auto mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm">
                 <div class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-red-500 mt-0.5 text-xl">face_retouching_off</span>
                     <div>
@@ -553,10 +553,9 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
             </div>
             <?php endif; ?>
 
-            <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out"
-                style="transition-delay: 0.1s">
+            <div class="transition-colors">
                 <div
-                    class="bg-white/90 backdrop-blur-xl rounded-2xl md:rounded-3xl p-3 md:p-6 shadow-md border border-slate-100">
+                    class="bg-white/90 rounded-2xl md:rounded-3xl p-3 md:p-6 shadow-md border border-slate-100">
                     <div class="flex justify-between items-center relative max-w-md mx-auto">
                         <div class="absolute top-1/2 left-0 w-full h-[2px] bg-slate-200 -translate-y-1/2"></div>
                         <?php if($isLapangan): ?>
@@ -590,23 +589,22 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                         <?php $__currentLoopData = $steps; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $index => $step): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                         <div class="flex flex-col items-center relative z-10 flex-1 group">
                             <div
-                                class="flex items-center justify-center rounded-full transition-all duration-500 ease-out transform hover:scale-110 w-8 h-8 text-sm sm:w-10 sm:h-10 sm:text-base md:w-14 md:h-14 md:text-xl <?php echo e($step['completed'] ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-lg ring-2 ring-emerald-300' : ($step['active'] ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white animate-pulse shadow-lg ring-4 ring-emerald-200' : 'bg-slate-100 text-slate-400 border border-slate-200')); ?>">
+                                class="flex items-center justify-center rounded-full transition-colors duration-500 ease-out transform w-8 h-8 text-sm sm:w-10 sm:h-10 sm:text-base md:w-14 md:h-14 md:text-xl <?php echo e($step['completed'] ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-lg ring-2 ring-emerald-300' : ($step['active'] ? 'bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white shadow-lg ring-4 ring-emerald-200' : 'bg-slate-100 text-slate-400 border border-slate-200')); ?>">
                                 <span class="material-symbols-outlined text-sm md:text-2xl"><?php echo e($step['icon']); ?></span>
                             </div>
                             <span
-                                class="mt-2 text-[9px] sm:text-xs md:text-sm text-center font-medium <?php echo e($step['completed'] ? 'text-[#0F6A3A] font-bold' : ($step['active'] ? 'text-[#0F6A3A] font-bold animate-pulse' : 'text-slate-400')); ?>"><?php echo e($step['label']); ?></span>
+                                class="mt-2 text-[9px] sm:text-xs md:text-sm text-center font-medium <?php echo e($step['completed'] ? 'text-[#0F6A3A] font-bold' : ($step['active'] ? 'text-[#0F6A3A] font-bold' : 'text-slate-400')); ?>"><?php echo e($step['label']); ?></span>
                         </div>
                         <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                     </div>
                 </div>
             </div>
 
-            <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out mt-6 md:mt-8 flex flex-col items-center"
-                style="transition-delay: 0.2s">
+            <div class="transition-colors mt-6 md:mt-8 flex flex-col items-center">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl px-4 md:px-0">
                     <?php if(!$hasFace): ?>
                     <div
-                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-all duration-300 overflow-hidden shadow-lg bg-slate-200 text-slate-400 cursor-not-allowed opacity-80">
+                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg bg-slate-200 text-slate-400 cursor-not-allowed opacity-80">
                         <div class="flex flex-col items-center justify-center relative z-10">
                             <div
                                 class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-300 flex items-center justify-center mb-4">
@@ -619,7 +617,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                     </div>
                     <?php elseif($isBlockedByTimeOffHariIni): ?>
                     <div
-                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-all duration-300 overflow-hidden shadow-lg bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white cursor-not-allowed">
+                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white cursor-not-allowed">
                         <div class="flex flex-col items-center justify-center relative z-10">
                             <div
                                 class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/15 border border-white/25 flex items-center justify-center mb-4 shadow-inner">
@@ -634,10 +632,10 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                     </div>
                     <?php else: ?>
                     <a href="<?php echo e(route('shared.absensi.form-masuk')); ?>"
-                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-all duration-300 overflow-hidden shadow-lg <?php echo e(($adaAbsenHariIni && !$isLapangan) ? 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-80' : 'bg-gradient-to-br from-[#0F6A3A] via-emerald-600 to-teal-700 text-white hover:shadow-emerald-600/35 hover:-translate-y-1 active:scale-95'); ?>">
+                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg <?php echo e(($adaAbsenHariIni && !$isLapangan) ? 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-80' : 'bg-gradient-to-br from-[#0F6A3A] via-emerald-600 to-teal-700 text-white hover:shadow-emerald-600/35 '); ?>">
                         <div class="flex flex-col items-center justify-center relative z-10">
                             <div
-                                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 flex items-center justify-center mb-4 transition-transform">
                                 <span class="material-symbols-outlined text-4xl sm:text-5xl">login</span>
                             </div>
                             <div class="font-black text-xl sm:text-2xl tracking-wide">ABSEN MASUK</div>
@@ -655,7 +653,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
 
                     <?php if(!$hasFace): ?>
                     <div
-                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-all duration-300 overflow-hidden shadow-lg bg-slate-200 text-slate-400 cursor-not-allowed opacity-80">
+                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg bg-slate-200 text-slate-400 cursor-not-allowed opacity-80">
                         <div class="flex flex-col items-center justify-center relative z-10">
                             <div
                                 class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-300 flex items-center justify-center mb-4">
@@ -668,7 +666,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                     </div>
                     <?php elseif($isBlockedByTimeOffHariIni): ?>
                     <div
-                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-all duration-300 overflow-hidden shadow-lg bg-gradient-to-br from-slate-700 via-slate-800 to-indigo-900 text-white cursor-not-allowed">
+                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg bg-gradient-to-br from-slate-700 via-slate-800 to-indigo-900 text-white cursor-not-allowed">
                         <div class="flex flex-col items-center justify-center relative z-10">
                             <div
                                 class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/15 border border-white/25 flex items-center justify-center mb-4 shadow-inner">
@@ -683,10 +681,10 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                     </div>
                     <?php else: ?>
                     <a href="<?php echo e(route('shared.absensi.form-keluar')); ?>"
-                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-all duration-300 overflow-hidden shadow-lg <?php echo e((!$isSedangBekerja) ? 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-80' : 'bg-gradient-to-br from-orange-500 to-red-600 text-white hover:shadow-orange-500/40 hover:-translate-y-1 active:scale-95'); ?>">
+                        class="group relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors duration-200 overflow-hidden shadow-lg <?php echo e((!$isSedangBekerja) ? 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-80' : 'bg-gradient-to-br from-orange-500 to-red-600 text-white hover:shadow-orange-500/40 '); ?>">
                         <div class="flex flex-col items-center justify-center relative z-10">
                             <div
-                                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 flex items-center justify-center mb-4 transition-transform">
                                 <span class="material-symbols-outlined text-4xl sm:text-5xl">logout</span>
                             </div>
                             <div class="font-black text-xl sm:text-2xl tracking-wide">ABSEN PULANG</div>
@@ -706,9 +704,8 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                 </div>
             </div>
 
-            <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out mt-8"
-                style="transition-delay: 0.4s">
-                <div class="bg-white/90 backdrop-blur-xl rounded-2xl shadow-md border border-slate-100 overflow-hidden">
+            <div class="transition-colors mt-8">
+                <div class="bg-white/90 rounded-2xl shadow-md border border-slate-100 overflow-hidden">
                     <div
                         class="p-4 border-b border-slate-100 bg-gradient-to-r from-emerald-50/60 via-white to-teal-50/40 flex justify-between items-center">
                         <div>
@@ -776,7 +773,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                         } else {
                         if ($isToday && $isSedangBekerja) {
                         $statusText = 'Sedang Bekerja';
-                        $statusBadge = 'bg-amber-100 text-amber-700 animate-pulse';
+                        $statusBadge = 'bg-amber-100 text-amber-700';
                         } else {
                         $statusText = 'Selesai';
                         $statusBadge = 'bg-emerald-100 text-emerald-700';
@@ -784,7 +781,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
                         }
                         ?>
                         <div
-                            class="history-item <?php echo e($isTimeOffRow ? 'bg-gradient-to-r from-indigo-50/90 via-sky-50/70 to-teal-50/60 border-indigo-200/90' : 'bg-white border-slate-200/80'); ?> rounded-2xl border p-4 shadow-xs hover:shadow-md transition-all duration-300">
+                            class="history-item <?php echo e($isTimeOffRow ? 'bg-gradient-to-r from-indigo-50/90 via-sky-50/70 to-teal-50/60 border-indigo-200/90' : 'bg-white border-slate-200/80'); ?> rounded-2xl border p-4 shadow-xs hover:shadow-md transition-colors duration-200">
                             <div class="flex justify-between items-center mb-2 gap-3">
                                 <div class="flex items-center gap-3 min-w-0">
                                     <div
@@ -869,109 +866,6 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
     </div>
 
     <style>
-        @keyframes fade-in {
-            from {
-                opacity: 0;
-                transform: translateY(8px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes spin-slow {
-            from {
-                transform: rotate(0deg);
-            }
-
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        @keyframes ping-slow {
-            0% {
-                transform: scale(1);
-                opacity: 0.6;
-            }
-
-            75%,
-            100% {
-                transform: scale(1.15);
-                opacity: 0;
-            }
-        }
-
-        @keyframes bounce-slow {
-
-            0%,
-            100% {
-                transform: translateY(0);
-            }
-
-            50% {
-                transform: translateY(-4px);
-            }
-        }
-
-        @keyframes pulse-slow {
-
-            0%,
-            100% {
-                transform: scale(1);
-            }
-
-            50% {
-                transform: scale(1.03);
-            }
-        }
-
-        .animate-fade-in {
-            animation: fade-in 0.5s ease;
-        }
-
-        .animate-spin-slow {
-            animation: spin-slow 3s linear infinite;
-        }
-
-        .animate-ping-slow {
-            animation: ping-slow 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-        }
-
-        .animate-bounce-slow {
-            animation: bounce-slow 2s ease-in-out infinite;
-        }
-
-        .animate-pulse-slow {
-            animation: pulse-slow 3s ease-in-out infinite;
-        }
-
-        #main-content {
-            opacity: 0;
-        }
-
-        .animate-item {
-            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .translate-y-8 {
-            transform: translateY(2rem);
-        }
-
-        .translate-y-0 {
-            transform: translateY(0);
-        }
-
-        .opacity-0 {
-            opacity: 0;
-        }
-
-        .opacity-100 {
-            opacity: 1;
-        }
-
         .custom-scrollbar::-webkit-scrollbar {
             width: 4px;
         }
@@ -1004,27 +898,6 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
         setInterval(updateClock, 60000);
         updateClock();
 
-        (function () {
-            function startStaggeredAnimation() {
-                const mainContent = document.getElementById('main-content');
-                if (mainContent) mainContent.style.opacity = '1';
-                document.querySelectorAll('.animate-item').forEach((item, index) => {
-                    const existingDelay = item.style.transitionDelay;
-                    if (!existingDelay || existingDelay === '0s') {
-                        item.style.transitionDelay = `${index === 0 ? 0.05 : (index * 0.12)}s`;
-                    }
-                    setTimeout(() => {
-                        item.classList.remove('translate-y-8', 'opacity-0');
-                        item.classList.add('translate-y-0', 'opacity-100');
-                    }, 50);
-                });
-            }
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', startStaggeredAnimation);
-            } else {
-                startStaggeredAnimation();
-            }
-        })();
     </script>
     <?php $__env->stopSection(); ?>
 <?php echo $__env->make('layouts.app', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH C:\Users\hi\web_absen\resources\views/shared/absensi/index.blade.php ENDPATH**/ ?>

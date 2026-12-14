@@ -91,7 +91,7 @@ $reqTypeLabel = $reqTypeLabels[$reqType] ?? 'Sehari Penuh';
     <div class="md:hidden relative z-10 text-white pt-1.5">
         <div class="flex items-center justify-between px-4 h-12">
             <a href="{{ route('shared.time-off.index') }}"
-                class="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-95 transition"
+                class="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center text-white hover:bg-white/15 transition"
                 aria-label="Kembali">
                 <span class="material-symbols-outlined text-[22px]">arrow_back</span>
             </a>
@@ -237,7 +237,7 @@ $reqTypeLabel = $reqTypeLabels[$reqType] ?? 'Sehari Penuh';
                                     </div>
                                     @else
                                     <img src="{{ $url }}" alt="Lampiran Bukti"
-                                        class="w-full h-32 object-cover group-hover:scale-[1.02] transition">
+                                        class="w-full h-32 object-cover transition">
                                     @endif
                                 </a>
                                 @endforeach

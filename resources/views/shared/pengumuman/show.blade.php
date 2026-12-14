@@ -65,7 +65,7 @@
         class="sm:hidden bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 pb-6 px-4 shadow-md mb-4">
         <div class="flex items-center justify-between gap-2">
             <a href="{{ $backUrl }}"
-                class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition active:scale-95 shrink-0"
+                class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition shrink-0"
                 aria-label="Kembali">
                 <span class="material-symbols-outlined text-xl">arrow_back</span>
             </a>

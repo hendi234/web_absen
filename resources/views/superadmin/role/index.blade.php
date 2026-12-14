@@ -5,13 +5,13 @@
 @section('content')
 
 @if(session('success'))
-    <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out mb-4 p-3 bg-green-50 border border-green-200 rounded-xl text-green-700 text-sm">
+    <div class="transition-all mb-4 p-3 bg-green-50 border border-green-200 rounded-xl text-green-700 text-sm">
         {{ session('success') }}
     </div>
 @endif
 
 @if(session('error'))
-    <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+    <div class="transition-all mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
         {{ session('error') }}
     </div>
 @endif
@@ -19,19 +19,19 @@
 <div class="space-y-4 lg:space-y-6">
 
     {{-- Header --}}
-    <div class="animate-item transform -translate-x-8 opacity-0 transition-all duration-500 ease-out flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl lg:text-3xl font-black text-slate-800">Manajemen Role</h1>
             <p class="text-slate-500 text-sm mt-0.5">Kelola data role dan hak akses</p>
         </div>
-        <a href="{{ route('superadmin.roles.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold rounded-xl hover:shadow-lg transition-all duration-300 hover:scale-105 text-sm">
+        <a href="{{ route('superadmin.roles.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold rounded-xl hover:shadow-lg transition-all duration-300 text-sm">
             <span class="material-symbols-outlined text-base">add</span>
             Tambah Role
         </a>
     </div>
 
     {{-- Table --}}
-    <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out" style="transition-delay: 0.1s">
+    <div class="transition-all">
         <div class="bg-white rounded-2xl lg:rounded-3xl p-4 lg:p-6 shadow-sm hover:shadow-xl transition-all duration-300">
             
             <div class="overflow-x-auto">
@@ -70,12 +70,12 @@
                             <td class="py-3 px-3">
                                 <div class="flex items-center justify-center gap-1">
                                     <a href="{{ route('superadmin.roles.show', $role->id) }}" 
-                                       class="p-1.5 rounded-lg hover:bg-blue-50 text-blue-500 transition-all duration-200 hover:scale-110" 
+                                       class="p-1.5 rounded-lg hover:bg-blue-50 text-blue-500 transition-all duration-200" 
                                        title="Detail">
                                         <span class="material-symbols-outlined text-sm">visibility</span>
                                     </a>
                                     <a href="{{ route('superadmin.roles.edit', $role->id) }}" 
-                                       class="p-1.5 rounded-lg hover:bg-yellow-50 text-yellow-600 transition-all duration-200 hover:scale-110" 
+                                       class="p-1.5 rounded-lg hover:bg-yellow-50 text-yellow-600 transition-all duration-200" 
                                        title="Edit">
                                         <span class="material-symbols-outlined text-sm">edit</span>
                                     </a>
@@ -84,7 +84,7 @@
                                             @csrf
                                             @method('PUT')
                                             <button type="submit" 
-                                                    class="p-1.5 rounded-lg hover:bg-green-50 text-green-600 transition-all duration-200 hover:scale-110"
+                                                    class="p-1.5 rounded-lg hover:bg-green-50 text-green-600 transition-all duration-200"
                                                     title="Pulihkan"
                                                     onclick="return confirm('Pulihkan role {{ $role->name }}?')">
                                                 <span class="material-symbols-outlined text-sm">restore</span>
@@ -95,7 +95,7 @@
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" 
-                                                    class="p-1.5 rounded-lg hover:bg-red-50 text-red-500 transition-all duration-200 hover:scale-110"
+                                                    class="p-1.5 rounded-lg hover:bg-red-50 text-red-500 transition-all duration-200"
                                                     title="Hapus"
                                                     onclick="return confirm('Yakin ingin menghapus role {{ $role->name }}?')">
                                                 <span class="material-symbols-outlined text-sm">delete</span>
@@ -131,33 +131,11 @@
 
 @push('scripts')
 <script>
-    (function() {
-        function startStaggeredAnimation() {
-            const animatedItems = document.querySelectorAll('.animate-item');
-            animatedItems.forEach((item, index) => {
-                const existingDelay = item.style.transitionDelay;
-                if (!existingDelay || existingDelay === '0s') {
-                    const delay = index === 0 ? 0.05 : (index * 0.12);
-                    item.style.transitionDelay = `${delay}s`;
-                }
-                setTimeout(() => {
-                    item.classList.remove('translate-y-8', '-translate-x-8', 'opacity-0');
-                    item.classList.add('translate-y-0', 'translate-x-0', 'opacity-100');
-                }, 50);
-            });
-        }
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', startStaggeredAnimation);
-        } else {
-            startStaggeredAnimation();
-        }
-    })();
 </script>
 @endpush
 
 @push('styles')
 <style>
-    .animate-item { transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
     .translate-y-8 { transform: translateY(2rem); }
     .-translate-x-8 { transform: translateX(-2rem); }
     .translate-y-0 { transform: translateY(0); }
@@ -174,13 +152,8 @@
         width: 100%;
         height: 3px;
         background: linear-gradient(90deg, transparent, #3b82f6, #06b6d4, transparent);
-        animation: loadingBar 0.5s ease-out forwards;
         z-index: 9999;
         pointer-events: none;
-    }
-    @keyframes loadingBar {
-        0% { transform: translateX(-100%); }
-        100% { transform: translateX(100%); }
     }
     .pagination { display: flex; justify-content: center; gap: 0.25rem; }
     .pagination .page-item .page-link { padding: 0.375rem 0.75rem; border-radius: 0.5rem; color: #475569; transition: all 0.2s; }

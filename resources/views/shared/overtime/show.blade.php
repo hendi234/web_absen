@@ -29,7 +29,7 @@ $compLabel = $overtimeRequest->compensation_type === 'leave'
     <div
         class="md:hidden sticky top-0 bg-white border-b border-slate-200/80 text-slate-900 z-20 px-4 h-14 flex items-center justify-between">
         <a href="{{ route('shared.overtime.index') }}"
-            class="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition">
+            class="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 transition">
             <span class="material-symbols-outlined text-[22px]">arrow_back</span>
         </a>
         <h1 class="text-[16px] font-bold tracking-tight text-slate-900">Detail Lembur</h1>

@@ -175,24 +175,15 @@
                 </h3>
 
                 {{-- Status Alert --}}
-                <div class="p-4 rounded-xl mb-4 
-                    @if($requestModel->owner_status == 'approved') bg-green-50 border border-green-200
-                    @elseif($requestModel->owner_status == 'rejected') bg-red-50 border border-red-200
-                    @else bg-yellow-50 border border-yellow-200 @endif">
+                <div class="p-4 rounded-xl mb-4 @if($requestModel->owner_status == 'approved') bg-green-50 border border-green-200 @elseif($requestModel->owner_status == 'rejected') bg-red-50 border border-red-200 @else bg-yellow-50 border border-yellow-200 @endif">
                     <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-xl
-                            @if($requestModel->owner_status == 'approved') text-green-600
-                            @elseif($requestModel->owner_status == 'rejected') text-red-600
-                            @else text-yellow-600 @endif">
+                        <span class="material-symbols-outlined text-xl @if($requestModel->owner_status == 'approved') text-green-600 @elseif($requestModel->owner_status == 'rejected') text-red-600 @else text-yellow-600 @endif">
                             @if($requestModel->owner_status == 'approved') check_circle
                             @elseif($requestModel->owner_status == 'rejected') cancel
                             @else pending_actions @endif
                         </span>
                         <div>
-                            <p class="text-sm font-bold 
-                                @if($requestModel->owner_status == 'approved') text-green-700
-                                @elseif($requestModel->owner_status == 'rejected') text-red-700
-                                @else text-yellow-700 @endif">
+                            <p class="text-sm font-bold @if($requestModel->owner_status == 'approved') text-green-700 @elseif($requestModel->owner_status == 'rejected') text-red-700 @else text-yellow-700 @endif">
                                 Status: {{ ucfirst($requestModel->owner_status ?? 'pending') }}
                             </p>
                             @if($requestModel->owner_rejected_reason)
@@ -322,20 +313,8 @@
     }
 
     .animate-scale-up {
-        animation: scaleUp 0.2s ease-out;
     }
 
-    @keyframes scaleUp {
-        from {
-            opacity: 0;
-            transform: scale(0.95);
-        }
-
-        to {
-            opacity: 1;
-            transform: scale(1);
-        }
-    }
 </style>
 
 <script>

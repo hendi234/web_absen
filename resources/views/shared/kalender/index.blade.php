@@ -32,20 +32,8 @@
         border-radius: 999px;
     }
 
-    @keyframes fadeInScale {
-        from {
-            opacity: 0;
-            transform: translateY(10px) scale(.98);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-        }
-    }
 
     .animate-modal {
-        animation: fadeInScale .22s ease-out forwards;
     }
 
     @media (max-width: 767px) {
@@ -189,7 +177,7 @@ $overtimeCreateBase = route('shared.overtime.create');
     <div class="px-5 pt-5 pb-3 flex items-center justify-between relative">
         <div class="flex items-center gap-3">
             <a href="{{ $backDashboardRoute }}"
-                class="w-9 h-9 rounded-full bg-white shadow-sm border border-slate-200/80 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition active:scale-95">
+                class="w-9 h-9 rounded-full bg-white shadow-sm border border-slate-200/80 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition">
                 <span class="material-symbols-outlined text-lg">arrow_back</span>
             </a>
             <div>
@@ -212,7 +200,7 @@ $overtimeCreateBase = route('shared.overtime.create');
 
             <div class="flex items-center justify-between mb-5 relative z-10">
                 <button type="button" onclick="mobilePrevMonth()"
-                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition active:scale-90">
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
                     <span class="material-symbols-outlined text-base">chevron_left</span>
                 </button>
                 <div class="flex items-center justify-center gap-2 text-center overflow-x-auto py-1">
@@ -226,7 +214,7 @@ $overtimeCreateBase = route('shared.overtime.create');
                         class="text-xs text-white/50 hover:text-white/80 transition font-medium hidden sm:inline-block"></button>
                 </div>
                 <button type="button" onclick="mobileNextMonth()"
-                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition active:scale-90">
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
                     <span class="material-symbols-outlined text-base">chevron_right</span>
                 </button>
             </div>
@@ -256,12 +244,12 @@ $overtimeCreateBase = route('shared.overtime.create');
 
     <div class="px-5 mt-4 grid grid-cols-2 gap-2.5">
         <a id="mobQuickTimeOffLink" href="{{ $timeOffCreateBase }}"
-            class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-50 to-cyan-50 hover:from-sky-100 hover:to-cyan-100 text-sky-800 border border-sky-200/80 text-xs font-bold shadow-xs transition active:scale-95">
+            class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-50 to-cyan-50 hover:from-sky-100 hover:to-cyan-100 text-sky-800 border border-sky-200/80 text-xs font-bold shadow-xs transition">
             <span class="material-symbols-outlined text-base text-sky-600">event_busy</span>
             <span>Ajukan Cuti/Izin</span>
         </a>
         <a id="mobQuickOvertimeLink" href="{{ $overtimeCreateBase }}"
-            class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-gradient-to-r from-purple-50 to-fuchsia-50 hover:from-purple-100 hover:to-fuchsia-100 text-purple-800 border border-purple-200/80 text-xs font-bold shadow-xs transition active:scale-95">
+            class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-gradient-to-r from-purple-50 to-fuchsia-50 hover:from-purple-100 hover:to-fuchsia-100 text-purple-800 border border-purple-200/80 text-xs font-bold shadow-xs transition">
             <span class="material-symbols-outlined text-base text-purple-600">bolt</span>
             <span>Ajukan Lembur</span>
         </a>
@@ -274,7 +262,7 @@ $overtimeCreateBase = route('shared.overtime.create');
                 <p id="mobSelectedDateLabel" class="text-xs text-slate-500 font-medium mt-0.5">Memuat jadwal...</p>
             </div>
             <button type="button" onclick="mobileOpenDetailModal()" id="mobBtnDetailModal"
-                class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl hover:bg-emerald-100 transition active:scale-95 flex items-center gap-1">
+                class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl hover:bg-emerald-100 transition flex items-center gap-1">
                 <span>Detail</span><span class="material-symbols-outlined text-sm">open_in_new</span>
             </button>
         </div>

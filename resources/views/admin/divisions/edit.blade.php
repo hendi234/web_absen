@@ -96,8 +96,7 @@ $routePrefix = auth()->user()->id_roles == 1 ? 'superadmin.' : 'admin.';
                     class="flex items-start gap-3.5 rounded-xl border border-gray-200 bg-gray-50/60 p-4 cursor-pointer hover:border-emerald-300 hover:bg-emerald-50/20 transition">
                     <input type="checkbox" name="is_lapangan" id="is_lapangan" value="1" {{ old('is_lapangan',
                         $division->is_lapangan) ? 'checked' : '' }}
-                    class="mt-0.5 h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500
-                    cursor-pointer">
+                    class="mt-0.5 h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
                     <div class="select-none">
                         <span class="block text-sm font-bold text-gray-800">Tandai sebagai Divisi Lapangan</span>
                         <span class="mt-0.5 block text-xs text-gray-500 leading-relaxed">

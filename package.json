@@ -10,10 +10,12 @@
         "axios": "^1.7.4",
         "laravel-vite-plugin": "^1.0",
         "postcss": "^8.5.1",
+        "subset-font": "^2.10.0",
         "tailwindcss": "^3.4.17",
         "vite": "^6.0"
     },
     "dependencies": {
-        "@vladmandic/face-api": "^1.7.15"
+        "@vladmandic/face-api": "^1.7.15",
+        "material-symbols": "^0.51.0"
     }
 }

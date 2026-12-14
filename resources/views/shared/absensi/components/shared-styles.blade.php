@@ -14,7 +14,7 @@
        BASE MOBILE FIX
        ========================================= */
     @media (max-width: 767px) {
-        body>.min-h-screen>.lg\:hidden {
+        body>.min-h-screen>.md\:hidden {
             display: none !important;
         }
 
@@ -22,7 +22,9 @@
         body {
             overflow: hidden !important;
             height: 100vh !important;
+            height: 100dvh !important;
             max-height: 100vh !important;
+            max-height: 100dvh !important;
             position: fixed !important;
             width: 100% !important;
             top: 0 !important;
@@ -33,40 +35,23 @@
             padding: 0 !important;
             margin: 0 !important;
             height: 100vh !important;
+            height: 100dvh !important;
             overflow: hidden !important;
         }
 
         .min-h-screen {
             height: 100vh !important;
+            height: 100dvh !important;
             overflow: hidden !important;
             min-height: 100vh !important;
+            min-height: 100dvh !important;
         }
     }
 
     /* =========================================
        ANIMATIONS
        ========================================= */
-    @keyframes fade-in {
-        from {
-            opacity: 0;
-        }
 
-        to {
-            opacity: 1;
-        }
-    }
-
-    @keyframes slide-up {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 
     @keyframes spin {
         0% {
@@ -78,148 +63,16 @@
         }
     }
 
-    @keyframes fadeUp {
-        from {
-            opacity: 0;
-            transform: translateY(15px);
-        }
 
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 
-    @keyframes fade-in-up {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
 
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 
-    @keyframes slide-down {
-        from {
-            opacity: 0;
-            transform: translateY(-10px);
-        }
 
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 
-    @keyframes pulse-ring {
-        0% {
-            transform: scale(0.8);
-            opacity: 0.5;
-        }
 
-        100% {
-            transform: scale(1.2);
-            opacity: 0;
-        }
-    }
 
-    @keyframes bounce {
 
-        0%,
-        100% {
-            transform: translateY(0);
-        }
 
-        50% {
-            transform: translateY(-5px);
-        }
-    }
-
-    @keyframes pulse {
-
-        0%,
-        100% {
-            transform: scale(1);
-            opacity: 0.7;
-        }
-
-        50% {
-            transform: scale(1.02);
-            opacity: 1;
-        }
-    }
-
-    @keyframes highlight-pulse {
-        0% {
-            transform: scale(1);
-        }
-
-        50% {
-            transform: scale(1.02);
-            box-shadow: 0 0 0 3px var(--theme-shadow);
-        }
-
-        100% {
-            transform: scale(1);
-        }
-    }
-
-    @keyframes scanning-line {
-        0% {
-            transform: translate3d(0, -100%, 0);
-            opacity: 0;
-        }
-
-        10% {
-            opacity: 1;
-        }
-
-        90% {
-            opacity: 1;
-        }
-
-        100% {
-            transform: translate3d(0, 0, 0);
-            opacity: 0;
-        }
-    }
-
-    @keyframes drawCircle {
-        0% {
-            stroke-dashoffset: 166;
-        }
-
-        100% {
-            stroke-dashoffset: 0;
-        }
-    }
-
-    @keyframes drawCheck {
-        0% {
-            stroke-dashoffset: 48;
-        }
-
-        100% {
-            stroke-dashoffset: 0;
-        }
-    }
-
-    @keyframes float {
-
-        0%,
-        100% {
-            transform: translateY(0) scale(1);
-            opacity: 0.8;
-        }
-
-        50% {
-            transform: translateY(-6px) scale(1.1);
-            opacity: 1;
-        }
-    }
 
     /* =========================================
        SUCCESS OVERLAY ANIMATION
@@ -231,18 +84,15 @@
 
     .checkmark-circle {
         stroke-dasharray: 166;
-        stroke-dashoffset: 166;
-        animation: drawCircle 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+        stroke-dashoffset: 0;
     }
 
     .checkmark-check {
         stroke-dasharray: 48;
-        stroke-dashoffset: 48;
-        animation: drawCheck 0.4s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
+        stroke-dashoffset: 0;
     }
 
     .sparkle {
-        animation: float 2s ease-in-out infinite;
     }
 
     .sparkle:nth-child(2) {
@@ -256,25 +106,10 @@
     /* =========================================
        ANIMATION UTILITIES
        ========================================= */
-    .animate-fade-in {
-        animation: fade-in 0.4s ease-out;
-    }
 
-    .animate-fade-in-up {
-        animation: fade-in-up 0.4s ease-out;
-    }
 
-    .animate-slide-up {
-        animation: slide-up 0.4s ease-out;
-    }
 
-    .animate-slide-down {
-        animation: slide-down 0.3s ease-out;
-    }
 
-    .animate-bounce {
-        animation: bounce 0.5s ease infinite;
-    }
 
     /* =========================================
        SPINNER
@@ -285,10 +120,10 @@
         border-radius: 50%;
         width: 16px;
         height: 16px;
-        animation: spin 1s linear infinite;
         display: inline-block;
         margin-right: 5px;
         vertical-align: middle;
+        animation: spin 0.8s linear infinite;
     }
 
     /* =========================================
@@ -382,7 +217,6 @@
 
     .scan-line.scanning {
         display: block;
-        animation: scanning-line 0.8s ease-in-out forwards;
     }
 
     /* 800ms Sesuai Request */
@@ -423,7 +257,6 @@
         background: var(--theme-primary);
         color: white;
         box-shadow: 0 0 0 3px var(--theme-shadow);
-        animation: pulse-ring 1.5s infinite;
     }
 
     .step-icon.completed {
@@ -451,11 +284,9 @@
 
     .step-line.active {
         background: var(--theme-primary);
-        animation: pulse 1.5s infinite;
     }
 
     .scroll-section.highlight {
-        animation: highlight-pulse 0.6s ease-out;
     }
 
     .status-item.ready .material-symbols-outlined {

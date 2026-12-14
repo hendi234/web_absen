@@ -102,16 +102,19 @@ class AbsensiController extends Controller
             $absenKeluarToday = null;
             $absensiHarian = $session['daily'];
         } else {
+            $todayStart = $today->copy()->startOfDay();
+            $todayEnd = $today->copy()->endOfDay();
+
             $absenMasukToday = AbsenMasuk::where('user_id', $user->id)
-                ->whereDate('time_attendance', $today)
+                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
                 ->latest('time_attendance')
                 ->first();
             $absenKeluarToday = AbsenKeluar::where('user_id', $user->id)
-                ->whereDate('time_attendance', $today)
+                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
                 ->latest('time_attendance')
                 ->first();
             $absensiHarian = AbsensiHarian::where('user_id', $user->id)
-                ->whereDate('tanggal', $today)
+                ->where('tanggal', $today->toDateString())
                 ->first();
         }
 
@@ -128,12 +131,7 @@ class AbsensiController extends Controller
                 ?: $this->reportService->calculateWorkDuration($absensiHarian, $user, $timezone);
         }
 
-        $historyAbsensi = AbsensiHarian::where(function ($query) use ($user) {
-            $query->where('user_id', $user->id)
-                ->orWhereHas('absenMasuk', function ($q) use ($user) {
-                    $q->where('user_id', $user->id);
-                });
-        })
+        $historyAbsensi = AbsensiHarian::where('user_id', $user->id)
             ->with(['absenMasuk', 'absenKeluar', 'updatedBy', 'user'])
             ->orderBy('tanggal', 'desc')
             ->limit(30)
@@ -491,12 +489,11 @@ class AbsensiController extends Controller
         $startDate = $request->get('start_date', Carbon::now($timezone)->startOfMonth()->format('Y-m-d'));
         $endDate = $request->get('end_date', Carbon::now($timezone)->format('Y-m-d'));
 
-        $history = AbsensiHarian::where(function ($query) use ($user) {
-            $query->where('user_id', $user->id)
-                ->orWhereHas('absenMasuk', function ($q) use ($user) {
-                    $q->where('user_id', $user->id);
-                });
-        })->with(['absenMasuk', 'absenKeluar', 'updatedBy', 'user'])->whereBetween('tanggal', [$startDate, $endDate])->orderBy('tanggal', 'desc')->paginate(10);
+        $history = AbsensiHarian::where('user_id', $user->id)
+            ->with(['absenMasuk', 'absenKeluar', 'updatedBy', 'user'])
+            ->whereBetween('tanggal', [$startDate, $endDate])
+            ->orderBy('tanggal', 'desc')
+            ->paginate(10);
 
         $history->getCollection()->transform(function ($item) use ($user, $timezone) {
             $latenessData = $this->reportService->getLatenessData($item, $user);
@@ -519,12 +516,9 @@ class AbsensiController extends Controller
 
     public function detail(int $id): View
     {
-        $absensi = AbsensiHarian::with(['absenMasuk', 'absenKeluar', 'updatedBy', 'user'])->where(function ($query) {
-            $query->where('user_id', Auth::id())
-                ->orWhereHas('absenMasuk', function ($q) {
-                    $q->where('user_id', Auth::id());
-                });
-        })->findOrFail($id);
+        $absensi = AbsensiHarian::with(['absenMasuk', 'absenKeluar', 'updatedBy', 'user'])
+            ->where('user_id', Auth::id())
+            ->findOrFail($id);
 
         $user = Auth::user();
         $timezone = $this->getBranchTimezone();

@@ -78,14 +78,14 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div class="flex items-start md:items-center gap-4">
                 <div
-                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm">
+                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
                     <span class="material-symbols-outlined text-2xl text-white">fact_check</span>
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2.5">
                         <h1 class="text-xl md:text-2xl font-bold tracking-tight">Rekap Absensi Harian</h1>
                         <span
-                            class="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-50 backdrop-blur-sm">
+                            class="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-50">
                             {{ number_format($absensis->total()) }} DATA
                         </span>
                     </div>
@@ -98,7 +98,7 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
             <div class="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                 @if(\Illuminate\Support\Facades\Route::has($routePrefix . 'absensi.import-fingerspot'))
                 <button type="button" onclick="openImportModal()"
-                    class="inline-flex items-center gap-2 rounded-xl bg-emerald-950/35 border border-white/25 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-950/55 transition cursor-pointer w-full sm:w-auto justify-center backdrop-blur-sm">
+                    class="inline-flex items-center gap-2 rounded-xl bg-emerald-950/35 border border-white/25 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-950/55 transition cursor-pointer w-full sm:w-auto justify-center">
                     <span class="material-symbols-outlined text-base">upload_file</span>
                     Import Finger Spot
                 </button>
@@ -414,8 +414,8 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
 
 {{-- Modal Export Excel --}}
 <div id="exportModal"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 backdrop-blur-xs hidden">
-    <div class="bg-white rounded-3xl p-5 sm:p-6 lg:p-8 max-w-2xl w-full mx-4 shadow-2xl border border-emerald-100 transform transition-all duration-300 scale-95 opacity-0 max-h-[90vh] overflow-y-auto"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 hidden">
+    <div class="bg-white rounded-3xl p-5 sm:p-6 lg:p-8 max-w-2xl w-full mx-4 shadow-2xl border border-emerald-100 transform transition-colors duration-200 scale-95 opacity-0 max-h-[90vh] overflow-y-auto"
         id="exportModalContent">
         <div class="flex items-center justify-between border-b border-gray-100 pb-4 mb-6">
             <div>
@@ -771,7 +771,7 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
 
 {{-- MODAL IMPORT FINGER SPOT --}}
 @if(\Illuminate\Support\Facades\Route::has($routePrefix . 'absensi.import-fingerspot'))
-<div id="importFingerSpotModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+<div id="importFingerSpotModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
         <div class="bg-gradient-to-r from-emerald-800 to-teal-700 px-6 py-4 flex items-center justify-between text-white">
             <div class="flex items-center gap-2.5">

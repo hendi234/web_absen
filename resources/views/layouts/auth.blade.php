@@ -11,13 +11,8 @@
     <title>@yield('title', 'PT. Arthur Teknik Indoprima')</title>
 
     <link rel="icon" href="{{ asset('images/artur.png') }}" type="image/png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"
-        media="print" onload="this.media='all'">
-    <noscript>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    </noscript>
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}?v=2">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -118,17 +113,6 @@
             scrollbar-width: none;
         }
 
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
     </style>
 
     @stack('styles')

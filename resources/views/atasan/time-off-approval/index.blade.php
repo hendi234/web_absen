@@ -113,7 +113,7 @@ return [
             class="bg-gradient-to-br from-[#0F6A3A] via-emerald-700 to-teal-700 text-white pt-3 pb-16 px-4 rounded-b-[28px] shadow-md">
             <div class="flex items-center justify-between gap-2">
                 <a href="{{ route('atasan.dashboard') }}"
-                    class="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-white hover:bg-white/20 active:scale-95 transition"
+                    class="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-white hover:bg-white/20 transition"
                     aria-label="Kembali ke Dashboard">
                     <span class="material-symbols-outlined text-[21px]">arrow_back</span>
                 </a>
@@ -125,7 +125,7 @@ return [
                     <h1 class="text-[16px] font-extrabold tracking-tight mt-0.5">ACC Cuti &amp; Izin Tim</h1>
                 </div>
                 <a href="{{ route('atasan.overtime-approval.index') }}"
-                    class="w-9 h-9 -mr-1 rounded-full flex items-center justify-center bg-white/15 hover:bg-white/25 text-white active:scale-95 transition"
+                    class="w-9 h-9 -mr-1 rounded-full flex items-center justify-center bg-white/15 hover:bg-white/25 text-white transition"
                     title="Approve Lembur">
                     <span class="material-symbols-outlined text-[19px]">schedule</span>
                 </a>

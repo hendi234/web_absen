@@ -184,6 +184,30 @@
         }
 
         let liveDetectBusy = false;
+        let lastMismatchAt = 0;
+
+        /**
+         * Hitung rata-rata kecerahan (luma 0-255) pada area kotak wajah di canvas.
+         */
+        function measureFaceBrightness(ctx, canvasW, canvasH, box) {
+            try {
+                const x = Math.max(0, Math.floor(box.x));
+                const y = Math.max(0, Math.floor(box.y));
+                const w = Math.max(1, Math.min(canvasW - x, Math.floor(box.width)));
+                const h = Math.max(1, Math.min(canvasH - y, Math.floor(box.height)));
+                const data = ctx.getImageData(x, y, w, h).data;
+                let sum = 0;
+                let count = 0;
+                // Sample tiap 4 piksel agar sangat ringan
+                for (let i = 0; i < data.length; i += 16) {
+                    sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                    count++;
+                }
+                return count > 0 ? sum / count : 128;
+            } catch (_) {
+                return 128;
+            }
+        }
 
         /**
          * Deteksi wajah super ringan untuk Live Face Guide (hanya TinyFaceDetector, tanpa landmark/descriptor).
@@ -206,8 +230,9 @@
         }
 
         /**
-         * Auto-verify ringan untuk kamera live: deteksi + cocokkan face_descriptor tanpa melempar error.
-         * Mengembalikan null jika sedang sibuk/belum siap, atau { status: 'no_face'|'mismatch'|'matched', distance? }.
+         * Two-Stage Auto-Verify ringan untuk kamera live:
+         * Tahap 1: TinyFaceDetector + cek skor (>= 0.65) + posisi tengah oval + cek pencahayaan (brightness).
+         * Tahap 2: faceLandmark68TinyNet + faceRecognitionNet (hanya jika lolos Tahap 1 & jeda adaptif 380ms pasca-mismatch).
          */
         async function verifyLive(videoEl) {
             if (!faceapiLoaded || liveDetectBusy || typeof faceapi === 'undefined') return null;
@@ -228,13 +253,50 @@
                     reusableCanvas.height = MAX_SIZE;
                     reusableCanvas.width = Math.round((w / h) * MAX_SIZE);
                 }
+                const cw = reusableCanvas.width;
+                const ch = reusableCanvas.height;
                 const ctx = reusableCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
-                ctx.drawImage(videoEl, 0, 0, reusableCanvas.width, reusableCanvas.height);
+                ctx.drawImage(videoEl, 0, 0, cw, ch);
 
+                // TAHAP 1: Deteksi cepat TinyFaceDetector saja
+                const stage1 = await faceapi.detectSingleFace(
+                    reusableCanvas,
+                    new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.45 })
+                );
+
+                if (!stage1) {
+                    return { status: 'no_face' };
+                }
+
+                const box = stage1.box;
+                const cx = (box.x + box.width / 2) / cw;
+                const cy = (box.y + box.height / 2) / ch;
+                const isCentered = cx >= 0.22 && cx <= 0.78 && cy >= 0.16 && cy <= 0.84;
+                const isLargeEnough = box.width >= cw * 0.18;
+
+                if (stage1.score < 0.65 || !isCentered || !isLargeEnough) {
+                    return { status: 'reposition', message: 'POSISIKAN WAJAH DI TENGAH LINGKARAN' };
+                }
+
+                // Cek pencahayaan pada area wajah sebelum inferensi berat
+                const brightness = measureFaceBrightness(ctx, cw, ch, box);
+                if (brightness < 42) {
+                    return { status: 'too_dark', message: 'CAHAYA TERLALU GELAP • CARI TEMPAT TERANG' };
+                }
+                if (brightness > 238) {
+                    return { status: 'too_bright', message: 'CAHAYA TERLALU SILAU • HINDARI BACKLIGHT' };
+                }
+
+                // Jeda adaptif 380ms pasca-mismatch agar CPU/GPU HP tidak panas
+                if (Date.now() - lastMismatchAt < 380) {
+                    return { status: 'cooldown' };
+                }
+
+                // TAHAP 2: Landmark Tiny + Face Descriptor (6.3 MB) hanya saat wajah sudah stabil & terang
                 const detection = await faceapi
                     .detectSingleFace(
                         reusableCanvas,
-                        new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.4 })
+                        new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.45 })
                     )
                     .withFaceLandmarks(true)
                     .withFaceDescriptor();
@@ -247,6 +309,7 @@
                 if (distance <= 0.5) {
                     return { status: 'matched', distance };
                 }
+                lastMismatchAt = Date.now();
                 return { status: 'mismatch', distance };
             } catch (_) {
                 return null;

@@ -4,9 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 
 class LeaveType extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget('leave_type_ct'));
+        static::deleted(fn () => Cache::forget('leave_type_ct'));
+    }
     protected $fillable = [
         'code',
         'name',

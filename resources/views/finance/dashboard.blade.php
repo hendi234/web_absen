@@ -3,14 +3,14 @@
 @section('title', 'Dashboard Finance')
 
 @section('content')
-<div class="space-y-6 animate-fade-in">
+<div class="space-y-6">
 
     {{-- Header Banner --}}
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white p-6 md:p-8 shadow-xl">
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-blue-200 text-xs font-bold uppercase tracking-wider mb-2 border border-blue-400/30">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                     Finance Panel
                 </span>
                 <h1 class="text-2xl md:text-3xl font-black">
@@ -84,7 +84,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <a href="{{ route('finance.payroll.index') }}" class="group p-4 rounded-2xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/50 transition">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center group-hover:scale-105 transition">
+                    <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center transition">
                         <span class="material-symbols-outlined text-2xl">payments</span>
                     </div>
                     <div>
@@ -96,7 +96,7 @@
 
             <a href="{{ route('finance.reimbursement.index') }}" class="group p-4 rounded-2xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/50 transition">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center group-hover:scale-105 transition">
+                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center transition">
                         <span class="material-symbols-outlined text-2xl">receipt_long</span>
                     </div>
                     <div>
@@ -108,7 +108,7 @@
 
             <a href="{{ route('finance.kasbon.index') }}" class="group p-4 rounded-2xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/50 transition">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center group-hover:scale-105 transition">
+                    <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center transition">
                         <span class="material-symbols-outlined text-2xl">account_balance_wallet</span>
                     </div>
                     <div>
@@ -120,7 +120,7 @@
 
             <a href="{{ route('finance.pajak.pph21') }}" class="group p-4 rounded-2xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/50 transition">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center group-hover:scale-105 transition">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center transition">
                         <span class="material-symbols-outlined text-2xl">description</span>
                     </div>
                     <div>
@@ -132,7 +132,7 @@
 
             <a href="{{ route('finance.pajak.bpjs') }}" class="group p-4 rounded-2xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/50 transition">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center group-hover:scale-105 transition">
+                    <div class="w-12 h-12 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center transition">
                         <span class="material-symbols-outlined text-2xl">health_and_safety</span>
                     </div>
                     <div>
@@ -144,7 +144,7 @@
 
             <a href="{{ route('finance.laporan.keuangan') }}" class="group p-4 rounded-2xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/50 transition">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center group-hover:scale-105 transition">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center transition">
                         <span class="material-symbols-outlined text-2xl">monitoring</span>
                     </div>
                     <div>

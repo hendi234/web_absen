@@ -18,8 +18,7 @@ $isProcessed = in_array($currentStatusValue, ['approved', 'rejected']);
 @endphp
 
 @if($canApprove || $canReject || in_array($roleName, ['owner', 'ceo']))
-<div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out"
-    style="transition-delay: 0.4s">
+<div class="transition-all">
     <div class="bg-white rounded-2xl lg:rounded-3xl p-5 lg:p-6 shadow-sm hover:shadow-xl transition-all duration-300">
         <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
             <span class="material-symbols-outlined text-blue-500">gavel</span>
@@ -39,7 +38,7 @@ $isProcessed = in_array($currentStatusValue, ['approved', 'rejected']);
             {{-- Tombol Approve --}}
             @if($canApprove && !$isProcessed)
             <button onclick="openApproveModal()"
-                class="px-6 py-3 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white font-bold rounded-xl transition-all duration-300 hover:scale-105 shadow-lg shadow-emerald-500/25 flex items-center gap-2">
+                class="px-6 py-3 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white font-bold rounded-xl transition-all duration-300 shadow-lg shadow-emerald-500/25 flex items-center gap-2">
                 <span class="material-symbols-outlined text-base">check_circle</span>
                 Approve
             </button>
@@ -48,7 +47,7 @@ $isProcessed = in_array($currentStatusValue, ['approved', 'rejected']);
             {{-- Tombol Reject --}}
             @if($canReject && !$isProcessed)
             <button onclick="openRejectModal()"
-                class="px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-bold rounded-xl transition-all duration-300 hover:scale-105 shadow-lg shadow-red-500/25 flex items-center gap-2">
+                class="px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-bold rounded-xl transition-all duration-300 shadow-lg shadow-red-500/25 flex items-center gap-2">
                 <span class="material-symbols-outlined text-base">block</span>
                 Reject
             </button>
@@ -57,7 +56,7 @@ $isProcessed = in_array($currentStatusValue, ['approved', 'rejected']);
             {{-- Tombol Reset (Hanya Owner/CEO yang bisa reset) --}}
             @if(in_array($roleName, ['owner', 'ceo']) && $isProcessed)
             <button onclick="openResetModal()"
-                class="px-6 py-3 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-bold rounded-xl transition-all duration-300 hover:scale-105 shadow-lg shadow-yellow-500/25 flex items-center gap-2">
+                class="px-6 py-3 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-bold rounded-xl transition-all duration-300 shadow-lg shadow-yellow-500/25 flex items-center gap-2">
                 <span class="material-symbols-outlined text-base">refresh</span>
                 Reset
             </button>

@@ -439,6 +439,10 @@ Route::middleware(['auth', 'role:1,101'])->prefix('superadmin')->name('superadmi
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
     Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');
+    Route::post('/backup/preview', [BackupController::class, 'preview'])->name('backup.preview');
+    Route::get('/backup/archive', [BackupController::class, 'downloadArchive'])->name('backup.archive');
+    Route::post('/backup/cleanup-attendance', [BackupController::class, 'cleanupAttendance'])->name('backup.cleanup-attendance');
+    Route::post('/backup/cleanup-temp', [BackupController::class, 'cleanupTempLogs'])->name('backup.cleanup-temp');
 
     Route::get('/recycle-bin', [RecycleBinController::class, 'index'])->name('recycle-bin.index');
     Route::put('/recycle-bin/{id}/restore', [RecycleBinController::class, 'restore'])->name('recycle-bin.restore');

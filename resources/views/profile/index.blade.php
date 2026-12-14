@@ -6,7 +6,7 @@
 
 @if(session('success'))
 <div id="success-toast"
-    class="fixed top-4 left-4 right-4 md:left-auto md:right-6 md:top-6 md:max-w-sm z-[9999] bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white rounded-2xl shadow-2xl p-4 flex items-center gap-3 animate-slide-down-toast">
+    class="fixed top-4 left-4 right-4 md:left-auto md:right-6 md:top-6 md:max-w-sm z-[9999] bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white rounded-2xl shadow-2xl p-4 flex items-center gap-3">
     <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center shrink-0">
         <span class="material-symbols-outlined text-white text-lg">check_circle</span>
     </div>
@@ -104,7 +104,7 @@
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button type="submit"
-                    class="w-full py-3.5 bg-gradient-to-r from-rose-500 to-red-600 text-white font-bold rounded-2xl shadow-md hover:from-rose-600 hover:to-red-700 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    class="w-full py-3.5 bg-gradient-to-r from-rose-500 to-red-600 text-white font-bold rounded-2xl shadow-md hover:from-rose-600 hover:to-red-700 transition-colors flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-sm">logout</span>
                     Logout
                 </button>
@@ -116,7 +116,7 @@
 {{-- DESKTOP --}}
 <div class="hidden md:block max-w-7xl mx-auto px-4 py-6 space-y-6 lg:space-y-8">
     {{-- Header Banner Bergradasi --}}
-    <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out">
+    <div class="transition-colors">
         <div
             class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0F6A3A] via-emerald-700 to-teal-700 text-white p-6 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="pointer-events-none absolute -right-10 -top-12 w-48 h-48 rounded-full bg-white/10 blur-xl">
@@ -126,7 +126,7 @@
 
             <div class="relative z-10 space-y-1">
                 <div
-                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs border border-white/20 text-emerald-50 text-xs font-bold">
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-emerald-50 text-xs font-bold">
                     <span class="material-symbols-outlined text-[15px]">badge</span>
                     <span>Akun &amp; Keamanan</span>
                 </div>
@@ -135,7 +135,7 @@
             </div>
 
             <a href="{{ route('profile.edit') }}"
-                class="relative z-10 self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-emerald-50 text-[#0F6A3A] font-extrabold text-xs lg:text-sm rounded-xl shadow-sm transition-all">
+                class="relative z-10 self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-emerald-50 text-[#0F6A3A] font-extrabold text-xs lg:text-sm rounded-xl shadow-sm transition-colors">
                 <span class="material-symbols-outlined text-[18px]">edit</span>
                 <span>Edit Profil</span>
             </a>
@@ -144,17 +144,16 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {{-- Kartu Profil Kiri --}}
-        <div class="lg:col-span-1 animate-item transform -translate-x-8 opacity-0 transition-all duration-500 ease-out"
-            style="transition-delay: 0.1s">
+        <div class="lg:col-span-1 transition-colors">
             <div
-                class="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-200/80 hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                class="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-200/80 hover:shadow-xl transition-colors duration-300">
                 {{-- Banner Mini Atas Kartu --}}
                 <div class="h-24 bg-gradient-to-r from-emerald-600 via-teal-600 to-[#0F6A3A] relative"></div>
 
                 <div class="px-6 pb-6 -mt-12 text-center">
                     <div class="relative inline-block group">
                         <div
-                            class="w-28 h-28 mx-auto rounded-full shadow-lg transition-transform duration-300 group-hover:scale-105 border-4 border-white bg-emerald-50 flex items-center justify-center overflow-hidden">
+                            class="w-28 h-28 mx-auto rounded-full shadow-lg transition-transform duration-300 group- border-4 border-white bg-emerald-50 flex items-center justify-center overflow-hidden">
                             @if($user && $user->avatar_url)
                             <img src="{{ asset('storage/karyawan/' . $user->avatar_url) }}" alt="{{ $user->name }}"
                                 class="w-full h-full object-cover"
@@ -166,7 +165,7 @@
                             @endif
                         </div>
                         <a href="{{ route('profile.edit') }}"
-                            class="absolute bottom-1 right-1 bg-white border border-emerald-200 rounded-full p-2 shadow-md hover:bg-emerald-50 transition-all duration-300 hover:scale-110"
+                            class="absolute bottom-1 right-1 bg-white border border-emerald-200 rounded-full p-2 shadow-md hover:bg-emerald-50 transition-colors duration-300"
                             title="Ubah Foto Profil">
                             <span class="material-symbols-outlined text-sm text-emerald-700">edit</span>
                         </a>
@@ -185,7 +184,7 @@
                     </div>
 
                     <a href="{{ route('profile.edit') }}"
-                        class="mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 text-white font-bold text-sm rounded-xl shadow-xs hover:shadow-lg transition-all duration-300 hover:scale-[1.02]">
+                        class="mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 text-white font-bold text-sm rounded-xl shadow-xs hover:shadow-lg transition-colors duration-300">
                         <span class="material-symbols-outlined text-base">edit</span>
                         <span>Edit Profil</span>
                     </a>
@@ -196,10 +195,9 @@
         {{-- Kolom Kanan: Informasi Pribadi & Ganti Password --}}
         <div class="lg:col-span-2 space-y-6">
             {{-- Informasi Pribadi --}}
-            <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out"
-                style="transition-delay: 0.2s">
+            <div class="transition-colors">
                 <div
-                    class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                    class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 hover:shadow-xl transition-colors duration-300">
                     <div class="flex items-center gap-2.5 mb-5 pb-3.5 border-b border-emerald-100">
                         <span
                             class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
@@ -234,10 +232,9 @@
             </div>
 
             {{-- Ganti Password --}}
-            <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out"
-                style="transition-delay: 0.3s">
+            <div class="transition-colors">
                 <div
-                    class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                    class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 hover:shadow-xl transition-colors duration-300">
                     <div class="flex items-center gap-2.5 mb-5 pb-3.5 border-b border-teal-100">
                         <span class="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
                             <span class="material-symbols-outlined text-[20px]">lock</span>
@@ -254,7 +251,7 @@
                                 class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Password
                                 Lama</label>
                             <input type="password" name="current_password" placeholder="Masukkan password lama"
-                                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 text-sm text-slate-800 transition-all duration-300 @error('current_password') border-rose-500 bg-rose-50/40 @enderror">
+                                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 text-sm text-slate-800 transition-colors duration-300 @error('current_password') border-rose-500 bg-rose-50/40 @enderror">
                             @error('current_password')
                             <p class="text-xs text-rose-600 font-semibold mt-1 animate-shake">{{ $message }}</p>
                             @enderror
@@ -266,7 +263,7 @@
                                 Baru</label>
                             <input type="password" name="new_password"
                                 placeholder="Masukkan password baru (minimal 6 karakter)"
-                                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 text-sm text-slate-800 transition-all duration-300 @error('new_password') border-rose-500 bg-rose-50/40 @enderror">
+                                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 text-sm text-slate-800 transition-colors duration-300 @error('new_password') border-rose-500 bg-rose-50/40 @enderror">
                             @error('new_password')
                             <p class="text-xs text-rose-600 font-semibold mt-1 animate-shake">{{ $message }}</p>
                             @enderror
@@ -278,11 +275,11 @@
                                 Password Baru</label>
                             <input type="password" name="new_password_confirmation"
                                 placeholder="Konfirmasi password baru"
-                                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 text-sm text-slate-800 transition-all duration-300">
+                                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 text-sm text-slate-800 transition-colors duration-300">
                         </div>
 
                         <button type="submit"
-                            class="px-6 py-3 bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 text-white font-bold text-sm rounded-xl shadow-xs hover:shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-emerald-700/25 cursor-pointer">
+                            class="px-6 py-3 bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 text-white font-bold text-sm rounded-xl shadow-xs hover:shadow-lg transition-colors duration-300 hover:shadow-emerald-700/25 cursor-pointer">
                             <span class="flex items-center gap-2">
                                 <span class="material-symbols-outlined text-base">key</span>
                                 <span>Ganti Password</span>
@@ -296,27 +293,6 @@
 </div>
 
 <script>
-    (function () {
-        function startStaggeredAnimation() {
-            const animatedItems = document.querySelectorAll('.animate-item');
-            animatedItems.forEach((item, index) => {
-                const existingDelay = item.style.transitionDelay;
-                if (!existingDelay || existingDelay === '0s') {
-                    const delay = index === 0 ? 0.05 : (index * 0.12);
-                    item.style.transitionDelay = `${delay}s`;
-                }
-                setTimeout(() => {
-                    item.classList.remove('translate-y-8', '-translate-x-8', 'opacity-0');
-                    item.classList.add('translate-y-0', 'translate-x-0', 'opacity-100');
-                }, 50);
-            });
-        }
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', startStaggeredAnimation);
-        } else {
-            startStaggeredAnimation();
-        }
-    })();
 
     document.addEventListener('DOMContentLoaded', function () {
         const toast = document.getElementById('success-toast');
@@ -334,9 +310,6 @@
 </script>
 
 <style>
-    .animate-item {
-        transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-    }
 
     .translate-y-8 {
         transform: translateY(2rem);
@@ -362,40 +335,10 @@
         opacity: 1;
     }
 
-    @keyframes slideDownToast {
-        from {
-            opacity: 0;
-            transform: translateY(-30px);
-        }
 
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 
-    .animate-slide-down-toast {
-        animation: slideDownToast 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    @keyframes shake {
-
-        0%,
-        100% {
-            transform: translateX(0);
-        }
-
-        25% {
-            transform: translateX(-5px);
-        }
-
-        75% {
-            transform: translateX(5px);
-        }
-    }
 
     .animate-shake {
-        animation: shake 0.3s ease-in-out;
     }
 
     .hover\:scale-105:hover {

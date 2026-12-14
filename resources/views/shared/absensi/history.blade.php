@@ -23,7 +23,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
     </div>
 
     <div
-        class="mx-4 -mt-10 bg-white rounded-2xl shadow-lg border border-emerald-100/80 p-4 relative z-20 mb-4 animate-item">
+        class="mx-4 -mt-10 bg-white rounded-2xl shadow-lg border border-emerald-100/80 p-4 relative z-20 mb-4">
         <div class="mb-4">
             <label class="block text-xs font-bold text-slate-600 mb-2">Rentang Tanggal</label>
             <div
@@ -37,7 +37,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
         </div>
         <div class="flex gap-2">
             <button type="button" id="filterBtnMobile"
-                class="flex-1 bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 text-white rounded-xl py-2.5 text-sm font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all">
+                class="flex-1 bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 text-white rounded-xl py-2.5 text-sm font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors">
                 <span class="material-symbols-outlined text-[18px]">filter_list</span> Filter
             </button>
             <button type="button" id="resetBtnMobile"
@@ -67,7 +67,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 {{-- DESKTOP VIEW --}}
 <div class="hidden md:block max-w-7xl mx-auto px-4 py-6 space-y-6">
     {{-- Header Banner Bergradasi --}}
-    <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out">
+    <div class="transition-colors">
         <div
             class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0F6A3A] via-emerald-700 to-teal-700 text-white p-6 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="pointer-events-none absolute -right-10 -top-12 w-48 h-48 rounded-full bg-white/10 blur-xl">
@@ -77,8 +77,8 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
             <div class="relative z-10 space-y-1.5">
                 <div
-                    class="inline-flex items-center px-3 py-1 bg-white/15 backdrop-blur-xs border border-white/20 text-emerald-50 rounded-full">
-                    <span class="material-symbols-outlined text-sm mr-1.5 animate-pulse">history</span>
+                    class="inline-flex items-center px-3 py-1 bg-white/15 border border-white/20 text-emerald-50 rounded-full">
+                    <span class="material-symbols-outlined text-sm mr-1.5">history</span>
                     <span class="text-xs font-bold tracking-wide">Riwayat</span>
                 </div>
                 <h2 class="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
@@ -91,7 +91,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             </div>
 
             <div
-                class="relative z-10 self-start sm:self-center inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 border border-white/20 backdrop-blur-xs text-xs font-bold text-emerald-50">
+                class="relative z-10 self-start sm:self-center inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 border border-white/20 text-xs font-bold text-emerald-50">
                 <span class="material-symbols-outlined text-[18px] text-emerald-200">schedule</span>
                 <span>Zona Waktu: {{ $timezone }}</span>
             </div>
@@ -99,10 +99,9 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
     </div>
 
     {{-- Filter Card --}}
-    <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out"
-        style="transition-delay: 0.1s">
+    <div class="transition-colors">
         <div
-            class="bg-white/90 backdrop-blur-xl rounded-2xl shadow-sm border border-emerald-100/90 overflow-hidden hover:shadow-md transition-all duration-300">
+            class="bg-white/90 rounded-2xl shadow-sm border border-emerald-100/90 overflow-hidden hover:shadow-md transition-colors duration-200">
             <div class="p-4 sm:p-5">
                 <div class="flex flex-col sm:flex-row gap-3.5 items-end">
                     <div class="flex-1 w-full group">
@@ -111,7 +110,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                             Tanggal</label>
                         <div class="relative">
                             <input type="date" id="start_date"
-                                class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 transition-all duration-300 group-hover:border-emerald-300">
+                                class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 transition-colors duration-200 group-hover:border-emerald-300">
                         </div>
                     </div>
                     <div class="flex-1 w-full group">
@@ -120,18 +119,18 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                             Tanggal</label>
                         <div class="relative">
                             <input type="date" id="end_date"
-                                class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 transition-all duration-300 group-hover:border-emerald-300">
+                                class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 transition-colors duration-200 group-hover:border-emerald-300">
                         </div>
                     </div>
                     <div class="flex gap-2.5 w-full sm:w-auto">
                         <button type="button" id="filterBtn"
-                            class="group flex-1 sm:flex-none px-5 py-2.5 bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 text-white font-bold rounded-xl transition-all duration-300 flex items-center justify-center gap-2 text-sm shadow-xs hover:shadow-md cursor-pointer">
+                            class="group flex-1 sm:flex-none px-5 py-2.5 bg-gradient-to-r from-[#0F6A3A] to-emerald-600 hover:from-[#0b502b] hover:to-emerald-700 text-white font-bold rounded-xl transition-colors duration-200 flex items-center justify-center gap-2 text-sm shadow-xs hover:shadow-md cursor-pointer">
                             <span
                                 class="material-symbols-outlined text-base group-hover:rotate-12 transition-transform">filter_list</span>
                             <span>Filter</span>
                         </button>
                         <button type="button" id="resetBtn"
-                            class="group flex-1 sm:flex-none px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold rounded-xl transition-all duration-300 flex items-center justify-center gap-2 text-sm cursor-pointer">
+                            class="group flex-1 sm:flex-none px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold rounded-xl transition-colors duration-200 flex items-center justify-center gap-2 text-sm cursor-pointer">
                             <span
                                 class="material-symbols-outlined text-base group-hover:rotate-180 transition-transform">refresh</span>
                             <span>Reset</span>
@@ -143,10 +142,9 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
     </div>
 
     {{-- Table Card --}}
-    <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out"
-        style="transition-delay: 0.2s">
+    <div class="transition-colors">
         <div
-            class="bg-white/95 backdrop-blur-xl rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden hover:shadow-md transition-all duration-300">
+            class="bg-white/95 rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden hover:shadow-md transition-colors duration-200">
             <div
                 class="px-5 py-4 border-b border-emerald-100 bg-gradient-to-r from-emerald-50/70 via-slate-50/60 to-white">
                 <div class="flex justify-between items-center">
@@ -229,13 +227,13 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
 {{-- Modal Detail --}}
 <div id="detailModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm transition-all duration-300">
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 transition-colors duration-200">
     <div
         class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden animate-modal-pop border border-emerald-100">
         <div
             class="bg-gradient-to-r from-[#0F6A3A] via-emerald-700 to-teal-700 px-5 py-3.5 flex justify-between items-center">
             <h3 class="text-white font-bold flex items-center gap-2 text-sm">
-                <span class="material-symbols-outlined text-base animate-pulse">info</span>
+                <span class="material-symbols-outlined text-base">info</span>
                 Detail Absensi
             </h3>
             <button onclick="closeDetailModal()"
@@ -253,67 +251,15 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 </div>
 
 <style>
-    @keyframes fade-in {
-        from {
-            opacity: 0;
-            transform: scale(0.95);
-        }
 
-        to {
-            opacity: 1;
-            transform: scale(1);
-        }
-    }
 
-    @keyframes spin-slow {
-        from {
-            transform: rotate(0deg);
-        }
 
-        to {
-            transform: rotate(360deg);
-        }
-    }
 
-    @keyframes modal-pop {
-        0% {
-            opacity: 0;
-            transform: scale(0.9) translateY(-20px);
-        }
 
-        100% {
-            opacity: 1;
-            transform: scale(1) translateY(0);
-        }
-    }
-
-    @keyframes slideInRight {
-        from {
-            opacity: 0;
-            transform: translateX(30px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
-
-    .animate-fade-in {
-        animation: fade-in 0.2s ease-out;
-    }
-
-    .animate-spin-slow {
-        animation: spin-slow 3s linear infinite;
-    }
 
     .animate-modal-pop {
-        animation: modal-pop 0.3s ease-out;
     }
 
-    .animate-item {
-        transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-    }
 
     .translate-y-8 {
         transform: translateY(2rem);
@@ -331,22 +277,8 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
         opacity: 1;
     }
 
-    .card-hover {
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .card-hover:active {
-        transform: scale(0.98);
-    }
-
     .card-hover:hover {
-        transform: translateY(-4px);
         box-shadow: 0 10px 25px -5px rgba(15, 106, 58, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
-    }
-
-    .table-row {
-        animation: slideInRight 0.3s ease-out forwards;
-        opacity: 0;
     }
 
     .custom-scrollbar::-webkit-scrollbar {
@@ -405,20 +337,10 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
         width: 100%;
         height: 3px;
         background: linear-gradient(90deg, transparent, #0F6A3A, #059669, transparent);
-        animation: loadingBar 0.5s ease-out forwards;
         z-index: 9999;
         pointer-events: none;
     }
 
-    @keyframes loadingBar {
-        0% {
-            transform: translateX(-100%);
-        }
-
-        100% {
-            transform: translateX(100%);
-        }
-    }
 
     .break-word {
         word-break: break-word;
@@ -609,7 +531,6 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             const row = tbody.insertRow();
             const timeOff = parseTimeOffItem(item);
             row.className = `${timeOff.isTimeOff ? 'bg-indigo-50/45 hover:bg-indigo-50/80' : 'hover:bg-emerald-50/35'} transition-colors table-row`;
-            row.style.animationDelay = `${index * 0.03}s`;
 
             const no = (currentPage - 1) * perPage + index + 1;
             const tanggal = item.tanggal;
@@ -683,7 +604,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
             const actionCell = timeOff.isTimeOff
                 ? `<span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-100/80 text-indigo-700 border border-indigo-200/70" title="${escapeHtml(timeOff.formatted)}"><span class="material-symbols-outlined text-[18px]">event_available</span></span>`
-                : `<button onclick="showDetail(${item.id})" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 transition-all duration-300 hover:scale-105 cursor-pointer" title="Lihat Detail"><span class="material-symbols-outlined text-[18px]">visibility</span></button>`;
+                : `<button onclick="showDetail(${item.id})" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 transition-colors duration-200 cursor-pointer" title="Lihat Detail"><span class="material-symbols-outlined text-[18px]">visibility</span></button>`;
 
             row.innerHTML = `
             <td class="px-4 py-3.5 text-xs font-semibold text-slate-400">${no}</td>
@@ -740,8 +661,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             }
 
             const card = document.createElement('div');
-            card.className = `${timeOff.isTimeOff ? 'bg-gradient-to-r from-indigo-50/90 via-white to-violet-50/70 border-indigo-200/90' : 'bg-white border-emerald-100/90'} rounded-2xl shadow-sm border p-4 mb-3 card-hover transform transition-all duration-500 opacity-0 translate-y-4 relative overflow-hidden`;
-            card.style.animation = `slideInRight 0.4s ease-out ${0.1 + (index * 0.05)}s forwards`;
+            card.className = `${timeOff.isTimeOff ? 'bg-gradient-to-r from-indigo-50/90 via-white to-violet-50/70 border-indigo-200/90' : 'bg-white border-emerald-100/90'} rounded-2xl shadow-sm border p-4 mb-3 card-hover transition-colors relative overflow-hidden`;
 
             const stripeClass = timeOff.isTimeOff
                 ? 'from-indigo-600 to-violet-600'
@@ -821,25 +741,12 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             const content = doc.querySelector('.modal-content') || doc.querySelector('main');
             if (content) {
                 detailContent.innerHTML = content.innerHTML;
-                detailContent.querySelectorAll('*').forEach((el, idx) => {
-                    el.style.animation = `fade-in 0.3s ease-out ${idx * 0.02}s forwards`; el.style.opacity = '0';
-                });
             } else { detailContent.innerHTML = text; }
         } catch (error) { detailContent.innerHTML = '<div class="text-center py-4 text-rose-500 font-semibold">Gagal memuat detail</div>'; }
     }
 
     function closeDetailModal() { document.getElementById('detailModal').style.display = 'none'; }
 
-    (function () {
-        function startStaggeredAnimation() {
-            document.querySelectorAll('.animate-item').forEach((item, index) => {
-                const existingDelay = item.style.transitionDelay;
-                if (!existingDelay || existingDelay === '0s') { item.style.transitionDelay = `${index === 0 ? 0.05 : (index * 0.1)}s`; }
-                setTimeout(() => { item.classList.remove('translate-y-8', 'opacity-0'); item.classList.add('translate-y-0', 'opacity-100'); }, 50);
-            });
-        }
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startStaggeredAnimation); else startStaggeredAnimation();
-    })();
 
     document.getElementById('filterBtn').addEventListener('click', () => loadHistory(1));
     document.getElementById('resetBtn').addEventListener('click', () => { document.getElementById('start_date').value = getFirstDayOfMonthString(); document.getElementById('end_date').value = getLastDayOfMonthString(); loadHistory(1); });

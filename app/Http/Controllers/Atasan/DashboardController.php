@@ -16,13 +16,15 @@ use App\Services\ApprovalRoutingService;
 use App\Services\TimeOffService;
 use Carbon\Carbon;
 use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
+    /** @var array<int, array<int, int>> */
+    private array $directSubordinateCache = [];
     public function __construct(
         protected ?TimeOffService $timeOffService = null,
         protected ?ApprovalRoutingService $routingService = null
@@ -88,24 +90,30 @@ class DashboardController extends Controller
             return [];
         }
 
+        $atasanId = (int) $atasan->id;
+        if (array_key_exists($atasanId, $this->directSubordinateCache)) {
+            return $this->directSubordinateCache[$atasanId];
+        }
+
         $atasanLevel = $this->routingService->resolvePositionLevel($atasan);
         $isMgrOrHead = $this->isManagerOrHead($atasan);
 
         $candidates = Employe::with('user')
-            ->where('id', '!=', $atasan->id)
+            ->where('id', '!=', $atasanId)
+            ->where(function ($q) use ($atasan, $atasanId) {
+                $q->where('atasan_id', $atasanId);
+                if ($atasan->division_id) {
+                    $q->orWhere('division_id', $atasan->division_id);
+                }
+            })
             ->get();
 
-        return $candidates->filter(function (Employe $emp) use ($atasan, $atasanLevel, $isMgrOrHead) {
-            $hasExplicitDirect = (Schema::hasColumn('employes', 'atasan_id') && (int) ($emp->atasan_id ?? 0) === (int) $atasan->id)
-                || (Schema::hasColumn('employes', 'manager_id') && (int) ($emp->manager_id ?? 0) === (int) $atasan->id);
-
-            if ($hasExplicitDirect) {
+        $ids = $candidates->filter(function (Employe $emp) use ($atasan, $atasanId, $atasanLevel, $isMgrOrHead) {
+            if ((int) ($emp->atasan_id ?? 0) === $atasanId) {
                 return true;
             }
 
-            $hasExplicitOtherAtasan = (Schema::hasColumn('employes', 'atasan_id') && !empty($emp->atasan_id) && (int) $emp->atasan_id !== (int) $atasan->id)
-                || (Schema::hasColumn('employes', 'manager_id') && !empty($emp->manager_id) && (int) $emp->manager_id !== (int) $atasan->id);
-
+            $hasExplicitOtherAtasan = !empty($emp->atasan_id) && (int) $emp->atasan_id !== $atasanId;
             if ($hasExplicitOtherAtasan && !$isMgrOrHead) {
                 return false;
             }
@@ -117,6 +125,10 @@ class DashboardController extends Controller
 
             return false;
         })->pluck('id')->map(fn($id) => (int) $id)->unique()->values()->toArray();
+
+        $this->directSubordinateCache[$atasanId] = $ids;
+
+        return $ids;
     }
 
     private function getTeamIds($user, ?int $atasanDivisionId): array
@@ -135,8 +147,7 @@ class DashboardController extends Controller
                 ->when($atasanEmpId > 0, fn($q) => $q->where('id', '!=', $atasanEmpId))
                 ->get()
                 ->filter(function (Employe $emp) use ($atasan, $atasanLevel, $isMgrOrHead) {
-                    $hasExplicitOtherAtasan = ($atasan && Schema::hasColumn('employes', 'atasan_id') && !empty($emp->atasan_id) && (int) $emp->atasan_id !== (int) $atasan->id)
-                        || ($atasan && Schema::hasColumn('employes', 'manager_id') && !empty($emp->manager_id) && (int) $emp->manager_id !== (int) $atasan->id);
+                    $hasExplicitOtherAtasan = $atasan && !empty($emp->atasan_id) && (int) $emp->atasan_id !== (int) $atasan->id;
 
                     if ($hasExplicitOtherAtasan && !$isMgrOrHead) {
                         return false;
@@ -152,25 +163,15 @@ class DashboardController extends Controller
 
         $employeIds = array_values(array_unique(array_merge($directSubordinateIds, $divisionEmployeIds)));
 
-        $userIds = collect();
-
+        $finalUserIds = [];
         if (!empty($employeIds)) {
-            $userIds = $userIds->merge(
-                User::where('id', '!=', $user->id)
-                    ->whereIn('id_employes', $employeIds)
-                    ->pluck('id')
-            );
-
-            if (Schema::hasColumn('users', 'employe_id')) {
-                $userIds = $userIds->merge(
-                    User::where('id', '!=', $user->id)
-                        ->whereIn('employe_id', $employeIds)
-                        ->pluck('id')
-                );
-            }
+            $finalUserIds = User::where('id', '!=', $user->id)
+                ->whereIn('id_employes', $employeIds)
+                ->pluck('id')
+                ->unique()
+                ->values()
+                ->toArray();
         }
-
-        $finalUserIds = $userIds->unique()->values()->toArray();
 
         return [
             empty($finalUserIds) ? [0] : $finalUserIds,
@@ -180,71 +181,45 @@ class DashboardController extends Controller
 
     private function applyNonOverriddenCustomRouteWhere($query, ?Employe $atasan, string $requestType): void
     {
-        if (!Schema::hasTable('approval_routes')) {
-            return;
-        }
-
         $atasanId = (int) ($atasan?->id ?? 0);
-        $hasActiveCol = Schema::hasColumn('approval_routes', 'is_active');
-        $hasEmployeCol = Schema::hasColumn('approval_routes', 'employe_id');
-        $hasDivCol = Schema::hasColumn('approval_routes', 'division_id');
-        $hasReqTypeCol = Schema::hasColumn('approval_routes', 'request_type');
-        $hasTargetTypeCol = Schema::hasColumn('approval_routes', 'target_type');
 
-        $query->whereHas('employes', function ($eq) use ($atasanId, $requestType, $hasActiveCol, $hasEmployeCol, $hasDivCol, $hasReqTypeCol, $hasTargetTypeCol) {
-            if ($hasEmployeCol) {
-                $eq->whereNotIn('id', function ($sub) use ($atasanId, $requestType, $hasActiveCol, $hasReqTypeCol, $hasTargetTypeCol) {
-                    $sub->select('employe_id')
-                        ->from('approval_routes')
-                        ->whereNotNull('employe_id');
-                    if ($hasActiveCol) {
-                        $sub->where('is_active', 1);
-                    }
-                    if ($hasReqTypeCol) {
-                        $sub->whereIn('request_type', [$requestType, 'all']);
-                    }
-                    if ($hasTargetTypeCol) {
-                        $sub->where(function ($rule) use ($atasanId) {
-                            $rule->whereIn('target_type', ['owner_bd', 'owner_utama', 'management'])
-                                ->orWhere(function ($empTarget) use ($atasanId) {
-                                    $empTarget->where('target_type', 'employe')
-                                        ->where('approver_employe_id', '!=', $atasanId);
-                                });
-                        });
-                    }
-                });
-            }
+        $query->whereHas('employes', function ($eq) use ($atasanId, $requestType) {
+            $eq->whereNotIn('id', function ($sub) use ($atasanId, $requestType) {
+                $sub->select('employe_id')
+                    ->from('approval_routes')
+                    ->whereNotNull('employe_id')
+                    ->where('is_active', 1)
+                    ->whereIn('request_type', [$requestType, 'all'])
+                    ->where(function ($rule) use ($atasanId) {
+                        $rule->whereIn('target_type', ['owner_bd', 'owner_utama', 'management'])
+                            ->orWhere(function ($empTarget) use ($atasanId) {
+                                $empTarget->where('target_type', 'employe')
+                                    ->where('approver_employe_id', '!=', $atasanId);
+                            });
+                    });
+            });
 
-            if ($hasDivCol && $hasEmployeCol) {
-                $eq->whereNotIn('division_id', function ($sub) use ($atasanId, $requestType, $hasActiveCol, $hasReqTypeCol, $hasTargetTypeCol) {
-                    $sub->select('division_id')
-                        ->from('approval_routes')
-                        ->whereNull('employe_id')
-                        ->whereNotNull('division_id');
-                    if ($hasActiveCol) {
-                        $sub->where('is_active', 1);
-                    }
-                    if ($hasReqTypeCol) {
-                        $sub->whereIn('request_type', [$requestType, 'all']);
-                    }
-                    if ($hasTargetTypeCol) {
-                        $sub->where(function ($rule) use ($atasanId) {
-                            $rule->whereIn('target_type', ['owner_bd', 'owner_utama', 'management'])
-                                ->orWhere(function ($empTarget) use ($atasanId) {
-                                    $empTarget->where('target_type', 'employe')
-                                        ->where('approver_employe_id', '!=', $atasanId);
-                                });
-                        });
-                    }
-                });
-            }
+            $eq->whereNotIn('division_id', function ($sub) use ($atasanId, $requestType) {
+                $sub->select('division_id')
+                    ->from('approval_routes')
+                    ->whereNull('employe_id')
+                    ->whereNotNull('division_id')
+                    ->where('is_active', 1)
+                    ->whereIn('request_type', [$requestType, 'all'])
+                    ->where(function ($rule) use ($atasanId) {
+                        $rule->whereIn('target_type', ['owner_bd', 'owner_utama', 'management'])
+                            ->orWhere(function ($empTarget) use ($atasanId) {
+                                $empTarget->where('target_type', 'employe')
+                                    ->where('approver_employe_id', '!=', $atasanId);
+                            });
+                    });
+            });
         });
     }
 
     private function applyPendingApprovalScopeForAtasan($query, string $table, ?Employe $atasan, array $teamEmployeIds, string $requestType): void
     {
         $atasanId = (int) ($atasan?->id ?? 0);
-        $hasCurrentApproverCol = Schema::hasColumn($table, 'current_approver_id');
         $ids = empty($teamEmployeIds) ? [0] : $teamEmployeIds;
 
         $query->where(function ($q) {
@@ -255,29 +230,23 @@ class DashboardController extends Controller
         })
             ->whereNotIn('status', ['approved', 'rejected']);
 
-        $query->where(function ($outer) use ($atasan, $atasanId, $ids, $hasCurrentApproverCol, $requestType) {
-            if ($hasCurrentApproverCol) {
-                $outer->where('current_approver_id', $atasanId)
-                    ->orWhere(function ($teamBranch) use ($atasan, $ids, $requestType) {
-                        $teamBranch->whereIn('employes_id', $ids)
-                            ->where(function ($approverFilter) use ($atasan) {
-                                $approverFilter->whereNull('current_approver_id');
-                                if ($this->isManagerOrHead($atasan)) {
-                                    $approverFilter->orWhereNotNull('current_approver_id');
-                                }
-                            });
-                        $this->applyNonOverriddenCustomRouteWhere($teamBranch, $atasan, $requestType);
-                    });
-            } else {
-                $outer->whereIn('employes_id', $ids);
-                $this->applyNonOverriddenCustomRouteWhere($outer, $atasan, $requestType);
-            }
+        $query->where(function ($outer) use ($atasan, $atasanId, $ids, $requestType) {
+            $outer->where('current_approver_id', $atasanId)
+                ->orWhere(function ($teamBranch) use ($atasan, $ids, $requestType) {
+                    $teamBranch->whereIn('employes_id', $ids)
+                        ->where(function ($approverFilter) use ($atasan) {
+                            $approverFilter->whereNull('current_approver_id');
+                            if ($this->isManagerOrHead($atasan)) {
+                                $approverFilter->orWhereNotNull('current_approver_id');
+                            }
+                        });
+                    $this->applyNonOverriddenCustomRouteWhere($teamBranch, $atasan, $requestType);
+                });
         });
     }
 
     private function applyGenuineAttendanceScope($query, array $employeeUserIds): void
     {
-        $table = (new AbsensiHarian())->getTable();
         $validUserIds = array_values(array_filter(array_map('intval', $employeeUserIds), fn($id) => $id > 0));
         $userIdsForQuery = empty($validUserIds) ? [0] : $validUserIds;
 
@@ -285,34 +254,24 @@ class DashboardController extends Controller
 
         $query->whereIn('user_id', $userIdsForQuery);
 
-        if (Schema::hasColumn($table, 'status')) {
-            $query->where(function ($sq) use ($table) {
-                $sq->whereNull('status')
-                    ->orWhereNotIn(DB::raw('LOWER(status)'), [
-                        'izin',
-                        'sakit',
-                        'cuti',
-                        'alpha',
-                        'alpa',
-                        'absen',
-                        'tidak hadir',
-                        'libur',
-                        'off',
-                    ]);
-            });
-        }
+        $query->where(function ($sq) {
+            $sq->whereNull('status')
+                ->orWhereNotIn('status', [
+                    'izin',
+                    'sakit',
+                    'cuti',
+                    'alpha',
+                    'alpa',
+                    'absen',
+                    'tidak hadir',
+                    'libur',
+                    'off',
+                ]);
+        });
 
-        $query->where(function ($hq) use ($table) {
-            $hq->whereHas('absenMasuk');
-
-            if (Schema::hasColumn($table, 'absen_masuk_id')) {
-                $hq->orWhereNotNull('absen_masuk_id');
-            }
-            if (Schema::hasColumn($table, 'jam_masuk')) {
-                $hq->orWhereNotNull('jam_masuk');
-            }
-            if (Schema::hasColumn($table, 'status')) {
-                $hq->orWhereIn(DB::raw('LOWER(status)'), [
+        $query->where(function ($hq) {
+            $hq->whereNotNull('id_attendance_in')
+                ->orWhereIn('status', [
                     'hadir',
                     'terlambat',
                     'tepat waktu',
@@ -322,7 +281,6 @@ class DashboardController extends Controller
                     'selesai',
                     'sedang bekerja',
                 ]);
-            }
         });
     }
 
@@ -366,7 +324,7 @@ class DashboardController extends Controller
     {
         if ($employe) {
             try {
-                $ctType = LeaveType::where('code', 'CT')->first();
+                $ctType = Cache::remember('leave_type_ct', 600, fn () => LeaveType::where('code', 'CT')->first());
                 if ($ctType && $this->timeOffService) {
                     $activeBalance = $this->timeOffService->getActiveBalance($employe, $ctType, $referenceDate);
                     if ($activeBalance !== null) {
@@ -550,43 +508,12 @@ class DashboardController extends Controller
         $today = Carbon::today($timezone);
 
         try {
-            $harianModel = new AbsensiHarian();
-            $harianTable = $harianModel->getTable();
-            $hasMasukRelation = method_exists($harianModel, 'absenMasuk');
-            $hasKeluarRelation = method_exists($harianModel, 'absenKeluar');
-            $eagerLoads = array_values(array_filter([
-                $hasMasukRelation ? 'absenMasuk' : null,
-                $hasKeluarRelation ? 'absenKeluar' : null,
-            ]));
-
-            $query = AbsensiHarian::query();
-            if (!empty($eagerLoads)) {
-                $query->with($eagerLoads);
-            }
-
-            $query->where(function ($q) use ($user, $employeId, $harianTable, $hasMasukRelation) {
-                $added = false;
-                if (Schema::hasColumn($harianTable, 'user_id')) {
-                    $q->where('user_id', $user->id);
-                    $added = true;
-                }
-                if ($employeId && Schema::hasColumn($harianTable, 'employes_id')) {
-                    $q->{$added ? 'orWhere' : 'where'}('employes_id', $employeId);
-                    $added = true;
-                }
-                if ($employeId && Schema::hasColumn($harianTable, 'employe_id')) {
-                    $q->{$added ? 'orWhere' : 'where'}('employe_id', $employeId);
-                    $added = true;
-                }
-                if ($hasMasukRelation) {
-                    $q->{$added ? 'orWhereHas' : 'whereHas'}('absenMasuk', fn($sub) => $sub->where('user_id', $user->id));
-                }
-            });
-
-            if (Schema::hasColumn($harianTable, 'tanggal')) {
-                $query->orderByDesc('tanggal');
-            }
-            $rows = $query->orderByDesc('id')->take($limit)->get();
+            $rows = AbsensiHarian::with(['absenMasuk', 'absenKeluar'])
+                ->where('user_id', $user->id)
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id')
+                ->take($limit)
+                ->get();
 
             if ($rows->isNotEmpty()) {
                 $selfName = $employe?->name ?? $user?->name ?? 'Saya';
@@ -663,82 +590,16 @@ class DashboardController extends Controller
         $today = Carbon::today($timezone);
 
         try {
-            $harianModel = new AbsensiHarian();
-            $harianTable = $harianModel->getTable();
-            $hasEmpRelation = method_exists($harianModel, 'employe');
-            $hasEmpsRelation = method_exists($harianModel, 'employes');
-            $hasUserRelation = method_exists($harianModel, 'user');
-            $hasMasukRelation = method_exists($harianModel, 'absenMasuk');
-            $hasKeluarRelation = method_exists($harianModel, 'absenKeluar');
-
-            $eagerLoads = array_values(array_filter([
-                $hasEmpRelation ? 'employe' : null,
-                $hasEmpsRelation ? 'employes' : null,
-                $hasUserRelation ? 'user' : null,
-                $hasMasukRelation ? 'absenMasuk' : null,
-                $hasKeluarRelation ? 'absenKeluar' : null,
-            ]));
-
-            $query = AbsensiHarian::query();
-            if (!empty($eagerLoads)) {
-                $query->with($eagerLoads);
+            if (empty($validUserIds)) {
+                return $this->attachApprovedLeaveLabels(collect(), $validEmployeIds, $timezone, true, $today);
             }
 
-            $query->where(function ($q) use (
-                $harianTable,
-                $validUserIds,
-                $validEmployeIds,
-                $hasEmpRelation,
-                $hasEmpsRelation,
-                $hasUserRelation,
-                $hasMasukRelation
-            ) {
-                $added = false;
-
-                if (!empty($validUserIds) && Schema::hasColumn($harianTable, 'user_id')) {
-                    $q->whereIn('user_id', $validUserIds);
-                    $added = true;
-                }
-
-                if (!empty($validEmployeIds) && Schema::hasColumn($harianTable, 'employes_id')) {
-                    $q->{$added ? 'orWhereIn' : 'whereIn'}('employes_id', $validEmployeIds);
-                    $added = true;
-                }
-
-                if (!empty($validEmployeIds) && Schema::hasColumn($harianTable, 'employe_id')) {
-                    $q->{$added ? 'orWhereIn' : 'whereIn'}('employe_id', $validEmployeIds);
-                    $added = true;
-                }
-
-                if (!empty($validUserIds) && $hasMasukRelation) {
-                    $q->{$added ? 'orWhereHas' : 'whereHas'}('absenMasuk', fn($sub) => $sub->whereIn('user_id', $validUserIds));
-                    $added = true;
-                }
-
-                if (!empty($validEmployeIds) && $hasEmpRelation) {
-                    $q->{$added ? 'orWhereHas' : 'whereHas'}('employe', fn($sub) => $sub->whereIn('id', $validEmployeIds));
-                    $added = true;
-                }
-
-                if (!empty($validEmployeIds) && $hasEmpsRelation) {
-                    $q->{$added ? 'orWhereHas' : 'whereHas'}('employes', fn($sub) => $sub->whereIn('id', $validEmployeIds));
-                    $added = true;
-                }
-
-                if (!empty($validUserIds) && $hasUserRelation) {
-                    $q->{$added ? 'orWhereHas' : 'whereHas'}('user', fn($sub) => $sub->whereIn('id', $validUserIds));
-                    $added = true;
-                }
-
-                if (!$added) {
-                    $q->whereRaw('1 = 0');
-                }
-            });
-
-            if (Schema::hasColumn($harianTable, 'tanggal')) {
-                $query->orderByDesc('tanggal');
-            }
-            $rows = $query->orderByDesc('id')->take($limit)->get();
+            $rows = AbsensiHarian::with(['user.employe', 'absenMasuk', 'absenKeluar'])
+                ->whereIn('user_id', $validUserIds)
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id')
+                ->take($limit)
+                ->get();
 
             if ($rows->isNotEmpty()) {
                 return $this->attachApprovedLeaveLabels($rows, $validEmployeIds, $timezone, true, $today);
@@ -896,13 +757,16 @@ class DashboardController extends Controller
         }
 
         if ($shift && !$isCrossDayShift) {
+            $todayStart = $today->copy()->startOfDay();
+            $todayEnd = $today->copy()->endOfDay();
+
             $absenMasukToday = AbsenMasuk::where('user_id', $user->id)
-                ->whereDate('time_attendance', $today->toDateString())
+                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
                 ->latest('time_attendance')
                 ->first();
 
             $absenKeluarToday = AbsenKeluar::where('user_id', $user->id)
-                ->whereDate('time_attendance', $today->toDateString())
+                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
                 ->latest('time_attendance')
                 ->first();
 
@@ -965,8 +829,10 @@ class DashboardController extends Controller
                 }
             }
         } else {
-            $absenMasukToday = AbsenMasuk::where('user_id', $user->id)->whereDate('time_attendance', $today->toDateString())->first();
-            $absenKeluarToday = AbsenKeluar::where('user_id', $user->id)->whereDate('time_attendance', $today->toDateString())->first();
+            $todayStart = $today->copy()->startOfDay();
+            $todayEnd = $today->copy()->endOfDay();
+            $absenMasukToday = AbsenMasuk::where('user_id', $user->id)->whereBetween('time_attendance', [$todayStart, $todayEnd])->first();
+            $absenKeluarToday = AbsenKeluar::where('user_id', $user->id)->whereBetween('time_attendance', [$todayStart, $todayEnd])->first();
             $isSedangBekerja = ($absenMasukToday && !$absenKeluarToday);
 
             if ($absenMasukToday) {
@@ -993,12 +859,12 @@ class DashboardController extends Controller
         try {
             $todayAbsensi = AbsensiHarian::where('user_id', $user->id)
                 ->with(['absenMasuk', 'absenKeluar'])
-                ->whereDate('tanggal', $today->toDateString())
+                ->where('tanggal', $today->toDateString())
                 ->first();
 
             $yesterdayAbsensi = AbsensiHarian::where('user_id', $user->id)
                 ->with(['absenMasuk', 'absenKeluar'])
-                ->whereDate('tanggal', $yesterday->toDateString())
+                ->where('tanggal', $yesterday->toDateString())
                 ->first();
 
             if ($todayAbsensi) {
@@ -1220,14 +1086,17 @@ class DashboardController extends Controller
             $menus[] = ['title' => 'Persetujuan', 'icon' => 'approval', 'bg' => 'from-emerald-600 to-teal-500', 'iconColor' => 'text-[#0F6A3A]', 'route' => 'atasan.approval.index', 'description' => 'Setujui Izin/Lembur', 'badge' => $pendingCount];
         }
 
-        $pengumuman = Pengumuman::query()
-            ->where('status_aktif', true)
-            ->where(function ($query) {
-                $query->whereNull('tanggal_publikasi')->orWhere('tanggal_publikasi', '<=', now());
-            })
-            ->orderByRaw('COALESCE(tanggal_publikasi, created_at) DESC')
-            ->take(5)
-            ->get();
+        $pengumuman = Cache::remember('dashboard_pengumuman_aktif', 60, function () {
+            return Pengumuman::query()
+                ->select(['id', 'judul', 'isi', 'kategori', 'gambar', 'tanggal_publikasi', 'created_at'])
+                ->where('status_aktif', true)
+                ->where(function ($query) {
+                    $query->whereNull('tanggal_publikasi')->orWhere('tanggal_publikasi', '<=', now());
+                })
+                ->orderByRaw('COALESCE(tanggal_publikasi, created_at) DESC')
+                ->take(5)
+                ->get();
+        });
 
         return view('atasan.dashboard', compact(
             'greeting',
@@ -1278,21 +1147,7 @@ class DashboardController extends Controller
 
     private function applyApprovedDateFilter($query, string $tableName, string $dateFormatted)
     {
-        $hasApprovedAt = Schema::hasColumn($tableName, 'approved_at');
-
-        return $query->where(function ($q) use ($dateFormatted, $hasApprovedAt) {
-            if ($hasApprovedAt) {
-                $q->where(function ($sub) use ($dateFormatted) {
-                    $sub->whereNotNull('approved_at')
-                        ->whereDate('approved_at', $dateFormatted);
-                })->orWhere(function ($sub) use ($dateFormatted) {
-                    $sub->whereNull('approved_at')
-                        ->whereDate('updated_at', $dateFormatted);
-                });
-            } else {
-                $q->whereDate('updated_at', $dateFormatted);
-            }
-        });
+        return $query->whereDate('updated_at', $dateFormatted);
     }
 
     private function getChartDataByDateRange($employeeUserIds, $employeeEmployeIds, $filterType, $startDate, $endDate, string $scope = 'team')
@@ -1305,41 +1160,59 @@ class DashboardController extends Controller
             $end = $temp;
         }
 
+        $startStr = $start->toDateString();
+        $endStr = $end->toDateString();
+        $activeTeamCount = count(array_filter($employeeUserIds, fn($id) => (int) $id > 0));
+
+        $countsByDate = [];
+        if ($filterType === 'izin') {
+            $countsByDate = TimeOffRequest::whereIn('employes_id', $employeeEmployeIds)
+                ->whereIn('status', ['approved', 'disetujui'])
+                ->whereBetween('updated_at', [$startStr . ' 00:00:00', $endStr . ' 23:59:59'])
+                ->selectRaw('DATE(updated_at) as dt, COUNT(*) as total')
+                ->groupBy('dt')
+                ->pluck('total', 'dt')
+                ->toArray();
+        } elseif ($filterType === 'lembur') {
+            $countsByDate = OvertimeRequest::whereIn('employes_id', $employeeEmployeIds)
+                ->whereIn('status', ['approved', 'disetujui'])
+                ->whereBetween('updated_at', [$startStr . ' 00:00:00', $endStr . ' 23:59:59'])
+                ->selectRaw('DATE(updated_at) as dt, COUNT(*) as total')
+                ->groupBy('dt')
+                ->pluck('total', 'dt')
+                ->toArray();
+        } else {
+            $hadirQuery = AbsensiHarian::whereBetween('tanggal', [$startStr, $endStr]);
+            $this->applyGenuineAttendanceScope($hadirQuery, $employeeUserIds);
+            $countsByDate = $hadirQuery
+                ->selectRaw('DATE(tanggal) as dt, COUNT(*) as total')
+                ->groupBy('dt')
+                ->pluck('total', 'dt')
+                ->toArray();
+        }
+
         $results = [];
         $totals = [];
         $current = $start->copy();
-        $activeTeamCount = count(array_filter($employeeUserIds, fn($id) => (int) $id > 0));
 
         while ($current->lte($end)) {
             $dateFormatted = $current->toDateString();
             $dayName = $current->locale('id')->isoFormat('dddd');
             $label = $dayName . ', ' . $current->format('j') . ' ' . $current->locale('id')->isoFormat('MMM');
 
-            if ($filterType === 'izin') {
-                $query = TimeOffRequest::whereIn('employes_id', $employeeEmployeIds)
-                    ->whereIn('status', ['approved', 'disetujui']);
-                $value = $this->applyApprovedDateFilter($query, 'time_off_requests', $dateFormatted)->count();
-                $total = null;
-            } elseif ($filterType === 'lembur') {
-                $query = OvertimeRequest::whereIn('employes_id', $employeeEmployeIds)
-                    ->whereIn('status', ['approved', 'disetujui']);
-                $value = $this->applyApprovedDateFilter($query, 'overtime_requests', $dateFormatted)->count();
+            $rawVal = (int) ($countsByDate[$dateFormatted] ?? 0);
+            if ($filterType === 'izin' || $filterType === 'lembur') {
+                $value = $rawVal;
                 $total = null;
             } else {
-                $hadirQuery = AbsensiHarian::whereDate('tanggal', $dateFormatted);
-                $this->applyGenuineAttendanceScope($hadirQuery, $employeeUserIds);
-                $hadir = $hadirQuery->count();
-
                 $total = $scope === 'self' ? 1 : $activeTeamCount;
-                $value = $scope === 'self' ? min(1, (int) $hadir) : (int) $hadir;
+                $value = $scope === 'self' ? min(1, $rawVal) : $rawVal;
             }
 
             $results[] = ['label' => $label, 'value' => (int) $value, 'sort_date' => $dateFormatted];
             $totals[] = $total;
             $current->addDay();
         }
-
-        usort($results, fn($a, $b) => strcmp($a['sort_date'], $b['sort_date']));
 
         return [
             'labels' => array_column($results, 'label'),

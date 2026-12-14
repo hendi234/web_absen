@@ -200,7 +200,7 @@ $nonaktifCount = $pengumuman->getCollection()->where('status_aktif', 0)->count()
                                 <a href="{{ route($routePrefix . 'pengumuman.edit', $item->id) }}"
                                     class="shrink-0 overflow-hidden rounded-xl border border-gray-200">
                                     <img src="{{ asset('storage/' . $item->gambar) }}" alt="Gambar pengumuman"
-                                        class="h-14 w-20 object-cover hover:scale-105 transition duration-200">
+                                        class="h-14 w-20 object-cover transition duration-200">
                                 </a>
                                 @endif
 

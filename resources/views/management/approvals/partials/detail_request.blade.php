@@ -1,5 +1,5 @@
-<div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out" style="transition-delay: 0.2s">
-    <div class="bg-white rounded-2xl lg:rounded-3xl p-5 lg:p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+<div class="transition-all">
+    <div class="bg-white rounded-2xl lg:rounded-3xl p-5 lg:p-6 shadow-sm hover:shadow-xl transition-all duration-300">
         <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
             <span class="material-symbols-outlined text-blue-500">description</span>
             Detail Request

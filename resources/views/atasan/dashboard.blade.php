@@ -157,26 +157,27 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
     {{-- Toast Notification Modern --}}
     <div id="dashboardToast"
-        class="fixed top-5 right-5 z-[95] hidden max-w-sm w-full sm:w-auto items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border backdrop-blur-md transition-all duration-300">
+        class="fixed top-5 right-5 z-[95] hidden max-w-sm w-full sm:w-auto items-center gap-3 px-4 py-3.5 rounded-2xl shadow-lg border transition-opacity duration-200">
         <span id="dashboardToastIcon" class="material-symbols-outlined text-xl shrink-0">check_circle</span>
         <p id="dashboardToastMessage" class="text-xs sm:text-sm font-semibold leading-snug"></p>
     </div>
 
     {{-- ============================================================== --}}
     {{-- MOBILE (< md) — MENU UTAMA SEPERTI KARYAWAN + FULL MENU LAIN --}}
-        {{--==============================================================--}} <div
-        class="md:hidden -mx-4 -mt-4 pb-6 relative bg-slate-50 text-slate-800 overflow-hidden">
+    {{-- ============================================================== --}}
+    <div class="md:hidden -mx-3 -mt-3 pb-6 relative bg-slate-50 text-slate-800">
 
         {{-- Bagian Atas: Background Hijau Solid --}}
         <div
-            class="bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 px-4 shadow-lg relative z-10 {{ $shift ? 'pb-6' : 'pb-40' }}">
+            class="bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 px-4 shadow-lg relative z-10 isolate {{ $shift ? 'pb-6' : 'pb-16' }}"
+            style="background-color: #0F6A3A;">
 
             {{-- Header Bar: Logo App & User Profile --}}
             <div class="flex justify-between items-center mb-4">
                 <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm">
+                    <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm shrink-0">
                         <img src="{{ asset('images/LOGO_A.png') }}" alt="Logo PT" class="w-full h-full object-contain"
-                            loading="eager" fetchpriority="high" decoding="sync" width="32" height="32">
+                            loading="eager" decoding="async" width="32" height="32">
                     </div>
                     <h1 class="text-[9px] font-bold text-white tracking-wide leading-tight">PT ARTHUR
                         TEKNIK<br>INDOPRIMA</h1>
@@ -194,10 +195,11 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                         </p>
                     </div>
                     <div
-                        class="w-10 h-10 rounded-full bg-white/20 border border-white flex items-center justify-center overflow-hidden shadow-md">
+                        class="w-10 h-10 rounded-full bg-white/20 border border-white flex items-center justify-center overflow-hidden shadow-md shrink-0">
                         @if($user && $user->avatar_url)
                         <img class="w-full h-full object-cover"
                             src="{{ asset('storage/karyawan/' . $user->avatar_url) }}" alt="{{ $user->name }}"
+                            loading="lazy" decoding="async" width="40" height="40"
                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                         <span class="material-symbols-outlined text-[24px] text-white"
                             style="display: none;">person</span>
@@ -245,20 +247,32 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                         @endif
                     </div>
 
+                    @php
+                        $isWorkingHome = (bool) ($isSedangBekerja ?? ((bool) ($hasAbsenMasuk ?? false) && !(bool) ($hasAbsenKeluar ?? false)));
+                        $canClockInAtasan = $isLapangan ? !$isWorkingHome : !(bool) ($hasAbsenMasuk ?? false);
+                        $canClockOutAtasan = $isWorkingHome;
+                    @endphp
                     <div class="flex items-center justify-between px-1 mt-4">
                         <div class="flex flex-col items-center w-[42%]">
                             <div
                                 class="flex items-center justify-center text-slate-800 font-extrabold text-[18px] mb-3 gap-1">
-                                <span class="material-symbols-outlined text-[24px] text-[#0F6A3A]">login</span>
+                                <span class="material-symbols-outlined text-[24px] {{ $canClockInAtasan ? 'text-[#0F6A3A]' : 'text-slate-400' }}">login</span>
                                 <span
                                     class="text-[10px] font-bold text-[#0F6A3A] bg-emerald-100 px-1.5 py-0.5 rounded-md border border-emerald-200 text-center leading-tight">
                                     {{ $clockIn }}
                                 </span>
                             </div>
+                            @if($canClockInAtasan)
                             <a href="{{ route('shared.absensi.form-masuk') }}"
-                                class="bg-[#0F6A3A] hover:bg-[#0c552e] active:scale-95 text-white text-[11px] font-semibold py-2.5 w-full rounded-lg shadow-sm text-center transition-all duration-200 block">
+                                class="bg-[#0F6A3A] hover:bg-[#0c552e] text-white text-[11px] font-semibold py-2.5 w-full rounded-lg shadow-sm text-center transition-colors duration-150 block">
                                 Absen Masuk
                             </a>
+                            @else
+                            <span
+                                class="bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold py-2.5 w-full rounded-lg text-center block cursor-not-allowed select-none">
+                                {{ ($hasAbsenKeluar ?? false) ? 'Selesai' : 'Sudah Masuk' }}
+                            </span>
+                            @endif
                         </div>
 
                         <div class="flex gap-1 mb-5">
@@ -270,16 +284,23 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                         <div class="flex flex-col items-center w-[42%]">
                             <div
                                 class="flex items-center justify-center text-slate-800 font-extrabold text-[18px] mb-3 gap-1">
-                                <span class="material-symbols-outlined text-[24px] text-teal-700">logout</span>
+                                <span class="material-symbols-outlined text-[24px] {{ $canClockOutAtasan ? 'text-teal-700' : 'text-slate-400' }}">logout</span>
                                 <span
                                     class="text-[10px] font-bold text-teal-800 bg-teal-100 px-1.5 py-0.5 rounded-md border border-teal-200 text-center leading-tight">
                                     {{ $clockOut }}
                                 </span>
                             </div>
+                            @if($canClockOutAtasan)
                             <a href="{{ route('shared.absensi.form-keluar') }}"
-                                class="bg-teal-700 hover:bg-teal-800 active:scale-95 text-white text-[11px] font-semibold py-2.5 w-full rounded-lg shadow-sm text-center transition-all duration-200 block">
+                                class="bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-semibold py-2.5 w-full rounded-lg shadow-sm text-center transition-colors duration-150 block">
                                 Absen Pulang
                             </a>
+                            @else
+                            <span
+                                class="bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold py-2.5 w-full rounded-lg text-center block cursor-not-allowed select-none">
+                                {{ ($hasAbsenKeluar ?? false) ? 'Sudah Pulang' : 'Belum Masuk' }}
+                            </span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -296,7 +317,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
         {{-- Bagian Bawah: Menu Utama & Kabar Pengumuman --}}
         <div class="px-4 pb-2 relative z-10 {{ $shift ? 'pt-6' : 'pt-0' }}">
             {{-- MENU UTAMA --}}
-            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 p-4 mb-6 {{ $shift ? '' : '-mt-40' }}">
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 p-4 mb-6 {{ $shift ? '' : '-mt-10' }}">
                 <div class="flex items-center justify-between mb-4 px-1">
                     <div class="flex items-center gap-2">
                         <div
@@ -312,7 +333,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                     <a href="{{ route('shared.absensi.index') }}"
                         class="flex flex-col items-center group py-0.5 min-w-0">
                         <div
-                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-emerald-100/90 border border-emerald-200/80 group-active:scale-95 transition-transform">
+                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-emerald-100/90 border border-emerald-200/80 transition-transform">
                             <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none">
                                 <circle cx="18" cy="18" r="14" fill="#0F6A3A" />
                                 <path d="m12 18.2 4 4 8.5-8.5" stroke="#ffffff" stroke-width="3.4"
@@ -326,7 +347,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                     <a href="{{ route('shared.absensi.history') }}"
                         class="flex flex-col items-center group py-0.5 min-w-0">
                         <div
-                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-lime-100/90 border border-lime-200/80 group-active:scale-95 transition-transform">
+                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-lime-100/90 border border-lime-200/80 transition-transform">
                             <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none">
                                 <circle cx="18" cy="18" r="14" fill="#65a30d" />
                                 <path d="M18 11v7l4.8 2.8" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"
@@ -339,7 +360,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                     <a href="{{ $menuCutiIzinUrl }}" class="flex flex-col items-center group py-0.5 min-w-0">
                         <div
-                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-emerald-100/90 border border-emerald-200/80 group-active:scale-95 transition-transform">
+                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-emerald-100/90 border border-emerald-200/80 transition-transform">
                             <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none">
                                 <rect x="6" y="7" width="24" height="23" rx="4.5" fill="#0F6A3A" />
                                 <path d="M12.5 4.5v4.5M23.5 4.5v4.5M6 14h24" stroke="#ffffff" stroke-width="2.8"
@@ -355,7 +376,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                     <a href="{{ $menuLemburUrl }}" class="flex flex-col items-center group py-0.5 min-w-0">
                         <div
-                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-amber-100/90 border border-amber-200/80 group-active:scale-95 transition-transform">
+                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-amber-100/90 border border-amber-200/80 transition-transform">
                             <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none">
                                 <circle cx="18" cy="19.5" r="12" fill="#d97706" />
                                 <path d="M18 13v6.5l4.5 2.7" stroke="#ffffff" stroke-width="3" stroke-linecap="round"
@@ -369,7 +390,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                     <a href="{{ $menuKlaimUrl }}" class="flex flex-col items-center group py-0.5 min-w-0">
                         <div
-                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-teal-100/90 border border-teal-200/80 group-active:scale-95 transition-transform">
+                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-teal-100/90 border border-teal-200/80 transition-transform">
                             <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none">
                                 <rect x="6" y="9.5" width="17" height="20" rx="3.5" fill="#99f6e4" stroke="#0f766e"
                                     stroke-width="2.2" />
@@ -384,7 +405,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                     <a href="{{ $menuKasbonUrl }}" class="flex flex-col items-center group py-0.5 min-w-0">
                         <div
-                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-amber-100/90 border border-amber-200/80 group-active:scale-95 transition-transform">
+                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-amber-100/90 border border-amber-200/80 transition-transform">
                             <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none">
                                 <rect x="5" y="9" width="26" height="19" rx="4" fill="#d97706" />
                                 <path d="M22.5 16.5h8.5v4.5h-8.5a2.25 2.25 0 0 1 0-4.5Z" fill="#ffffff" />
@@ -397,7 +418,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                     <a href="{{ $menuSlipGajiUrl }}" class="flex flex-col items-center group py-0.5 min-w-0">
                         <div
-                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-emerald-100/90 border border-emerald-200/80 group-active:scale-95 transition-transform">
+                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-emerald-100/90 border border-emerald-200/80 transition-transform">
                             <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none">
                                 <rect x="7" y="5.5" width="22" height="25" rx="4" fill="#15803d" />
                                 <rect x="11.5" y="11" width="13" height="3" rx="1.2" fill="#ffffff" />
@@ -413,7 +434,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                     <button type="button" onclick="openOtherMenusModal()"
                         class="flex flex-col items-center group py-0.5 min-w-0 relative cursor-pointer">
                         <div
-                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-slate-200/80 border border-slate-300/80 group-active:scale-95 transition-transform">
+                            class="w-11 h-11 rounded-xl flex items-center justify-center mb-1.5 bg-slate-200/80 border border-slate-300/80 transition-transform">
                             <svg class="w-5 h-5 text-slate-600" viewBox="0 0 28 28" fill="currentColor">
                                 <circle cx="8.5" cy="8.5" r="3.6" />
                                 <rect x="15.8" y="4.9" width="7.2" height="7.2" rx="2.2" />
@@ -462,7 +483,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                         @endphp
 
                         <a href="{{ route('shared.pengumuman.show', $item->id) }}"
-                            class="group block w-[88vw] sm:w-[400px] shrink-0 snap-center overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-md active:scale-[0.99] transition">
+                            class="group block w-[88vw] sm:w-[400px] shrink-0 snap-center overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-md transition">
                             <div
                                 class="relative h-48 w-full overflow-hidden bg-gradient-to-br from-[#0F6A3A] to-teal-600">
                                 @if($gambarUrl)
@@ -520,7 +541,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                     <div class="flex justify-center gap-1.5 mt-2" id="pengumuman-dots">
                         @foreach($pengumuman as $index => $item)
                         <button type="button"
-                            class="h-1.5 rounded-full transition-all duration-300 {{ $index === 0 ? 'w-4 bg-[#0F6A3A]' : 'w-1.5 bg-slate-300' }}"
+                            class="h-1.5 rounded-full transition-colors duration-200 {{ $index === 0 ? 'w-4 bg-[#0F6A3A]' : 'w-1.5 bg-slate-300' }}"
                             data-index="{{ $index }}"></button>
                         @endforeach
                     </div>
@@ -535,7 +556,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
             <div
                 class="sticky top-0 z-10 flex items-center justify-between bg-[#0F6A3A] text-white px-4 py-3.5 shadow-md">
                 <button type="button" onclick="closeOtherMenusModal()"
-                    class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-emerald-100 active:scale-95 transition py-1 pr-2 cursor-pointer">
+                    class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-emerald-100 transition py-1 pr-2 cursor-pointer">
                     <span class="material-symbols-outlined text-xl">arrow_back</span>
                     <span>Kembali</span>
                 </button>
@@ -550,7 +571,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
             </div>
 
             <div class="p-4 pb-10 space-y-4">
-                <div class="bg-white/95 backdrop-blur-xs rounded-3xl border border-emerald-100/90 shadow-sm p-4">
+                <div class="bg-white/95 rounded-3xl border border-emerald-100/90 shadow-sm p-4">
                     <div class="flex items-center justify-between mb-4 px-0.5">
                         <div class="flex items-center gap-2">
                             <div
@@ -569,7 +590,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                         <button type="button" onclick="openMobileTeamAnalyticsModal()"
                             class="flex flex-col items-center py-1 relative group cursor-pointer">
                             <div
-                                class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#0F6A3A] flex items-center justify-center mb-1.5 group-active:scale-95 transition">
+                                class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#0F6A3A] flex items-center justify-center mb-1.5 transition">
                                 <span class="material-symbols-outlined text-2xl">monitoring</span>
                             </div>
                             <span class="text-[10.5px] font-semibold text-slate-700 leading-tight">Grafik &amp;
@@ -579,7 +600,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                         @if($isOperational ?? false)
                         <a href="{{ $approveTimeOffUrl }}" class="flex flex-col items-center py-1 relative group">
                             <div
-                                class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 text-[#0F6A3A] flex items-center justify-center mb-1.5 group-active:scale-95 transition">
+                                class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 text-[#0F6A3A] flex items-center justify-center mb-1.5 transition">
                                 <span class="material-symbols-outlined text-2xl">event_available</span>
                             </div>
                             <span class="text-[10.5px] font-semibold text-slate-700 leading-tight">Approve Time
@@ -594,7 +615,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                         <a href="{{ $approveLemburUrl }}" class="flex flex-col items-center py-1 group">
                             <div
-                                class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 text-amber-700 flex items-center justify-center mb-1.5 group-active:scale-95 transition">
+                                class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 text-amber-700 flex items-center justify-center mb-1.5 transition">
                                 <span class="material-symbols-outlined text-2xl">more_time</span>
                             </div>
                             <span class="text-[10.5px] font-semibold text-slate-700 leading-tight">Approve Lembur</span>
@@ -614,7 +635,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                         <a href="{{ route('profile.index') }}" class="flex flex-col items-center py-1 group">
                             <div
-                                class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center mb-1.5 group-active:scale-95 transition">
+                                class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center mb-1.5 transition">
                                 <span class="material-symbols-outlined text-2xl">person</span>
                             </div>
                             <span class="text-[10.5px] font-semibold text-slate-700 leading-tight">Profil</span>
@@ -622,7 +643,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                         <a href="{{ route('shared.kalender.index') }}" class="flex flex-col items-center py-1 group">
                             <div
-                                class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-700 flex items-center justify-center mb-1.5 group-active:scale-95 transition">
+                                class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-700 flex items-center justify-center mb-1.5 transition">
                                 <span class="material-symbols-outlined text-2xl">calendar_month</span>
                             </div>
                             <span class="text-[10.5px] font-semibold text-slate-700 leading-tight">Kalender</span>
@@ -630,7 +651,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                         <a href="{{ route('shared.pengumuman.index') }}" class="flex flex-col items-center py-1 group">
                             <div
-                                class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 text-amber-700 flex items-center justify-center mb-1.5 group-active:scale-95 transition">
+                                class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 text-amber-700 flex items-center justify-center mb-1.5 transition">
                                 <span class="material-symbols-outlined text-2xl">campaign</span>
                             </div>
                             <span class="text-[10.5px] font-semibold text-slate-700 leading-tight">Pengumuman</span>
@@ -639,7 +660,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                 </div>
 
                 <button type="button" onclick="closeOtherMenusModal()"
-                    class="w-full py-3 rounded-2xl bg-white border border-emerald-200/80 text-[#0F6A3A] text-xs font-bold shadow-2xs hover:bg-emerald-50 active:scale-[0.99] transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    class="w-full py-3 rounded-2xl bg-white border border-emerald-200/80 text-[#0F6A3A] text-xs font-bold shadow-2xs hover:bg-emerald-50 transition flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-base">arrow_back</span>
                     <span>Kembali ke Dashboard</span>
                 </button>
@@ -652,7 +673,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
             <div
                 class="sticky top-0 z-10 flex items-center justify-between bg-[#0F6A3A] text-white px-4 py-3.5 shadow-md">
                 <button type="button" onclick="closeMobileTeamAnalyticsModal()"
-                    class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-emerald-100 active:scale-95 transition py-1 pr-2 cursor-pointer">
+                    class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-emerald-100 transition py-1 pr-2 cursor-pointer">
                     <span class="material-symbols-outlined text-xl">arrow_back</span>
                     <span>Kembali</span>
                 </button>
@@ -768,8 +789,8 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 {{-- ============================================================== --}}
 {{-- TABLET & LAPTOP (>= md) — HIJAU EMERALD SELARAS KARYAWAN --}}
 {{-- ============================================================== --}}
-<div class="hidden md:block pb-10 text-slate-800">
-    <div class="space-y-6 max-w-[1400px] mx-auto animate-fade-in px-1 md:px-2">
+<div class="hidden md:block pb-10 text-slate-800" style="content-visibility: auto; contain-intrinsic-size: 600px;">
+    <div class="space-y-6 max-w-[1400px] mx-auto px-1 md:px-2">
 
         {{-- BANNER PERINGATAN REGISTRASI WAJAH (DESKTOP) --}}
         @if($employe && !$employe->face_descriptor)
@@ -819,7 +840,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                 @if($shift)
                 <div
-                    class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-white/15 backdrop-blur-xs border border-white/20 text-white rounded-xl text-xs font-semibold">
+                    class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-white/15 border border-white/20 text-white rounded-xl text-xs font-semibold">
                     <span class="material-symbols-outlined text-sm">schedule</span>
                     Shift Anda: {{ $shift->nama_shift }} ({{ \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i')
                     }} - {{ \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i') }})
@@ -830,19 +851,19 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
             <div class="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full xl:w-auto">
                 {{-- Switcher Tampilan: Semua | Grafik | Tabel --}}
                 <div
-                    class="flex items-center bg-black/20 backdrop-blur-xs p-1 rounded-xl border border-white/20 shrink-0 justify-center">
+                    class="flex items-center bg-black/20 p-1 rounded-xl border border-white/20 shrink-0 justify-center">
                     <button type="button" onclick="switchDashboardView('all')" id="btn-view-all"
-                        class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-base">dashboard</span>
                         <span>Semua</span>
                     </button>
                     <button type="button" onclick="switchDashboardView('chart')" id="btn-view-chart"
-                        class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-base">show_chart</span>
                         <span>Grafik</span>
                     </button>
                     <button type="button" onclick="switchDashboardView('table')" id="btn-view-table"
-                        class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-base">table_chart</span>
                         <span>Tabel</span>
                     </button>
@@ -850,14 +871,14 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                 {{-- Switcher Scope Data: Tim | Diri Sendiri --}}
                 <div
-                    class="flex items-center bg-black/20 backdrop-blur-xs p-1 rounded-xl border border-white/20 shrink-0 justify-center">
+                    class="flex items-center bg-black/20 p-1 rounded-xl border border-white/20 shrink-0 justify-center">
                     <button type="button" onclick="switchDashboardScope('team')" id="btn-scope-team"
-                        class="scope-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        class="scope-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-base">groups</span>
                         <span>Tim</span>
                     </button>
                     <button type="button" onclick="switchDashboardScope('self')" id="btn-scope-self"
-                        class="scope-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        class="scope-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-base">person</span>
                         <span>Diri Sendiri</span>
                     </button>
@@ -868,7 +889,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
         {{-- KARTU ABSEN MASUK, PULANG & HADIR BULAN INI --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
             <a href="{{ route('shared.absensi.form-masuk') }}"
-                class="group rounded-2xl bg-gradient-to-br from-[#0F6A3A] to-emerald-700 text-white p-5 shadow-md hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] transition-all duration-200 block relative overflow-hidden">
+                class="group rounded-2xl bg-gradient-to-br from-[#0F6A3A] to-emerald-700 text-white p-5 shadow-md hover:shadow-lg transition-transform duration-150 block relative overflow-hidden">
                 <div class="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity">
                 </div>
                 <div class="flex items-start justify-between relative z-10">
@@ -894,7 +915,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                     <div class="flex flex-col items-end gap-1.5">
                         @if($displayMasuk)
                         <span
-                            class="text-[10px] font-bold text-white bg-black/25 px-2 py-1 rounded-md backdrop-blur-xs shadow-2xs text-center leading-tight">
+                            class="text-[10px] font-bold text-white bg-black/25 px-2 py-1 rounded-md shadow-2xs text-center leading-tight">
                             {{ $clockIn }}
                         </span>
                         @endif
@@ -912,7 +933,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
             </a>
 
             <a href="{{ route('shared.absensi.form-keluar') }}"
-                class="group rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white p-5 shadow-md hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] transition-all duration-200 block relative overflow-hidden">
+                class="group rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white p-5 shadow-md hover:shadow-lg transition-transform duration-150 block relative overflow-hidden">
                 <div class="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity">
                 </div>
                 <div class="flex items-start justify-between relative z-10">
@@ -931,7 +952,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                     <div class="flex flex-col items-end gap-1.5">
                         @if($displayKeluar)
                         <span
-                            class="text-[10px] font-bold text-white bg-black/25 px-2 py-1 rounded-md backdrop-blur-xs shadow-2xs text-center leading-tight">
+                            class="text-[10px] font-bold text-white bg-black/25 px-2 py-1 rounded-md shadow-2xs text-center leading-tight">
                             {{ $clockOut }}
                         </span>
                         @endif
@@ -975,7 +996,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="statsCardsContainer">
             @foreach($stats as $stat)
             <div
-                class="rounded-2xl bg-white p-5 shadow-sm border border-emerald-100/80 hover:border-emerald-200 hover:shadow-md flex items-center gap-4 transition-all duration-300">
+                class="rounded-2xl bg-white p-5 shadow-sm border border-emerald-100/80 hover:border-emerald-200 hover:shadow-md flex items-center gap-4 transition-colors duration-200">
                 <div
                     class="w-12 h-12 rounded-xl {{ $stat['bg'] }} {{ $stat['text'] }} flex items-center justify-center shrink-0">
                     <span class="material-symbols-outlined text-2xl">{{ $stat['icon'] }}</span>
@@ -993,7 +1014,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
         {{-- GRAFIK DAN PERSETUJUAN --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5" id="section-chart">
             <div id="chartCardWrapper"
-                class="chart-section lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 transition-all">
+                class="chart-section lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 transition-colors">
                 <div class="flex flex-col gap-3 mb-4">
                     <div class="flex justify-between items-center flex-wrap gap-2">
                         <div>
@@ -1447,8 +1468,8 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
 {{-- Modal Konfirmasi Approve --}}
 <div id="approveModal"
-    class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-[80] p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 transform transition-all">
+    class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-[80] p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 transform transition-colors">
         <div class="flex justify-between items-start mb-4">
             <div class="flex items-center gap-3">
                 <div
@@ -1488,7 +1509,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
 {{-- Modal Reject --}}
 <div id="rejectModal"
-    class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-[80] p-4">
+    class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-[80] p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
         <div class="flex justify-between items-center mb-4">
             <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
@@ -1783,52 +1804,69 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
         carousel.addEventListener('mouseenter', () => { isUserInteracting = true; });
         carousel.addEventListener('mouseleave', () => { isUserInteracting = false; });
 
-        carousel.addEventListener('scroll', () => {
-            const scrollLeft = carousel.scrollLeft;
-            let closestIdx = 0;
-            let minDiff = Infinity;
+        let slideOffsets = [];
+        const recalcSlideOffsets = () => {
+            const baseLeft = carousel.offsetLeft;
+            slideOffsets = slides.map(s => s.offsetLeft - baseLeft);
+        };
+        recalcSlideOffsets();
+        window.addEventListener('resize', recalcSlideOffsets, { passive: true });
 
-            slides.forEach((slide, idx) => {
-                const slideLeft = slide.offsetLeft - carousel.offsetLeft;
-                const diff = Math.abs(scrollLeft - slideLeft);
-                if (diff < minDiff) {
-                    minDiff = diff;
-                    closestIdx = idx;
+        let scrollRaf = null;
+        carousel.addEventListener('scroll', () => {
+            if (scrollRaf) return;
+            scrollRaf = requestAnimationFrame(() => {
+                scrollRaf = null;
+                if (!slideOffsets.length) recalcSlideOffsets();
+                const scrollLeft = carousel.scrollLeft;
+                let closestIdx = 0;
+                let minDiff = Infinity;
+
+                for (let idx = 0; idx < slideOffsets.length; idx++) {
+                    const diff = Math.abs(scrollLeft - slideOffsets[idx]);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closestIdx = idx;
+                    }
+                }
+
+                if (closestIdx !== currentIndex) {
+                    currentIndex = closestIdx;
+                    updateDots(currentIndex);
                 }
             });
-
-            currentIndex = closestIdx;
-            updateDots(currentIndex);
         }, { passive: true });
 
         startAutoSlide();
     })();
 
     function updateClock() {
-        const now = new Date(new Date().getTime() - timeOffset);
-        const timeStr = now.toLocaleTimeString('id-ID', {
-            timeZone: branchTimezone,
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
-        }).replace(/\./g, ':');
-
-        const dateStr = now.toLocaleDateString('id-ID', {
-            timeZone: branchTimezone,
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-        });
-
         const dClock = document.getElementById('live-clock-d');
-        if (dClock) dClock.textContent = timeStr;
-
         const dDate = document.getElementById('live-date-d');
-        if (dDate) dDate.textContent = dateStr;
+        if ((!dClock && !dDate) || window.innerWidth < 768) return;
+
+        const now = new Date(new Date().getTime() - timeOffset);
+        if (dClock) {
+            dClock.textContent = now.toLocaleTimeString('id-ID', {
+                timeZone: branchTimezone,
+                hour: '2-digit',
+                minute: '2-digit'
+            }).replace(/\./g, ':');
+        }
+        if (dDate) {
+            dDate.textContent = now.toLocaleDateString('id-ID', {
+                timeZone: branchTimezone,
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
     }
     updateClock();
-    setInterval(updateClock, 1000);
+    if (window.innerWidth >= 768) {
+        setInterval(updateClock, 30000);
+    }
 
     function getSavedViewMode() {
         return localStorage.getItem('atasan_preferred_view') || 'all';
@@ -1849,7 +1887,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
         [btnAll, btnChart, btnTable].forEach(btn => {
             if (btn) {
-                btn.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${inactiveClass}`;
+                btn.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${inactiveClass}`;
             }
         });
 
@@ -1858,21 +1896,21 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
             if (topSec) topSec.classList.toggle('hidden', isSelf);
             if (tableSec) tableSec.classList.add('hidden');
             if (btnChart) {
-                btnChart.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${activeClass}`;
+                btnChart.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${activeClass}`;
             }
         } else if (mode === 'table') {
             if (chartSec) chartSec.classList.add('hidden');
             if (topSec) topSec.classList.add('hidden');
             if (tableSec) tableSec.classList.remove('hidden');
             if (btnTable) {
-                btnTable.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${activeClass}`;
+                btnTable.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${activeClass}`;
             }
         } else {
             if (chartSec) chartSec.classList.remove('hidden');
             if (topSec) topSec.classList.toggle('hidden', isSelf);
             if (tableSec) tableSec.classList.remove('hidden');
             if (btnAll) {
-                btnAll.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${activeClass}`;
+                btnAll.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${activeClass}`;
             }
         }
 
@@ -1895,10 +1933,10 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
         const inactiveClass = "text-white/85 hover:text-white bg-transparent shadow-none";
 
         if (btnTeam) {
-            btnTeam.className = `scope-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${!isSelf ? activeClass : inactiveClass}`;
+            btnTeam.className = `scope-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${!isSelf ? activeClass : inactiveClass}`;
         }
         if (btnSelf) {
-            btnSelf.className = `scope-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isSelf ? activeClass : inactiveClass}`;
+            btnSelf.className = `scope-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${isSelf ? activeClass : inactiveClass}`;
         }
 
         const approvalPanel = document.getElementById('approvalPanelCard');
@@ -2625,20 +2663,40 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
     document.addEventListener('DOMContentLoaded', function () {
         syncDateInputs(defaultStartDate, defaultEndDate);
 
-        renderChart(
-            initialChartData.labels || [],
-            initialChartData.data || [],
-            initialChartData.totals || [],
-            initialFilterType,
-            { terlambats: initialChartData.terlambats },
-            'team'
-        );
+        function initDashboardCharts() {
+            renderChart(
+                initialChartData.labels || [],
+                initialChartData.data || [],
+                initialChartData.totals || [],
+                initialFilterType,
+                { terlambats: initialChartData.terlambats },
+                'team'
+            );
+            loadChartData(initialFilterType, defaultStartDate, defaultEndDate, false, currentDataScope);
+        }
+
         setActiveFilterTab(initialFilterType);
 
         currentDataScope = localStorage.getItem('atasan_preferred_scope') === 'self' ? 'self' : 'team';
         applyScopeUi(currentDataScope);
 
-        loadChartData(initialFilterType, defaultStartDate, defaultEndDate, false, currentDataScope);
+        const activeChartEl = window.innerWidth < 768
+            ? document.getElementById('mobileAttendanceChart')
+            : document.getElementById('attendanceChart');
+
+        if (activeChartEl && 'IntersectionObserver' in window) {
+            let chartInitialized = false;
+            const obs = new IntersectionObserver((entries) => {
+                if (!chartInitialized && entries.some(entry => entry.isIntersecting)) {
+                    chartInitialized = true;
+                    obs.disconnect();
+                    initDashboardCharts();
+                }
+            }, { rootMargin: '120px' });
+            obs.observe(activeChartEl);
+        } else {
+            initDashboardCharts();
+        }
 
         document.querySelectorAll('.btn-approve-req').forEach(btn => {
             btn.addEventListener('click', function () {

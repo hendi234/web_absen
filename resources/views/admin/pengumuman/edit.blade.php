@@ -152,8 +152,7 @@ $routePrefix = auth()->user()->id_roles == 1 ? 'superadmin.' : 'admin.';
                         <input type="checkbox" name="target_division_ids[]" value="{{ $div->id }}"
                             @checked(in_array($div->id, old('target_division_ids',
                         $pengumuman->divisions->pluck('id')->toArray())))
-                        class="division-checkbox w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500
-                        border-gray-300">
+                        class="division-checkbox w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300">
                         <span class="text-xs font-medium text-gray-700">{{ $div->name }}</span>
                     </label>
                     @endforeach

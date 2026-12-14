@@ -148,8 +148,7 @@ $routePrefix = auth()->user()->id_roles == 1 ? 'superadmin.' : 'admin.';
                         class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-white border border-gray-100 hover:border-emerald-300 hover:bg-emerald-50/30 transition">
                         <input type="checkbox" name="target_division_ids[]" value="{{ $div->id }}"
                             @checked(in_array($div->id, old('target_division_ids', [])))
-                        class="division-checkbox w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500
-                        border-gray-300">
+                        class="division-checkbox w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300">
                         <span class="text-xs font-medium text-gray-700">{{ $div->name }}</span>
                     </label>
                     @endforeach

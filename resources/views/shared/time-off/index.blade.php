@@ -162,7 +162,7 @@ for ($i = -6; $i <= 3; $i++) { $d=$nowCarbon->copy()->addMonths($i);
                 class="bg-gradient-to-br from-[#0F6A3A] to-emerald-800 text-white pt-3 pb-20 px-4 rounded-b-[32px] shadow-lg">
                 <div class="flex items-center justify-between h-10">
                     <a href="{{ $homeRoute }}"
-                        class="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-white hover:bg-white/20 active:scale-95 transition"
+                        class="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-white hover:bg-white/20 transition"
                         aria-label="Kembali ke Home">
                         <span class="material-symbols-outlined text-[22px]">arrow_back</span>
                     </a>
@@ -240,7 +240,7 @@ for ($i = -6; $i <= 3; $i++) { $d=$nowCarbon->copy()->addMonths($i);
                     @endif
 
                     <a href="{{ route('shared.time-off.create') }}"
-                        class="flex items-center justify-center gap-2 w-full py-2.5 bg-[#0F6A3A] hover:bg-[#0c552e] active:scale-[0.98] text-white font-bold text-xs rounded-xl shadow-sm transition">
+                        class="flex items-center justify-center gap-2 w-full py-2.5 bg-[#0F6A3A] hover:bg-[#0c552e] text-white font-bold text-xs rounded-xl shadow-sm transition">
                         <span class="material-symbols-outlined text-[16px]">edit_document</span>
                         Buat Pengajuan
                     </a>
@@ -426,7 +426,7 @@ for ($i = -6; $i <= 3; $i++) { $d=$nowCarbon->copy()->addMonths($i);
 
     {{-- Floating Action Button Mobile --}}
     <a href="{{ route('shared.time-off.create') }}"
-        class="fixed bottom-24 right-4 z-50 inline-flex items-center gap-1.5 px-4 py-3 bg-[#0F6A3A] hover:bg-[#0c552e] active:scale-95 text-white text-xs font-bold rounded-2xl shadow-lg shadow-emerald-900/30 transition">
+        class="fixed bottom-24 right-4 z-50 inline-flex items-center gap-1.5 px-4 py-3 bg-[#0F6A3A] hover:bg-[#0c552e] text-white text-xs font-bold rounded-2xl shadow-lg shadow-emerald-900/30 transition">
         <span class="material-symbols-outlined text-[18px]">edit_document</span>
         <span>Buat Pengajuan</span>
     </a>
@@ -556,7 +556,7 @@ for ($i = -6; $i <= 3; $i++) { $d=$nowCarbon->copy()->addMonths($i);
 
         <div class="lg:col-span-7 grid grid-cols-3 gap-3.5 min-w-0">
             <a href="{{ route('shared.time-off.index', ['month' => $activeMonth, 'status' => 'pending', 'search' => $activeSearch]) }}"
-                class="min-w-0 bg-gradient-to-br from-amber-50 to-white border rounded-2xl p-4 flex flex-col justify-between transition hover:-translate-y-0.5 hover:shadow-md {{ $activeStatus === 'pending' ? 'border-amber-500 ring-2 ring-amber-400/30 shadow-sm' : 'border-amber-200/90 shadow-sm' }}">
+                class="min-w-0 bg-gradient-to-br from-amber-50 to-white border rounded-2xl p-4 flex flex-col justify-between transition hover:shadow-md {{ $activeStatus === 'pending' ? 'border-amber-500 ring-2 ring-amber-400/30 shadow-sm' : 'border-amber-200/90 shadow-sm' }}">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-extrabold text-amber-800 uppercase tracking-wider">Menunggu</span>
                     <span
@@ -571,7 +571,7 @@ for ($i = -6; $i <= 3; $i++) { $d=$nowCarbon->copy()->addMonths($i);
             </a>
 
             <a href="{{ route('shared.time-off.index', ['month' => $activeMonth, 'status' => 'approved', 'search' => $activeSearch]) }}"
-                class="min-w-0 bg-gradient-to-br from-emerald-50 to-white border rounded-2xl p-4 flex flex-col justify-between transition hover:-translate-y-0.5 hover:shadow-md {{ $activeStatus === 'approved' ? 'border-emerald-600 ring-2 ring-emerald-500/30 shadow-sm' : 'border-emerald-200/90 shadow-sm' }}">
+                class="min-w-0 bg-gradient-to-br from-emerald-50 to-white border rounded-2xl p-4 flex flex-col justify-between transition hover:shadow-md {{ $activeStatus === 'approved' ? 'border-emerald-600 ring-2 ring-emerald-500/30 shadow-sm' : 'border-emerald-200/90 shadow-sm' }}">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-extrabold text-emerald-800 uppercase tracking-wider">Disetujui</span>
                     <span
@@ -586,7 +586,7 @@ for ($i = -6; $i <= 3; $i++) { $d=$nowCarbon->copy()->addMonths($i);
             </a>
 
             <a href="{{ route('shared.time-off.index', ['month' => $activeMonth, 'status' => 'rejected', 'search' => $activeSearch]) }}"
-                class="min-w-0 bg-gradient-to-br from-rose-50 to-white border rounded-2xl p-4 flex flex-col justify-between transition hover:-translate-y-0.5 hover:shadow-md {{ $activeStatus === 'rejected' ? 'border-rose-500 ring-2 ring-rose-400/30 shadow-sm' : 'border-rose-200/90 shadow-sm' }}">
+                class="min-w-0 bg-gradient-to-br from-rose-50 to-white border rounded-2xl p-4 flex flex-col justify-between transition hover:shadow-md {{ $activeStatus === 'rejected' ? 'border-rose-500 ring-2 ring-rose-400/30 shadow-sm' : 'border-rose-200/90 shadow-sm' }}">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-extrabold text-rose-800 uppercase tracking-wider">Ditolak</span>
                     <span
@@ -857,7 +857,7 @@ for ($i = -6; $i <= 3; $i++) { $d=$nowCarbon->copy()->addMonths($i);
                         Batal
                     </button>
                     <button type="submit"
-                        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white text-xs font-extrabold shadow-sm shadow-rose-600/25 transition cursor-pointer">
+                        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm shadow-rose-600/25 transition cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">delete</span>
                         <span>Ya, Hapus</span>
                     </button>

@@ -3,7 +3,7 @@
 @section('title', 'Hari Libur Nasional & Perusahaan')
 
 @section('content')
-<div class="space-y-6 animate-fade-in">
+<div class="space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl lg:text-3xl font-black text-slate-800">Hari Libur Perusahaan</h1>

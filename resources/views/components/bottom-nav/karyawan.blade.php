@@ -24,20 +24,8 @@
 
     /* Smooth bounce untuk item aktif */
     .nav-item-active {
-        animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
     }
 
-    @keyframes popIn {
-        0% {
-            transform: scale(0.90);
-            opacity: 0.8;
-        }
-
-        100% {
-            transform: scale(1);
-            opacity: 1;
-        }
-    }
 
     /* Safe area adjustment untuk HP modern */
     @supports (padding-bottom: env(safe-area-inset-bottom)) {
@@ -47,20 +35,8 @@
     }
 
     /* Animasi Pop-up muncul dari bawah */
-    @keyframes slideUpPop {
-        0% {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-
-        100% {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 
     .animate-pop-in {
-        animation: slideUpPop 0.3s ease-out forwards;
     }
 
     /* Efek Glow untuk FAB */
@@ -131,13 +107,12 @@ $routeAbsen = route('shared.absensi.index');
     <!-- MAIN NAV KAPSUL -->
     <nav class="relative h-[62px] pointer-events-auto flex items-center px-3 justify-between">
         <div
-            class="absolute inset-0 bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_6px_16px_rgba(0,0,0,0.08)] {{ $showFAB ? 'nav-notch-bg' : '' }}">
+            class="absolute inset-0 bg-white rounded-[22px] border border-slate-200/80 shadow-[0_6px_16px_rgba(0,0,0,0.08)] {{ $showFAB ? 'nav-notch-bg' : '' }}">
         </div>
 
         <!-- KIRI (Home) -->
         <div class="relative z-10 flex flex-1 justify-center items-center">
-            <a href="{{ route('karyawan.dashboard') }}" class="flex flex-col items-center justify-center w-14 h-12 rounded-xl transition-all duration-200 active:scale-90
-                      {{ $isDashboard ? 'text-green-700 nav-item-active' : 'text-slate-400 hover:text-green-700' }}">
+            <a href="{{ route('karyawan.dashboard') }}" class="flex flex-col items-center justify-center w-14 h-12 rounded-xl transition-transform duration-150 {{ $isDashboard ? 'text-green-700 nav-item-active' : 'text-slate-400 hover:text-green-700' }}">
                 <span
                     class="material-symbols-outlined text-[22px] {{ $isDashboard ? 'icon-fill text-green-700' : 'icon-outline text-slate-400' }}">
                     home
@@ -154,8 +129,7 @@ $routeAbsen = route('shared.absensi.index');
         <div class="relative z-10 flex flex-1 justify-center items-center">
             {{-- 🔥 FIX: route('profile.register-face') --}}
             <a href="{{ route('profile.register-face') }}"
-                class="flex flex-col items-center justify-center w-16 h-12 rounded-xl transition-all duration-200 active:scale-90
-                          {{ $isRegisterFace ? 'text-green-700 nav-item-active' : 'text-slate-400 hover:text-green-700' }}">
+                class="flex flex-col items-center justify-center w-16 h-12 rounded-xl transition-transform duration-150 {{ $isRegisterFace ? 'text-green-700 nav-item-active' : 'text-slate-400 hover:text-green-700' }}">
                 <span
                     class="material-symbols-outlined text-[23px] {{ $isRegisterFace ? 'icon-fill text-green-700' : 'icon-outline text-slate-400' }}">
                     face
@@ -174,8 +148,7 @@ $routeAbsen = route('shared.absensi.index');
             // 🔥 FIX: route('profile.index')
             $profileRoute = Route::has('profile.index') ? route('profile.index') : '#';
             @endphp
-            <a href="{{ $profileRoute }}" class="flex flex-col items-center justify-center w-14 h-12 rounded-xl transition-all duration-200 active:scale-90
-                      {{ $isProfile ? 'text-green-700 nav-item-active' : 'text-slate-400 hover:text-green-700' }}">
+            <a href="{{ $profileRoute }}" class="flex flex-col items-center justify-center w-14 h-12 rounded-xl transition-transform duration-150 {{ $isProfile ? 'text-green-700 nav-item-active' : 'text-slate-400 hover:text-green-700' }}">
                 <span
                     class="material-symbols-outlined text-[22px] {{ $isProfile ? 'icon-fill text-green-700' : 'icon-outline text-slate-400' }}">
                     person
@@ -192,7 +165,7 @@ $routeAbsen = route('shared.absensi.index');
             {{-- 🔥 FIX: route('profile.register-face') --}}
             <a href="{{ route('profile.register-face') }}" class="flex flex-col items-center group outline-none">
                 <div
-                    class="w-[50px] h-[50px] rounded-full flex flex-col items-center justify-center bg-gradient-to-b from-blue-500 to-blue-700 shadow-md shadow-blue-900/25 transition-all duration-300 ease-out group-active:scale-90 group-hover:-translate-y-0.5 {{ $isRegisterFace ? 'ring-3 ring-blue-300' : '' }}">
+                    class="w-[50px] h-[50px] rounded-full flex flex-col items-center justify-center bg-gradient-to-b from-blue-500 to-blue-700 shadow-md shadow-blue-900/25 transition-transform duration-200 ease-out {{ $isRegisterFace ? 'ring-3 ring-blue-300' : '' }}">
                     <span
                         class="material-symbols-outlined text-white text-[19px] leading-none mb-0.5 {{ $isRegisterFace ? 'icon-fill' : 'icon-outline' }}">
                         face
@@ -206,7 +179,7 @@ $routeAbsen = route('shared.absensi.index');
             <!-- TOMBOL ABSEN -->
             <a href="{{ $routeAbsen }}" class="flex flex-col items-center group outline-none">
                 <div
-                    class="w-[50px] h-[50px] rounded-full flex flex-col items-center justify-center bg-gradient-to-b from-emerald-500 to-green-700 shadow-md shadow-green-900/25 transition-all duration-300 ease-out group-active:scale-90 group-hover:-translate-y-0.5 {{ $isAbsensi ? 'fab-active-glow ring-3 ring-green-300' : '' }}">
+                    class="w-[50px] h-[50px] rounded-full flex flex-col items-center justify-center bg-gradient-to-b from-emerald-500 to-green-700 shadow-md shadow-green-900/25 transition-transform duration-200 ease-out {{ $isAbsensi ? 'fab-active-glow ring-3 ring-green-300' : '' }}">
                     <span
                         class="material-symbols-outlined text-white text-[20px] leading-none mb-0.5 {{ $isAbsensi ? 'icon-fill' : 'icon-outline' }}">
                         fingerprint

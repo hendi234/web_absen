@@ -232,17 +232,27 @@ class User extends Authenticatable
     | AVATAR HELPER
     |--------------------------------------------------------------------------
     */
+    public function getAvatarUrlAttribute($value): ?string
+    {
+        if ($value === null || $value === '' || $value === '0') {
+            return null;
+        }
+
+        $clean = preg_replace('#^(?:storage/|karyawan/)+#', '', ltrim((string) $value, '/'));
+        if ($clean === '' || !is_file(storage_path('app/public/karyawan/' . $clean))) {
+            return null;
+        }
+
+        return $clean;
+    }
+
     public function getAvatarUrl(): ?string
     {
-        if (empty($this->avatar_url)) {
+        $clean = $this->avatar_url;
+        if (empty($clean)) {
             return null;
         }
 
-        $path = storage_path('app/public/karyawan/' . $this->avatar_url);
-        if (!file_exists($path)) {
-            return null;
-        }
-
-        return asset('storage/karyawan/' . $this->avatar_url);
+        return asset('storage/karyawan/' . $clean);
     }
 }

@@ -23,7 +23,7 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
 @endphp
 
 @section('content')
-<div id="dashboard-root" data-analytics="{{ $analyticsJson }}" class="space-y-6 max-w-[1600px] mx-auto animate-fade-in">
+<div id="dashboard-root" data-analytics="{{ $analyticsJson }}" class="space-y-6 max-w-[1600px] mx-auto">
 
     {{-- HEADER & SWITCH TAMPILAN --}}
     <div
@@ -74,22 +74,22 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
             <div
                 class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0 justify-center flex-wrap">
                 <button type="button" onclick="switchDashboardView('all')" id="btn-view-all"
-                    class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+                    class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-base">dashboard</span>
                     <span>Semua</span>
                 </button>
                 <button type="button" onclick="switchDashboardView('stats')" id="btn-view-stats"
-                    class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+                    class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-base">grid_view</span>
                     <span>Ringkasan</span>
                 </button>
                 <button type="button" onclick="switchDashboardView('chart')" id="btn-view-chart"
-                    class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+                    class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-base">show_chart</span>
                     <span>Grafik</span>
                 </button>
                 <button type="button" onclick="switchDashboardView('table')" id="btn-view-table"
-                    class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+                    class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-base">table_chart</span>
                     <span>Tabel</span>
                 </button>
@@ -99,10 +99,10 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
 
     {{-- STATS CARDS RINGKAS --}}
     <div id="section-stats" style="display: none;"
-        class="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 transition-all duration-300">
+        class="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 transition-colors duration-300">
         @foreach($stats as $stat)
         <div
-            class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/60 flex flex-col justify-between hover:shadow-md hover:border-slate-300 transition-all duration-300">
+            class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/60 flex flex-col justify-between hover:shadow-md hover:border-slate-300 transition-colors duration-300">
             <div class="flex justify-between items-start mb-3 gap-2">
                 <div class="space-y-1 min-w-0 flex-1">
                     <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block truncate">{{
@@ -111,12 +111,7 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
                         }}</h3>
                 </div>
 
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm
-                    {{ $stat->color === 'success' ? 'bg-emerald-50 text-emerald-600' : '' }}
-                    {{ $stat->color === 'warning' ? 'bg-amber-50 text-amber-600' : '' }}
-                    {{ $stat->color === 'danger' ? 'bg-rose-50 text-rose-600' : '' }}
-                    {{ $stat->color === 'primary' ? 'bg-blue-50 text-blue-600' : '' }}
-                    {{ $stat->color === 'info' ? 'bg-cyan-50 text-cyan-600' : '' }}">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm {{ $stat->color === 'success' ? 'bg-emerald-50 text-emerald-600' : '' }} {{ $stat->color === 'warning' ? 'bg-amber-50 text-amber-600' : '' }} {{ $stat->color === 'danger' ? 'bg-rose-50 text-rose-600' : '' }} {{ $stat->color === 'primary' ? 'bg-blue-50 text-blue-600' : '' }} {{ $stat->color === 'info' ? 'bg-cyan-50 text-cyan-600' : '' }}">
                     <span class="material-symbols-outlined text-xl font-medium">
                         {{ $materialIcon[$stat->icon] ?? 'analytics' }}
                     </span>
@@ -133,7 +128,7 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
     {{-- ============================================================== --}}
     {{-- SECTION ANALYTICS & MULTI-GRAFIK PROFESIONAL --}}
     {{-- ============================================================== --}}
-    <div id="section-chart" class="space-y-5 transition-all duration-300">
+    <div id="section-chart" class="space-y-5 transition-colors duration-300">
 
         {{-- FILTER BAR GLOBAL UNTUK SELURUH GRAFIK --}}
         <div class="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-slate-200/60">
@@ -154,27 +149,27 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
                 <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200/70 self-start lg:self-auto flex-wrap"
                     id="chartFilterTabs">
                     <button type="button" data-filter="attendance" onclick="changeChartFilter('attendance')"
-                        class="chart-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-white text-blue-600 shadow-sm">
+                        class="chart-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 bg-white text-blue-600 shadow-sm">
                         <span class="material-symbols-outlined text-sm">fact_check</span>
                         Kehadiran
                     </button>
                     <button type="button" data-filter="terlambat" onclick="changeChartFilter('terlambat')"
-                        class="chart-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-500 hover:text-slate-700">
+                        class="chart-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 text-slate-500 hover:text-slate-700">
                         <span class="material-symbols-outlined text-sm">schedule</span>
                         Terlambat
                     </button>
                     <button type="button" data-filter="pulang_cepat" onclick="changeChartFilter('pulang_cepat')"
-                        class="chart-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-500 hover:text-slate-700">
+                        class="chart-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 text-slate-500 hover:text-slate-700">
                         <span class="material-symbols-outlined text-sm">directions_walk</span>
                         Pulang Cepat
                     </button>
                     <button type="button" data-filter="izin" onclick="changeChartFilter('izin')"
-                        class="chart-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-500 hover:text-slate-700">
+                        class="chart-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 text-slate-500 hover:text-slate-700">
                         <span class="material-symbols-outlined text-sm">assignment_late</span>
                         Izin &amp; Cuti
                     </button>
                     <button type="button" data-filter="lembur" onclick="changeChartFilter('lembur')"
-                        class="chart-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-500 hover:text-slate-700">
+                        class="chart-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 text-slate-500 hover:text-slate-700">
                         <span class="material-symbols-outlined text-sm">timer</span>
                         Lembur
                     </button>
@@ -547,7 +542,7 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
     {{-- SECTION DATA TABLE LOGS --}}
     {{-- ============================================================== --}}
     <div id="section-table"
-        class="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden transition-all duration-300">
+        class="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden transition-colors duration-300">
         <div
             class="p-4 md:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
@@ -560,7 +555,7 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
                 <span
                     class="material-symbols-outlined text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-lg">search</span>
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari NIP atau nama..."
-                    class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs outline-none focus:border-blue-500 focus:bg-white transition-all text-slate-700">
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs outline-none focus:border-blue-500 focus:bg-white transition-colors text-slate-700">
             </form>
         </div>
 
@@ -673,27 +668,16 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
 
 @push('styles')
 <style>
-    .animate-fade-in {
-        animation: fadeIn 0.3s ease forwards;
-    }
 
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(5px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 </style>
 @endpush
 
 @push('scripts')
 <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
 <script>
+    if (typeof Chart !== 'undefined') {
+        Chart.defaults.animation = false;
+    }
     const rootEl = document.getElementById('dashboard-root');
     const chartUrl = "{{ route($routePrefix . 'chart-data') }}";
     const csrfToken = "{{ csrf_token() }}";
@@ -728,13 +712,12 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
             timeElement.textContent = now.toLocaleTimeString('id-ID', {
                 timeZone: branchTimezone,
                 hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
+                minute: '2-digit'
             }).replace(/\./g, ':');
         }
     }
     updateClock();
-    setInterval(updateClock, 1000);
+    setInterval(updateClock, 30000);
 
     function switchDashboardView(mode) {
         const statsSec = document.getElementById('section-stats');
@@ -751,7 +734,7 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
 
         [btnAll, btnStats, btnChart, btnTable].forEach(btn => {
             if (btn) {
-                btn.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${inactiveClass}`;
+                btn.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${inactiveClass}`;
             }
         });
 
@@ -766,7 +749,7 @@ $activeScopeBadge = $ownerLabel ?? ($scopeLabel ?? 'Owner');
         const activeBtnMap = { all: btnAll, stats: btnStats, chart: btnChart, table: btnTable };
         const activeBtn = activeBtnMap[mode] || btnChart;
         if (activeBtn) {
-            activeBtn.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${activeClass}`;
+            activeBtn.className = `view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${activeClass}`;
         }
 
         localStorage.setItem('management_dashboard_view', mode);

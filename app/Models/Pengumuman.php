@@ -3,10 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class Pengumuman extends Model
 {
     protected $table = 'pengumuman';
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget('dashboard_pengumuman_aktif'));
+        static::deleted(fn () => Cache::forget('dashboard_pengumuman_aktif'));
+    }
 
     protected $fillable = [
         'judul',

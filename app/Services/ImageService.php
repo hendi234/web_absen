@@ -15,7 +15,10 @@ class ImageService
     public const MAX_DIMENSION = 1024;
 
     /** Kualitas kompresi JPEG (0-100) */
-    public const JPEG_QUALITY = 80;
+    public const JPEG_QUALITY = 88;
+
+    /** Hindari kompresi ulang JPEG jika ukuran sudah <= 250 KB dan dimensi <= MAX_DIMENSION */
+    public const SKIP_RECOMPRESS_BYTES = 250 * 1024;
 
     public function processBase64Image(string $base64Image, string $prefix, int $userId, ?string $timezone = null): string
     {
@@ -91,6 +94,16 @@ class ImageService
         if ($origW <= 0 || $origH <= 0) {
             imagedestroy($src);
             return [$bytes, $fallbackExt];
+        }
+
+        // Jika sudah JPEG, dimensi sudah <= MAX_DIMENSION, dan ukuran <= 250 KB, jangan kompresi ulang agar tetap tajam
+        if ($fallbackExt === 'jpg'
+            && $origW <= self::MAX_DIMENSION
+            && $origH <= self::MAX_DIMENSION
+            && strlen($bytes) <= self::SKIP_RECOMPRESS_BYTES
+        ) {
+            imagedestroy($src);
+            return [$bytes, 'jpg'];
         }
 
         $targetW = $origW;

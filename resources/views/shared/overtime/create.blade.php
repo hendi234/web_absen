@@ -17,7 +17,7 @@ $currentShiftType = old('shift_type', 'workday');
         <div class="bg-[#0F6A3A] text-white pt-2 pb-16 px-4 rounded-b-[2rem] shadow-xs">
             <div class="relative flex items-center justify-center h-12">
                 <a href="{{ route('shared.overtime.index') }}"
-                    class="absolute left-0 w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-95 transition"
+                    class="absolute left-0 w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-white hover:bg-white/15 transition"
                     aria-label="Kembali">
                     <span class="material-symbols-outlined text-[22px]">arrow_back</span>
                 </a>
@@ -435,7 +435,7 @@ $currentShiftType = old('shift_type', 'workday');
                     {{-- TOMBOL SUBMIT & BATAL (MOBILE / TABLET) --}}
                     <div class="pt-1 space-y-1.5 lg:hidden">
                         <button type="submit"
-                            class="w-full py-2.5 px-4 rounded-xl bg-[#0F6A3A] hover:bg-[#0c552e] text-white font-bold text-sm shadow-xs transition active:scale-[0.99]">
+                            class="w-full py-2.5 px-4 rounded-xl bg-[#0F6A3A] hover:bg-[#0c552e] text-white font-bold text-sm shadow-xs transition">
                             Ajukan Lembur
                         </button>
                         <a href="{{ route('shared.overtime.index') }}"
@@ -484,7 +484,7 @@ $currentShiftType = old('shift_type', 'workday');
 
                         <div class="pt-2 space-y-2 border-t border-slate-100">
                             <button type="submit"
-                                class="w-full py-2.5 px-4 rounded-xl bg-[#0F6A3A] hover:bg-[#0c552e] text-white font-bold text-sm shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-1.5 cursor-pointer">
+                                class="w-full py-2.5 px-4 rounded-xl bg-[#0F6A3A] hover:bg-[#0c552e] text-white font-bold text-sm shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
                                 <span class="material-symbols-outlined text-[18px]">send</span>
                                 <span>Ajukan Lembur</span>
                             </button>

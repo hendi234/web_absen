@@ -229,7 +229,7 @@ $rawPerms
                         class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800">
                 </div>
 
-                <div class="md:col-span-2 pt-2" x-show="selectedRole !== ''" x-transition>
+                <div class="md:col-span-2 pt-2" x-show="selectedRole !== ''">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
                         <div class="flex items-center gap-2">
                             <label class="block text-xs font-bold uppercase tracking-wider text-gray-700">

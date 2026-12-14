@@ -16,7 +16,6 @@
         -webkit-backdrop-filter: blur(8px);
         box-shadow: 0 20px 60px -12px rgba(20, 40, 30, 0.6);
         overflow: hidden;
-        animation: fadeInUp 0.6s ease-out forwards;
         margin: 20px 16px;
     }
 
@@ -113,7 +112,6 @@
     .panel-right .form-wrap {
         width: 100%;
         max-width: 380px;
-        animation: fadeInUp 0.6s ease-out 0.15s both;
     }
 
     .panel-right .form-header {
@@ -299,7 +297,6 @@
         display: none;
         width: 20px;
         height: 20px;
-        animation: spin 0.8s linear infinite;
         flex-shrink: 0;
     }
 

@@ -142,7 +142,7 @@
                             </span>
                             @else
                             <span
-                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-bold animate-pulse">
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-bold">
                                 <span class="w-1.5 h-1.5 rounded-full bg-yellow-500"></span> Pending
                             </span>
                             @endif

@@ -1,5 +1,5 @@
-<div class="animate-item transform -translate-x-8 opacity-0 transition-all duration-500 ease-out lg:col-span-1" style="transition-delay: 0.1s">
-    <div class="bg-white rounded-2xl lg:rounded-3xl p-5 lg:p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
+<div class="transition-all lg:col-span-1">
+    <div class="bg-white rounded-2xl lg:rounded-3xl p-5 lg:p-6 shadow-sm hover:shadow-xl transition-all duration-300">
         <div class="text-center">
             <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg">
                 <span class="text-white text-3xl font-black">{{ strtoupper(substr($request->employes->user->name ?? '', 0, 1)) }}</span>
@@ -37,8 +37,7 @@
 
             {{-- Info Alur Approval --}}
             @if($pemohonRole == 2)
-                <div class="mt-2 text-xs px-3 py-1 rounded-full 
-                    {{ $isOperational ? 'bg-blue-50 text-blue-600 border border-blue-200' : 'bg-green-50 text-green-600 border border-green-200' }}">
+                <div class="mt-2 text-xs px-3 py-1 rounded-full {{ $isOperational ? 'bg-blue-50 text-blue-600 border border-blue-200' : 'bg-green-50 text-green-600 border border-green-200' }}">
                     @if($isOperational)
                         🔄 Alur: Manager OPERATIONAL → Admin
                     @else

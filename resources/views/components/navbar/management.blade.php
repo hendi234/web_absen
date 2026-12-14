@@ -42,7 +42,7 @@ $userInitial = strtoupper(substr($currentUser?->name ?? 'M', 0, 1));
                 <span class="w-2 h-2 rounded-full bg-rose-500 absolute top-2.5 right-2.5 ring-2 ring-white"></span>
             </button>
 
-            <div x-show="notifOpen" @click.away="notifOpen = false" x-transition
+            <div x-show="notifOpen" @click.away="notifOpen = false"
                 class="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-100 p-3 z-50 text-slate-800"
                 style="display: none;">
                 <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
@@ -79,7 +79,7 @@ $userInitial = strtoupper(substr($currentUser?->name ?? 'M', 0, 1));
                     class="material-symbols-outlined text-slate-400 text-base hidden sm:inline-block">expand_more</span>
             </button>
 
-            <div x-show="profileOpen" @click.away="profileOpen = false" x-transition
+            <div x-show="profileOpen" @click.away="profileOpen = false"
                 class="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-50 text-slate-800"
                 style="display: none;">
                 @if(\Illuminate\Support\Facades\Route::has('management.profile'))

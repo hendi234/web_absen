@@ -17,27 +17,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
 @push('styles')
 <style>
     /* CSS Animasi Scanner dari Absen Masuk */
-    @keyframes fade-in {
-        from {
-            opacity: 0;
-        }
 
-        to {
-            opacity: 1;
-        }
-    }
-
-    @keyframes slide-up {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 
     @keyframes spin {
         0% {
@@ -49,38 +29,8 @@ $storeFaceRoute = Route::has('profile.register-face.store')
         }
     }
 
-    @keyframes pulse-ring {
-        0% {
-            transform: scale(0.8);
-            opacity: 0.5;
-        }
-
-        100% {
-            transform: scale(1.2);
-            opacity: 0;
-        }
-    }
 
     /* Animasi Scanning Line (Disamakan dengan Absen Masuk) */
-    @keyframes scanning-line {
-        0% {
-            transform: translate3d(0, -100%, 0);
-            opacity: 0;
-        }
-
-        10% {
-            opacity: 1;
-        }
-
-        90% {
-            opacity: 1;
-        }
-
-        100% {
-            transform: translate3d(0, 0, 0);
-            opacity: 0;
-        }
-    }
 
     .scanner-box {
         position: absolute;
@@ -171,7 +121,6 @@ $storeFaceRoute = Route::has('profile.register-face.store')
     /* Animasi scan cepat */
     .scan-line.scanning {
         display: block;
-        animation: scanning-line 0.35s ease-in-out forwards;
     }
 
     .hud-badge {
@@ -192,22 +141,6 @@ $storeFaceRoute = Route::has('profile.register-face.store')
     }
 
     /* --- ANIMASI STATE TERVERIFIKASI (ALA ABSEN MASUK) --- */
-    @keyframes verified-pop {
-        0% {
-            transform: scale(0.92);
-            opacity: 0.7;
-        }
-
-        60% {
-            transform: scale(1.04);
-            opacity: 1;
-        }
-
-        100% {
-            transform: scale(1);
-            opacity: 1;
-        }
-    }
 
     .scanner-box.verified .scanner-corner {
         border-color: #10b981;
@@ -219,7 +152,6 @@ $storeFaceRoute = Route::has('profile.register-face.store')
         border-color: rgba(16, 185, 129, 0.5);
         box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
         background: rgba(16, 185, 129, 0.18);
-        animation: verified-pop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
     }
 
     .spinner {
@@ -228,7 +160,6 @@ $storeFaceRoute = Route::has('profile.register-face.store')
         border-radius: 50%;
         width: 16px;
         height: 16px;
-        animation: spin 1s linear infinite;
         display: inline-block;
         margin-right: 5px;
         vertical-align: middle;
@@ -309,15 +240,15 @@ $storeFaceRoute = Route::has('profile.register-face.store')
 
             <!-- Tombol Back Mobile ke Home -->
             <a href="{{ $homeRoute }}"
-                class="absolute top-6 left-4 z-50 w-10 h-10 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center text-white hover:bg-black/70 active:scale-95 transition-all">
+                class="absolute top-6 left-4 z-50 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors">
                 <span class="material-symbols-outlined text-xl">arrow_back</span>
             </a>
 
             <div
                 class="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black via-black/80 to-transparent pb-10 pt-16 flex flex-col items-center">
                 <button type="button" id="captureBtnMobile" onclick="captureMobile()"
-                    class="w-20 h-20 rounded-full bg-white/10 backdrop-blur-sm border-[4px] border-white flex items-center justify-center shadow-2xl transition-all hover:scale-105 active:scale-95">
-                    <div class="w-16 h-16 rounded-full bg-white flex items-center justify-center transition-all">
+                    class="w-20 h-20 rounded-full bg-white/10 border-[4px] border-white flex items-center justify-center shadow-2xl transition-colors">
+                    <div class="w-16 h-16 rounded-full bg-white flex items-center justify-center transition-colors">
                         <span class="material-symbols-outlined text-slate-800 text-3xl">photo_camera</span>
                     </div>
                 </button>
@@ -325,9 +256,9 @@ $storeFaceRoute = Route::has('profile.register-face.store')
             </div>
 
             <div id="mobile-loading-ai"
-                class="absolute inset-0 bg-black/80 z-50 flex flex-col items-center justify-center text-white backdrop-blur-sm">
+                class="absolute inset-0 bg-black/80 z-50 flex flex-col items-center justify-center text-white">
                 <span class="material-symbols-outlined text-4xl animate-spin mb-4">sync</span>
-                <p class="text-sm font-medium animate-pulse">Menyiapkan Kamera...</p>
+                <p class="text-sm font-medium">Menyiapkan Kamera...</p>
             </div>
         </div>
 
@@ -349,14 +280,14 @@ $storeFaceRoute = Route::has('profile.register-face.store')
             <!-- Tombol Retake -->
             <div id="mobile-retake-box" class="hidden absolute bottom-10 w-full px-6 z-30">
                 <button type="button" onclick="retakeMobile()"
-                    class="w-full py-4 bg-white text-slate-800 font-bold rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-2">
+                    class="w-full py-4 bg-white text-slate-800 font-bold rounded-xl shadow-lg flex items-center justify-center gap-2">
                     <span class="material-symbols-outlined">refresh</span> Foto Ulang
                 </button>
             </div>
         </div>
 
         {{-- 3. TAMPILAN KONFIRMASI SIMPAN --}}
-        <div id="mobile-confirm-view" class="hidden fixed inset-0 bg-slate-50 z-40 overflow-y-auto animate-fade-in">
+        <div id="mobile-confirm-view" class="hidden fixed inset-0 bg-slate-50 z-40 overflow-y-auto">
             <div class="bg-green-800 text-white pt-6 pb-8 px-5 rounded-b-[2rem] shadow-lg relative">
                 <button type="button" onclick="retakeMobile()"
                     class="flex items-center gap-1.5 border border-white/50 text-white px-4 py-1.5 rounded-full text-xs font-medium hover:bg-white/10 transition-colors mb-4">
@@ -398,7 +329,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
                     </div>
 
                     <button type="submit" id="submitBtnMobile"
-                        class="w-full py-4 bg-gradient-to-r from-green-700 to-emerald-600 text-white font-bold rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-2 text-base mt-2">
+                        class="w-full py-4 bg-gradient-to-r from-green-700 to-emerald-600 text-white font-bold rounded-xl shadow-lg flex items-center justify-center gap-2 text-base mt-2">
                         <span class="material-symbols-outlined">save</span> Simpan Registrasi Wajah
                     </button>
 
@@ -411,7 +342,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
         {{-- ============================================================== --}}
         {{-- DESKTOP (>= md) - 2 KOLOM LAYOUT (HANYA KAMERA) --}}
         {{-- ============================================================== --}}
-        <div class="hidden md:block w-full max-w-7xl mx-auto pb-10 animate-fade-in">
+        <div class="hidden md:block w-full max-w-7xl mx-auto pb-10">
 
             <div class="mb-6 flex items-center justify-start gap-4 mt-2">
                 <a href="{{ $homeRoute }}"
@@ -495,25 +426,25 @@ $storeFaceRoute = Route::has('profile.register-face.store')
 
                             <div class="flex justify-center gap-2 pt-1">
                                 <button type="button" id="btnCaptureDesktop" onclick="takeSnapshotDesktop()"
-                                    class="w-full py-3.5 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-xs md:text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-95">
+                                    class="w-full py-3.5 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-xs md:text-sm shadow-md flex items-center justify-center gap-2 transition">
                                     <span class="material-symbols-outlined text-lg">camera</span> Ambil Foto
                                 </button>
                                 <button type="button" id="btnRetakeDesktop" onclick="startCameraDesktop()"
-                                    class="w-full py-3.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs md:text-sm shadow-md hidden items-center justify-center gap-2 transition active:scale-95">
+                                    class="w-full py-3.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs md:text-sm shadow-md hidden items-center justify-center gap-2 transition">
                                     <span class="material-symbols-outlined text-lg">replay</span> Foto Ulang
                                 </button>
                             </div>
                         </div>
 
                         <div id="face-status-desktop"
-                            class="hidden p-3.5 rounded-xl text-xs md:text-sm flex items-start gap-2.5 transition-all">
+                            class="hidden p-3.5 rounded-xl text-xs md:text-sm flex items-start gap-2.5 transition-colors">
                         </div>
                     </div>
                 </div>
 
                 <div class="mt-8 pt-6 border-t border-slate-100">
                     <button type="submit" id="submitBtnDesktop" disabled
-                        class="w-full py-4 bg-gradient-to-r from-green-700 to-emerald-600 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base flex items-center justify-center gap-2">
+                        class="w-full py-4 bg-gradient-to-r from-green-700 to-emerald-600 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined">save</span> Simpan Registrasi Wajah
                     </button>
                 </div>
@@ -559,7 +490,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
             try {
                 await Promise.all([
                     faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-                    faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+                    faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
                     faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
                 ]);
                 modelsReady = true;
@@ -573,6 +504,36 @@ $storeFaceRoute = Route::has('profile.register-face.store')
         return modelLoadPromise;
     }
 
+    async function openHdCameraStream() {
+        const list = [
+            { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+            { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+            { video: { facingMode: 'user' }, audio: false },
+            { video: true, audio: false }
+        ];
+        let lastErr = null;
+        for (const c of list) {
+            try { return await navigator.mediaDevices.getUserMedia(c); } catch (e) { lastErr = e; }
+        }
+        throw lastErr || new Error('Kamera tidak dapat diakses.');
+    }
+
+    function waitForVideoReady(videoEl, maxWaitMs = 2000) {
+        return new Promise((resolve) => {
+            let done = false;
+            const finish = () => { if (!done) { done = true; clearTimeout(t); resolve(true); } };
+            const t = setTimeout(finish, maxWaitMs);
+            const tick = () => {
+                if (done) return;
+                if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0 && videoEl.readyState >= 3) return finish();
+                requestAnimationFrame(tick);
+            };
+            videoEl.addEventListener('playing', finish, { once: true });
+            videoEl.play().catch(() => { });
+            requestAnimationFrame(tick);
+        });
+    }
+
     function attachFileFromCanvas(canvas) {
         canvas.toBlob((blob) => {
             if (!blob) return;
@@ -580,14 +541,16 @@ $storeFaceRoute = Route::has('profile.register-face.store')
             const dataTransfer = new DataTransfer();
             dataTransfer.items.add(file);
             document.getElementById('avatarInput').files = dataTransfer.files;
-        }, 'image/jpeg', 0.75);
+        }, 'image/jpeg', 0.88);
     }
+
+    const mobileMQ = window.matchMedia('(max-width: 767px)');
 
     document.addEventListener('DOMContentLoaded', async () => {
         sessionStorage.removeItem('facePopupClosed');
         sessionStorage.removeItem('facePopupAtasanClosed');
 
-        if (window.innerWidth < 768) {
+        if (mobileMQ.matches) {
             await startCameraMobile();
         } else {
             await startCameraDesktop();
@@ -602,19 +565,14 @@ $storeFaceRoute = Route::has('profile.register-face.store')
     // ==========================================
     async function startCameraMobile() {
         const loadingAI = document.getElementById('mobile-loading-ai');
+        const capBtn = document.getElementById('captureBtnMobile');
+        if (capBtn) capBtn.disabled = true;
         try {
-            mediaStreamMobile = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: 'user',
-                    width: { ideal: 480 },
-                    height: { ideal: 640 }
-                },
-                audio: false
-            });
+            mediaStreamMobile = await openHdCameraStream();
             const video = document.getElementById('webcamVideoMobile');
             video.muted = true;
             video.srcObject = mediaStreamMobile;
-            video.play().catch(() => { });
+            await waitForVideoReady(video, 2000);
 
             const camScannerBox = document.querySelector('#mobile-camera-view .scanner-box');
             if (camScannerBox) {
@@ -625,9 +583,9 @@ $storeFaceRoute = Route::has('profile.register-face.store')
             document.getElementById('mobile-camera-view').classList.remove('hidden');
             document.getElementById('mobile-scanning-view').classList.add('hidden');
             document.getElementById('mobile-confirm-view').classList.add('hidden');
-            document.getElementById('captureBtnMobile').disabled = false;
+            if (capBtn) capBtn.disabled = false;
         } catch (err) {
-            alert("Kamera tidak dapat diakses: " + err.message);
+            if (typeof showToast === 'function') showToast("Kamera tidak dapat diakses: " + err.message, 'error');
         } finally {
             if (loadingAI) loadingAI.classList.add('hidden');
         }
@@ -646,7 +604,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
 
         document.getElementById('captureBtnMobile').disabled = true;
 
-        const W = 360, H = 480;
+        const W = 720, H = 960;
         const canvas = document.createElement('canvas');
         canvas.width = W;
         canvas.height = H;
@@ -689,7 +647,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
         void scanLine.offsetWidth;
         scanLine.classList.add('scanning');
 
-        document.getElementById('photo-preview-mobile').src = canvas.toDataURL('image/jpeg', 0.75);
+        document.getElementById('photo-preview-mobile').src = canvas.toDataURL('image/jpeg', 0.88);
         attachFileFromCanvas(canvas);
 
         requestAnimationFrame(() => processImageMobile(canvas));
@@ -707,7 +665,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
             if (loaded && opts) {
                 detection = await faceapi
                     .detectSingleFace(canvas, opts)
-                    .withFaceLandmarks()
+                    .withFaceLandmarks(true)
                     .withFaceDescriptor();
             }
 
@@ -761,7 +719,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
         video.classList.remove('hidden');
         previewImg.classList.add('hidden');
         btnCapture.classList.remove('hidden');
-        btnCapture.disabled = false;
+        btnCapture.disabled = true;
         btnRetake.classList.add('hidden');
         btnRetake.classList.remove('flex');
 
@@ -772,23 +730,17 @@ $storeFaceRoute = Route::has('profile.register-face.store')
 
         const scannerText = document.getElementById('scanner-text-desktop');
         scannerText.textContent = 'Posisikan Wajah Anda';
-        scannerText.classList.remove('animate-pulse', 'verified');
+        scannerText.classList.remove('verified');
         const scannerBox = document.querySelector('#video-container-desktop .scanner-box');
         scannerBox.classList.remove('verified');
         scannerBox.style.display = 'block';
 
         try {
-            mediaStreamDesktop = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: 'user',
-                    width: { ideal: 640 },
-                    height: { ideal: 480 }
-                },
-                audio: false
-            });
+            mediaStreamDesktop = await openHdCameraStream();
             video.muted = true;
             video.srcObject = mediaStreamDesktop;
-            video.play().catch(() => { });
+            await waitForVideoReady(video, 2000);
+            btnCapture.disabled = false;
         } catch (err) {
             const statusBox = document.getElementById('face-status-desktop');
             statusBox.classList.remove('hidden');
@@ -812,7 +764,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
 
         document.getElementById('btnCaptureDesktop').disabled = true;
 
-        const W = 480, H = 360;
+        const W = 960, H = 720;
         canvas.width = W;
         canvas.height = H;
         const ctx = canvas.getContext('2d');
@@ -843,7 +795,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
         scannerBox.classList.remove('verified');
         scannerBox.style.display = 'none';
 
-        document.getElementById('cameraPreviewImgDesktop').src = canvas.toDataURL('image/jpeg', 0.75);
+        document.getElementById('cameraPreviewImgDesktop').src = canvas.toDataURL('image/jpeg', 0.88);
         document.getElementById('cameraPreviewImgDesktop').classList.remove('hidden');
         video.classList.add('hidden');
         document.getElementById('btnCaptureDesktop').classList.add('hidden');
@@ -858,7 +810,6 @@ $storeFaceRoute = Route::has('profile.register-face.store')
 
         const scannerText = document.getElementById('scanner-text-desktop');
         scannerText.textContent = 'Memindai Wajah...';
-        scannerText.classList.add('animate-pulse');
         scannerText.classList.remove('verified');
 
         attachFileFromCanvas(canvas);
@@ -881,7 +832,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
             if (loaded && opts) {
                 detection = await faceapi
                     .detectSingleFace(canvas, opts)
-                    .withFaceLandmarks()
+                    .withFaceLandmarks(true)
                     .withFaceDescriptor();
             }
 
@@ -897,7 +848,6 @@ $storeFaceRoute = Route::has('profile.register-face.store')
                 submitBtn.disabled = false;
 
                 scannerText.textContent = 'Wajah Terverifikasi';
-                scannerText.classList.remove('animate-pulse');
                 scannerText.classList.add('verified');
 
                 errorBoxDesktop.classList.add('hidden');
@@ -907,7 +857,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
                 statusBox.innerHTML = '<span class="material-symbols-outlined text-sm">check_circle</span> Wajah terdeteksi dengan baik! Silakan Simpan.';
             } else {
                 scannerText.textContent = 'Posisikan Wajah Anda';
-                scannerText.classList.remove('animate-pulse', 'verified');
+                scannerText.classList.remove('verified');
 
                 errorBoxDesktop.classList.remove('hidden');
                 document.getElementById('error-text-desktop').textContent = "Wajah tidak terdeteksi.";
@@ -917,7 +867,7 @@ $storeFaceRoute = Route::has('profile.register-face.store')
 
             const scannerText = document.getElementById('scanner-text-desktop');
             scannerText.textContent = 'Posisikan Wajah Anda';
-            scannerText.classList.remove('animate-pulse', 'verified');
+            scannerText.classList.remove('verified');
 
             errorBoxDesktop.classList.remove('hidden');
             document.getElementById('error-text-desktop').textContent = "Gagal memproses gambar.";

@@ -19,7 +19,7 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
 @endphp
 
 @section('content')
-<div id="dashboard-root" data-analytics="{{ $analyticsJson }}" class="w-full space-y-6 animate-fade-in">
+<div id="dashboard-root" data-analytics="{{ $analyticsJson }}" class="w-full space-y-6">
 
     {{-- HERO BANNER & SWITCH TAMPILAN --}}
     <div
@@ -27,14 +27,14 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
         <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
             <div class="flex items-start md:items-center gap-4">
                 <div
-                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm">
+                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
                     <span class="material-symbols-outlined text-2xl text-white">dashboard</span>
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2.5">
                         <h1 class="text-xl md:text-2xl font-bold tracking-tight">Dashboard Utama</h1>
                         <span
-                            class="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-50 backdrop-blur-sm">
+                            class="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-50">
                             HRIS ANALYTICS
                         </span>
                     </div>
@@ -48,7 +48,7 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
 
             {{-- TOMBOL SWITCH TAMPILAN (SEMUA / GRAFIK / RINGKASAN & TABEL) --}}
             <div
-                class="flex items-center bg-black/15 p-1 rounded-xl border border-white/15 shrink-0 justify-center flex-wrap gap-1 backdrop-blur-sm">
+                class="flex items-center bg-black/15 p-1 rounded-xl border border-white/15 shrink-0 justify-center flex-wrap gap-1">
                 <button type="button" onclick="switchDashboardView('all')" id="btn-view-all"
                     class="view-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-base">dashboard</span>
@@ -70,13 +70,13 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
 
     {{-- STATS CARDS (MUNCUL SAAT RINGKASAN & TABEL / SEMUA DIPENCET) --}}
     <div id="section-stats" style="display: none;"
-        class="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 transition-all duration-300">
+        class="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 transition-colors duration-200">
         @foreach($stats as $stat)
         @php
         $maxChartVal = max(1, max($stat->chart));
         @endphp
         <div
-            class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/80 flex flex-col justify-between hover:shadow-md hover:border-emerald-200 transition-all duration-300 group">
+            class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/80 flex flex-col justify-between hover:shadow-md hover:border-emerald-200 transition-colors duration-200 group">
             <div class="flex justify-between items-start mb-4 gap-2">
                 <div class="space-y-1 min-w-0 flex-1">
                     <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider block truncate">{{
@@ -85,12 +85,7 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
                     </h3>
                 </div>
 
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs
-                        {{ $stat->color === 'success' ? 'bg-emerald-50 text-emerald-600' : '' }}
-                        {{ $stat->color === 'warning' ? 'bg-amber-50 text-amber-600' : '' }}
-                        {{ $stat->color === 'danger' ? 'bg-rose-50 text-rose-600' : '' }}
-                        {{ $stat->color === 'primary' ? 'bg-teal-50 text-teal-700' : '' }}
-                        {{ $stat->color === 'info' ? 'bg-cyan-50 text-cyan-600' : '' }}">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs {{ $stat->color === 'success' ? 'bg-emerald-50 text-emerald-600' : '' }} {{ $stat->color === 'warning' ? 'bg-amber-50 text-amber-600' : '' }} {{ $stat->color === 'danger' ? 'bg-rose-50 text-rose-600' : '' }} {{ $stat->color === 'primary' ? 'bg-teal-50 text-teal-700' : '' }} {{ $stat->color === 'info' ? 'bg-cyan-50 text-cyan-600' : '' }}">
                     <span class="material-symbols-outlined text-xl font-medium">
                         {{ $materialIcon[$stat->icon] ?? 'analytics' }}
                     </span>
@@ -105,12 +100,7 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
                     @php
                     $barPct = max(15, min(100, ($val / $maxChartVal) * 100));
                     @endphp
-                    <div class="stat-mini-bar w-full rounded-t-sm transition-all duration-300
-                                {{ $stat->color === 'success' ? 'bg-emerald-400' : '' }}
-                                {{ $stat->color === 'warning' ? 'bg-amber-400' : '' }}
-                                {{ $stat->color === 'danger' ? 'bg-rose-400' : '' }}
-                                {{ $stat->color === 'primary' ? 'bg-teal-500' : '' }}
-                                {{ $stat->color === 'info' ? 'bg-cyan-400' : '' }}" data-height="{{ $barPct }}">
+                    <div class="stat-mini-bar w-full rounded-t-sm transition-colors duration-200 {{ $stat->color === 'success' ? 'bg-emerald-400' : '' }} {{ $stat->color === 'warning' ? 'bg-amber-400' : '' }} {{ $stat->color === 'danger' ? 'bg-rose-400' : '' }} {{ $stat->color === 'primary' ? 'bg-teal-500' : '' }} {{ $stat->color === 'info' ? 'bg-cyan-400' : '' }}" data-height="{{ $barPct }}">
                     </div>
                     @endforeach
                 </div>
@@ -122,7 +112,7 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
     {{-- ============================================================== --}}
     {{-- SECTION ANALYTICS & MULTI-GRAFIK PROFESIONAL --}}
     {{-- ============================================================== --}}
-    <div id="section-chart" class="space-y-5 transition-all duration-300">
+    <div id="section-chart" class="space-y-5 transition-colors duration-200">
 
         {{-- FILTER BAR GLOBAL UNTUK SELURUH GRAFIK & LOG --}}
         <div class="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-gray-200/80">
@@ -534,7 +524,7 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
     {{-- SECTION DATA TABLE LOGS --}}
     {{-- ============================================================== --}}
     <div id="section-table"
-        class="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden transition-all duration-300">
+        class="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden transition-colors duration-200">
         <div
             class="p-4 md:p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
@@ -687,27 +677,16 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
 
 @push('styles')
 <style>
-    .animate-fade-in {
-        animation: fadeIn 0.25s ease forwards;
-    }
 
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(4px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 </style>
 @endpush
 
 @push('scripts')
 <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
 <script>
+    if (typeof Chart !== 'undefined') {
+        Chart.defaults.animation = false;
+    }
     const rootEl = document.getElementById('dashboard-root');
     const chartUrl = "{{ route($routePrefix . 'chart-data') }}";
     const csrfToken = "{{ csrf_token() }}";
@@ -741,13 +720,12 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
             timeElement.textContent = now.toLocaleTimeString('id-ID', {
                 timeZone: branchTimezone,
                 hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
+                minute: '2-digit'
             }).replace(/\./g, ':');
         }
     }
     updateClock();
-    setInterval(updateClock, 1000);
+    setInterval(updateClock, 30000);
 
     function normalizeViewMode(mode) {
         if (mode === 'stats' || mode === 'table' || mode === 'summary_table') {
@@ -1694,7 +1672,7 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
                         syncTableWithFilter(activeFilter, startDate, endDate, divisionId);
                     }
                 } else {
-                    alert('Gagal memuat data grafik');
+                    if (typeof showToast === 'function') showToast('Gagal memuat data grafik.', 'error');
                 }
             })
             .catch(error => {
@@ -1714,11 +1692,11 @@ $analyticsJson = json_encode($chartDataResult ?? [], JSON_HEX_TAG | JSON_HEX_APO
         const endDate = document.getElementById('endDate').value;
         const divisionId = document.getElementById('divisionFilter')?.value || '';
         if (!startDate || !endDate) {
-            alert('Tanggal mulai dan akhir harus diisi!');
+            if (typeof showToast === 'function') showToast('Tanggal mulai dan akhir harus diisi!', 'warning');
             return;
         }
         if (startDate > endDate) {
-            alert('Tanggal mulai tidak boleh lebih besar dari tanggal akhir!');
+            if (typeof showToast === 'function') showToast('Tanggal mulai tidak boleh lebih besar dari tanggal akhir!', 'warning');
             return;
         }
         const urlParams = new URLSearchParams(window.location.search);

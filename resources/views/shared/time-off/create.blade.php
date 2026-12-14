@@ -34,7 +34,7 @@ $initialRequestType = old('request_type', 'full_day');
     <div class="md:hidden relative z-10 text-white pt-1.5">
         <div class="flex items-center justify-between px-4 h-12">
             <a href="{{ route('shared.time-off.index') }}"
-                class="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-95 transition"
+                class="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center text-white hover:bg-white/15 transition"
                 aria-label="Kembali">
                 <span class="material-symbols-outlined text-[22px]">arrow_back</span>
             </a>
@@ -430,7 +430,7 @@ $initialRequestType = old('request_type', 'full_day');
                         <label for="attachment_files"
                             class="group flex items-center gap-3 w-full px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-emerald-50/70 border border-dashed border-slate-300 hover:border-[#0F6A3A] cursor-pointer transition">
                             <span
-                                class="w-10 h-10 rounded-xl bg-emerald-100/80 text-[#0F6A3A] flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                                class="w-10 h-10 rounded-xl bg-emerald-100/80 text-[#0F6A3A] flex items-center justify-center shrink-0 transition">
                                 <span class="material-symbols-outlined text-[20px]">add_photo_alternate</span>
                             </span>
                             <div class="min-w-0 flex-1">
@@ -461,7 +461,7 @@ $initialRequestType = old('request_type', 'full_day');
                             Batal
                         </a>
                         <button id="submitTimeOffBtn" type="submit"
-                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 sm:py-2.5 rounded-xl bg-[#0F6A3A] hover:bg-[#0c552e] disabled:opacity-65 disabled:cursor-not-allowed active:scale-[0.99] text-white text-[15px] sm:text-sm font-extrabold shadow-sm shadow-emerald-900/15 transition cursor-pointer">
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 sm:py-2.5 rounded-xl bg-[#0F6A3A] hover:bg-[#0c552e] disabled:opacity-65 disabled:cursor-not-allowed text-white text-[15px] sm:text-sm font-extrabold shadow-sm shadow-emerald-900/15 transition cursor-pointer">
                             <span id="submitTimeOffIcon" class="material-symbols-outlined text-[18px]">send</span>
                             <span id="submitTimeOffText">Kirim Pengajuan</span>
                         </button>

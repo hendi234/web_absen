@@ -19,8 +19,8 @@
 {{-- ============================================ --}}
 {{-- MODAL APPROVE --}}
 {{-- ============================================ --}}
-<div id="approveModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-3xl p-6 lg:p-8 max-w-md w-full mx-4 shadow-2xl transform transition-all duration-300 scale-95 opacity-0" id="approveModalContent">
+<div id="approveModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden">
+    <div class="bg-white rounded-3xl p-6 lg:p-8 max-w-md w-full mx-4 shadow-2xl transform transition-colors duration-300 scale-95 opacity-0" id="approveModalContent">
         <div class="text-center">
             <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-emerald-400 to-green-500 flex items-center justify-center shadow-lg shadow-emerald-500/30 mb-4">
                 <span class="material-symbols-outlined text-4xl text-white">check_circle</span>
@@ -48,14 +48,14 @@
         </div>
 
         <div class="flex gap-3 mt-6">
-            <button onclick="closeApproveModal()" class="flex-1 px-6 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-all duration-300">
+            <button onclick="closeApproveModal()" class="flex-1 px-6 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-colors duration-300">
                 Batal
             </button>
             <form action="{{ route('admin.approvals.approve', $request->id) }}" method="POST" class="flex-1">
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="level" value="{{ $currentLevel }}">
-                <button type="submit" class="w-full px-6 py-3 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white font-bold rounded-xl transition-all duration-300 hover:scale-105 shadow-lg shadow-emerald-500/25">
+                <button type="submit" class="w-full px-6 py-3 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white font-bold rounded-xl transition-colors duration-300 shadow-lg shadow-emerald-500/25">
                     <span class="flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined text-base">check_circle</span>
                         Ya, Approve
@@ -69,8 +69,8 @@
 {{-- ============================================ --}}
 {{-- MODAL REJECT --}}
 {{-- ============================================ --}}
-<div id="rejectModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-3xl p-6 lg:p-8 max-w-md w-full mx-4 shadow-2xl transform transition-all duration-300 scale-95 opacity-0" id="rejectModalContent">
+<div id="rejectModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden">
+    <div class="bg-white rounded-3xl p-6 lg:p-8 max-w-md w-full mx-4 shadow-2xl transform transition-colors duration-300 scale-95 opacity-0" id="rejectModalContent">
         <div class="text-center">
             <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-red-400 to-red-500 flex items-center justify-center shadow-lg shadow-red-500/30 mb-4">
                 <span class="material-symbols-outlined text-4xl text-white">block</span>
@@ -103,14 +103,14 @@
         </div>
 
         <div class="flex gap-3 mt-6">
-            <button onclick="closeRejectModal()" class="flex-1 px-6 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-all duration-300">
+            <button onclick="closeRejectModal()" class="flex-1 px-6 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-colors duration-300">
                 Batal
             </button>
             <form action="{{ route('admin.approvals.reject', $request->id) }}" method="POST" class="flex-1">
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="level" value="{{ $currentLevel }}">
-                <button type="submit" class="w-full px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-bold rounded-xl transition-all duration-300 hover:scale-105 shadow-lg shadow-red-500/25">
+                <button type="submit" class="w-full px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-bold rounded-xl transition-colors duration-300 shadow-lg shadow-red-500/25">
                     <span class="flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined text-base">block</span>
                         Ya, Tolak
@@ -124,8 +124,8 @@
 {{-- ============================================ --}}
 {{-- MODAL RESET --}}
 {{-- ============================================ --}}
-<div id="resetModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-3xl p-6 lg:p-8 max-w-md w-full mx-4 shadow-2xl transform transition-all duration-300 scale-95 opacity-0" id="resetModalContent">
+<div id="resetModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden">
+    <div class="bg-white rounded-3xl p-6 lg:p-8 max-w-md w-full mx-4 shadow-2xl transform transition-colors duration-300 scale-95 opacity-0" id="resetModalContent">
         <div class="text-center">
             <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center shadow-lg shadow-yellow-500/30 mb-4">
                 <span class="material-symbols-outlined text-4xl text-white">refresh</span>
@@ -158,7 +158,7 @@
         </div>
 
         <div class="flex gap-3 mt-6">
-            <button onclick="closeResetModal()" class="flex-1 px-6 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-all duration-300">
+            <button onclick="closeResetModal()" class="flex-1 px-6 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-colors duration-300">
                 Batal
             </button>
             <form action="{{ route('admin.approvals.reset', $request->id) }}" method="POST" class="flex-1">
@@ -166,7 +166,7 @@
                 @method('PUT')
                 <input type="hidden" name="level" value="{{ $currentLevel }}">
                 <input type="hidden" name="tab" value="{{ request('tab', 'manager') }}">
-                <button type="submit" class="w-full px-6 py-3 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-bold rounded-xl transition-all duration-300 hover:scale-105 shadow-lg shadow-yellow-500/25">
+                <button type="submit" class="w-full px-6 py-3 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-bold rounded-xl transition-colors duration-300 shadow-lg shadow-yellow-500/25">
                     <span class="flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined text-base">refresh</span>
                         Ya, Reset

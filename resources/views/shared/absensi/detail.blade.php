@@ -10,9 +10,9 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 <div class="max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
 
     {{-- Tombol Kembali dengan Animasi --}}
-    <div class="animate-item transform -translate-x-8 opacity-0 transition-all duration-500 ease-out mb-4 sm:mb-6">
+    <div class="transition-colors mb-4 sm:mb-6">
         <a href="{{ route('shared.absensi.history') }}"
-            class="group inline-flex items-center gap-2 text-slate-600 hover:text-green-700 transition-all duration-300 hover:gap-3">
+            class="group inline-flex items-center gap-2 text-slate-600 hover:text-green-700 transition-colors duration-300 hover:gap-3">
             <span
                 class="material-symbols-outlined text-base group-hover:-translate-x-1 transition-transform">arrow_back</span>
             <span class="text-sm">Kembali ke Riwayat</span>
@@ -20,10 +20,9 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
     </div>
 
     {{-- Card Utama dengan Animasi Pop --}}
-    <div class="animate-item transform translate-y-8 opacity-0 transition-all duration-500 ease-out"
-        style="transition-delay: 0.1s">
+    <div class="transition-colors">
         <div
-            class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-lg border border-white/50 overflow-hidden hover:shadow-xl transition-all duration-300">
+            class="bg-white/80 rounded-2xl shadow-lg border border-white/50 overflow-hidden hover:shadow-xl transition-colors duration-300">
 
             {{-- Header dengan Gradient dan Animasi --}}
             <div
@@ -36,18 +35,18 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                         <div>
                             <h1 class="text-white font-bold text-lg sm:text-xl flex items-center gap-2">
                                 <span
-                                    class="material-symbols-outlined text-base sm:text-xl animate-pulse">event_note</span>
+                                    class="material-symbols-outlined text-base sm:text-xl">event_note</span>
                                 Detail Absensi
                             </h1>
-                            <p class="text-white/80 text-xs sm:text-sm mt-1 animate-fade-in">
+                            <p class="text-white/80 text-xs sm:text-sm mt-1">
                                 {{ \Carbon\Carbon::parse($absensi->tanggal)->translatedFormat('l, d F Y') }}
                             </p>
                         </div>
                         <div
-                            class="bg-white/20 rounded-full px-3 py-1 hover:scale-105 transition-transform duration-300">
+                            class="bg-white/20 rounded-full px-3 py-1 transition-transform duration-300">
                             <span class="text-white text-xs font-medium flex items-center gap-1">
                                 <span
-                                    class="w-2 h-2 rounded-full {{ $absensi->status ? 'bg-yellow-400 animate-pulse' : 'bg-green-400' }}"></span>
+                                    class="w-2 h-2 rounded-full {{ $absensi->status ? 'bg-yellow-400' : 'bg-green-400' }}"></span>
                                 {{ $absensi->status ? 'Sedang Bekerja' : 'Selesai' }}
                             </span>
                         </div>
@@ -95,13 +94,13 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                     <div class="space-y-4">
                         <div class="flex items-center gap-2 border-b border-slate-200 pb-2 group">
                             <span
-                                class="material-symbols-outlined text-green-700 text-lg group-hover:scale-110 transition-transform">login</span>
+                                class="material-symbols-outlined text-green-700 text-lg group- transition-transform">login</span>
                             <h3 class="font-semibold text-slate-700">Absen Masuk</h3>
                         </div>
 
                         {{-- Jam Masuk --}}
                         <div
-                            class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 hover:shadow-md transition-all duration-300 hover:scale-[1.02]">
+                            class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 hover:shadow-md transition-colors duration-300">
                             <p class="text-xs text-slate-500 mb-1 flex items-center gap-1">
                                 <span class="material-symbols-outlined text-sm">schedule</span>
                                 Jam Masuk
@@ -150,13 +149,19 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                                 <span class="material-symbols-outlined text-sm">photo_camera</span>
                                 Foto Saat Absen Masuk
                             </p>
-                            <div class="relative group cursor-pointer rounded-xl overflow-hidden photo-trigger shadow-md hover:shadow-xl transition-all duration-300"
+                            @if(\Illuminate\Support\Facades\Storage::disk('public')->exists($absensi->absenMasuk->foto))
+                            <div class="relative group cursor-pointer rounded-xl overflow-hidden photo-trigger shadow-md hover:shadow-xl transition-shadow duration-200"
                                 data-image="{{ asset('storage/' . $absensi->absenMasuk->foto) }}"
                                 data-caption="Foto Absen Masuk - {{ $absensi->absenMasuk && $absensi->absenMasuk->time_attendance ? \Carbon\Carbon::parse($absensi->absenMasuk->time_attendance)->timezone($timezone)->format('H:i:s') : '' }}">
                                 <img src="{{ asset('storage/' . $absensi->absenMasuk->foto) }}" alt="Foto Absen Masuk"
-                                    class="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-105"
-                                    onerror="this.src='https://ui-avatars.com/api/?name=Foto+Tidak+Ada&background=ef4444&color=fff'">
+                                    class="w-full h-48 object-cover transition-transform duration-300 group-">
                             </div>
+                            @else
+                            <div class="flex flex-col items-center justify-center gap-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 h-32">
+                                <span class="material-symbols-outlined text-slate-400 text-2xl">inventory_2</span>
+                                <span class="text-xs font-semibold text-slate-600">Foto diarsipkan</span>
+                            </div>
+                            @endif
                         </div>
                         @endif
 
@@ -176,10 +181,10 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
                             <a href="https://www.google.com/maps?q={{ $absensi->absenMasuk->latitude }},{{ $absensi->absenMasuk->longitude }}"
                                 target="_blank"
-                                class="group flex items-center justify-between p-3 bg-gradient-to-br from-green-50 to-green-100 rounded-xl hover:from-green-100 hover:to-green-200 transition-all duration-300 hover:shadow-md">
+                                class="group flex items-center justify-between p-3 bg-gradient-to-br from-green-50 to-green-100 rounded-xl hover:from-green-100 hover:to-green-200 transition-colors duration-300 hover:shadow-md">
                                 <div class="flex items-center gap-2">
                                     <span
-                                        class="material-symbols-outlined text-green-700 group-hover:animate-bounce">map</span>
+                                        class="material-symbols-outlined text-green-700">map</span>
                                     <span class="text-sm text-slate-600 group-hover:text-green-700">Lihat di Google
                                         Maps</span>
                                 </div>
@@ -194,13 +199,13 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                     <div class="space-y-4">
                         <div class="flex items-center gap-2 border-b border-slate-200 pb-2 group">
                             <span
-                                class="material-symbols-outlined text-orange-600 text-lg group-hover:scale-110 transition-transform">logout</span>
+                                class="material-symbols-outlined text-orange-600 text-lg group- transition-transform">logout</span>
                             <h3 class="font-semibold text-slate-700">Absen Keluar</h3>
                         </div>
 
                         {{-- Jam Keluar --}}
                         <div
-                            class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 hover:shadow-md transition-all duration-300 hover:scale-[1.02]">
+                            class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 hover:shadow-md transition-colors duration-300">
                             <p class="text-xs text-slate-500 mb-1 flex items-center gap-1">
                                 <span class="material-symbols-outlined text-sm">schedule</span>
                                 Jam Keluar
@@ -240,13 +245,19 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                                 <span class="material-symbols-outlined text-sm">photo_camera</span>
                                 Foto Saat Absen Keluar
                             </p>
-                            <div class="relative group cursor-pointer rounded-xl overflow-hidden photo-trigger shadow-md hover:shadow-xl transition-all duration-300"
+                            @if(\Illuminate\Support\Facades\Storage::disk('public')->exists($fotoPulang))
+                            <div class="relative group cursor-pointer rounded-xl overflow-hidden photo-trigger shadow-md hover:shadow-xl transition-shadow duration-200"
                                 data-image="{{ asset('storage/' . $fotoPulang) }}"
                                 data-caption="Foto Absen Keluar - {{ $jamPulangText }}">
                                 <img src="{{ asset('storage/' . $fotoPulang) }}" alt="Foto Absen Keluar"
-                                    class="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-105"
-                                    onerror="this.src='https://ui-avatars.com/api/?name=Foto+Tidak+Ada&background=ef4444&color=fff'">
+                                    class="w-full h-48 object-cover transition-transform duration-300 group-">
                             </div>
+                            @else
+                            <div class="flex flex-col items-center justify-center gap-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 h-32">
+                                <span class="material-symbols-outlined text-slate-400 text-2xl">inventory_2</span>
+                                <span class="text-xs font-semibold text-slate-600">Foto diarsipkan</span>
+                            </div>
+                            @endif
                         </div>
                         @endif
 
@@ -266,10 +277,10 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
                             <a href="https://www.google.com/maps?q={{ $lokasiPulang['lat'] }},{{ $lokasiPulang['long'] }}"
                                 target="_blank"
-                                class="group flex items-center justify-between p-3 bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl hover:from-orange-100 hover:to-orange-200 transition-all duration-300 hover:shadow-md">
+                                class="group flex items-center justify-between p-3 bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl hover:from-orange-100 hover:to-orange-200 transition-colors duration-300 hover:shadow-md">
                                 <div class="flex items-center gap-2">
                                     <span
-                                        class="material-symbols-outlined text-orange-600 group-hover:animate-bounce">map</span>
+                                        class="material-symbols-outlined text-orange-600">map</span>
                                     <span class="text-sm text-slate-600 group-hover:text-orange-600">Lihat di Google
                                         Maps</span>
                                 </div>
@@ -286,9 +297,9 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
                     {{-- Absen Masuk --}}
                     <div
-                        class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 transform transition-all duration-300 hover:scale-[1.02]">
+                        class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 transform transition-colors duration-300">
                         <div class="flex items-center gap-2 mb-3">
-                            <span class="material-symbols-outlined text-green-700 animate-pulse">login</span>
+                            <span class="material-symbols-outlined text-green-700">login</span>
                             <h3 class="font-semibold text-slate-700">Absen Masuk</h3>
                         </div>
 
@@ -344,7 +355,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                                     data-caption="Foto Absen Masuk">
                                     <img src="{{ asset('storage/' . $absensi->absenMasuk->foto) }}"
                                         alt="Foto Absen Masuk"
-                                        class="w-full h-40 object-cover transition-transform duration-500 group-hover:scale-105"
+                                        class="w-full h-40 object-cover transition-transform duration-500 group-"
                                         onerror="this.src='https://ui-avatars.com/api/?name=Foto+Tidak+Ada&background=ef4444&color=fff'">
                                 </div>
                             </div>
@@ -366,7 +377,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
                             <a href="https://www.google.com/maps?q={{ $absensi->absenMasuk->latitude }},{{ $absensi->absenMasuk->longitude }}"
                                 target="_blank"
-                                class="flex items-center justify-between p-3 bg-white rounded-xl hover:bg-green-100 transition-all duration-300 group">
+                                class="flex items-center justify-between p-3 bg-white rounded-xl hover:bg-green-100 transition-colors duration-300 group">
                                 <span class="text-sm text-slate-600 group-hover:text-green-700">📍 Lihat Lokasi</span>
                                 <span
                                     class="material-symbols-outlined text-sm text-slate-400 group-hover:translate-x-1 transition-transform">open_in_new</span>
@@ -377,9 +388,9 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
                     {{-- Absen Keluar --}}
                     <div
-                        class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 transform transition-all duration-300 hover:scale-[1.02]">
+                        class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 transform transition-colors duration-300">
                         <div class="flex items-center gap-2 mb-3">
-                            <span class="material-symbols-outlined text-orange-600 animate-pulse">logout</span>
+                            <span class="material-symbols-outlined text-orange-600">logout</span>
                             <h3 class="font-semibold text-slate-700">Absen Keluar</h3>
                         </div>
 
@@ -424,7 +435,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                                 <div class="relative group cursor-pointer rounded-xl overflow-hidden photo-trigger shadow-md"
                                     data-image="{{ asset('storage/' . $fotoPulang) }}" data-caption="Foto Absen Keluar">
                                     <img src="{{ asset('storage/' . $fotoPulang) }}" alt="Foto Absen Keluar"
-                                        class="w-full h-40 object-cover transition-transform duration-500 group-hover:scale-105"
+                                        class="w-full h-40 object-cover transition-transform duration-500 group-"
                                         onerror="this.src='https://ui-avatars.com/api/?name=Foto+Tidak+Ada&background=ef4444&color=fff'">
                                 </div>
                             </div>
@@ -444,7 +455,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
                             <a href="https://www.google.com/maps?q={{ $lokasiPulang['lat'] }},{{ $lokasiPulang['long'] }}"
                                 target="_blank"
-                                class="flex items-center justify-between p-3 bg-white rounded-xl hover:bg-orange-100 transition-all duration-300 group">
+                                class="flex items-center justify-between p-3 bg-white rounded-xl hover:bg-orange-100 transition-colors duration-300 group">
                                 <span class="text-sm text-slate-600 group-hover:text-orange-600">📍 Lihat Lokasi</span>
                                 <span
                                     class="material-symbols-outlined text-sm text-slate-400 group-hover:translate-x-1 transition-transform">open_in_new</span>
@@ -455,10 +466,10 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
                     {{-- Durasi Kerja --}}
                     <div
-                        class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 transform transition-all duration-300 hover:scale-[1.02]">
+                        class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 transform transition-colors duration-300">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-green-700 animate-spin-slow">timer</span>
+                                <span class="material-symbols-outlined text-green-700">timer</span>
                                 <span class="font-semibold text-slate-700">Durasi Kerja</span>
                             </div>
                             <span class="text-lg font-bold text-green-700">
@@ -471,12 +482,12 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                 {{-- Durasi Kerja (Desktop) --}}
                 <div class="hidden md:block mt-6 pt-6 border-t border-slate-200">
                     <div
-                        class="group flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl hover:shadow-md transition-all duration-300 hover:scale-[1.01]">
+                        class="group flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl hover:shadow-md transition-colors duration-300">
                         <div class="flex items-center gap-3">
                             <div
-                                class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                                class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center group- transition-transform duration-300">
                                 <span
-                                    class="material-symbols-outlined text-green-700 text-xl animate-pulse">timer</span>
+                                    class="material-symbols-outlined text-green-700 text-xl">timer</span>
                             </div>
                             <div>
                                 <p class="text-xs text-slate-500">Durasi Kerja</p>
@@ -490,7 +501,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                             <span
                                 class="text-xs px-3 py-1.5 rounded-full font-medium flex items-center gap-1 {{ $absensi->status ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700' }}">
                                 <span
-                                    class="w-1.5 h-1.5 rounded-full {{ $absensi->status ? 'bg-yellow-500 animate-pulse' : 'bg-green-500' }}"></span>
+                                    class="w-1.5 h-1.5 rounded-full {{ $absensi->status ? 'bg-yellow-500' : 'bg-green-500' }}"></span>
                                 {{ $absensi->status ? 'Sedang Bekerja' : 'Selesai' }}
                             </span>
                         </div>
@@ -503,70 +514,29 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 </div>
 
 {{-- Modal untuk melihat foto fullscreen dengan animasi --}}
-<div id="photoModal" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-md transition-all duration-300">
+<div id="photoModal" class="fixed inset-0 z-50 hidden bg-black/95 transition-colors duration-300">
     <div class="flex flex-col items-center justify-center min-h-screen p-4">
         <div class="relative w-full max-w-4xl">
             <button onclick="closePhotoModal()"
-                class="absolute -top-12 right-0 text-white/80 hover:text-white transition-all duration-300 hover:scale-110 hover:rotate-90">
+                class="absolute -top-12 right-0 text-white/80 hover:text-white transition-colors duration-300 hover:rotate-90">
                 <span class="material-symbols-outlined text-3xl">close</span>
             </button>
             <img id="modalPhotoImage" src="" alt=""
                 class="w-full h-auto rounded-2xl shadow-2xl max-h-[80vh] object-contain animate-modal-pop">
-            <p id="modalPhotoCaption" class="text-center text-white/80 mt-4 text-sm animate-fade-in"></p>
+            <p id="modalPhotoCaption" class="text-center text-white/80 mt-4 text-sm"></p>
         </div>
     </div>
 </div>
 
 <style>
-    @keyframes fade-in {
-        from {
-            opacity: 0;
-            transform: translateY(10px);
-        }
 
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 
-    @keyframes spin-slow {
-        from {
-            transform: rotate(0deg);
-        }
 
-        to {
-            transform: rotate(360deg);
-        }
-    }
 
-    @keyframes modal-pop {
-        0% {
-            opacity: 0;
-            transform: scale(0.9);
-        }
-
-        100% {
-            opacity: 1;
-            transform: scale(1);
-        }
-    }
-
-    .animate-fade-in {
-        animation: fade-in 0.5s ease-out;
-    }
-
-    .animate-spin-slow {
-        animation: spin-slow 3s linear infinite;
-    }
 
     .animate-modal-pop {
-        animation: modal-pop 0.3s ease-out;
     }
 
-    .animate-item {
-        transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-    }
 
     .-translate-x-8 {
         transform: translateX(-2rem);
@@ -624,20 +594,10 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
         width: 100%;
         height: 3px;
         background: linear-gradient(90deg, transparent, #166534, #059669, transparent);
-        animation: loadingBar 0.5s ease-out forwards;
         z-index: 9999;
         pointer-events: none;
     }
 
-    @keyframes loadingBar {
-        0% {
-            transform: translateX(-100%);
-        }
-
-        100% {
-            transform: translateX(100%);
-        }
-    }
 
     #photoModal {
         transition: opacity 0.3s ease;
@@ -672,27 +632,6 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
 @push('scripts')
 <script>
-    (function () {
-        function startStaggeredAnimation() {
-            const animatedItems = document.querySelectorAll('.animate-item');
-            animatedItems.forEach((item, index) => {
-                const existingDelay = item.style.transitionDelay;
-                if (!existingDelay || existingDelay === '0s') {
-                    const delay = index === 0 ? 0.05 : (index * 0.12);
-                    item.style.transitionDelay = `${delay}s`;
-                }
-                setTimeout(() => {
-                    item.classList.remove('-translate-x-8', 'translate-y-8', 'opacity-0');
-                    item.classList.add('translate-x-0', 'translate-y-0', 'opacity-100');
-                }, 50);
-            });
-        }
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', startStaggeredAnimation);
-        } else {
-            startStaggeredAnimation();
-        }
-    })();
 
     function showPhotoModal(imageUrl, caption) {
         var modal = document.getElementById('photoModal');

@@ -51,11 +51,9 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
     }
 
     .oval-dash-ring {
-        animation: ovalDashSpin 1.6s linear infinite;
     }
 
     .oval-dash-ring.is-verified {
-        animation: none;
     }
 
     @media (max-width: 767px) {
@@ -80,7 +78,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
 @section('content')
 {{-- SUCCESS OVERLAY --}}
 <div id="success-overlay"
-    class="hidden fixed inset-0 bg-slate-50 z-[99999] flex flex-col items-center justify-center px-6 animate-fade-in">
+    class="hidden fixed inset-0 bg-slate-50 z-[99999] flex flex-col items-center justify-center px-6">
     <div class="relative mb-8">
         <svg class="absolute -top-6 -left-6 w-6 h-6 text-emerald-400 sparkle" fill="currentColor" viewBox="0 0 24 24">
             <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
@@ -132,7 +130,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
         </div>
         @include('shared.absensi.components.oval-scanner-overlay', ['suffix' => 'mobile', 'labelClock' => 'Absen Masuk'])
         <a href="{{ route('dashboard') }}" onclick="window.stopCameraMobileInit?.()"
-            class="absolute top-6 left-4 z-50 w-10 h-10 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center text-white hover:bg-black/70 active:scale-95 transition-all">
+            class="absolute top-6 left-4 z-50 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors">
             <span class="material-symbols-outlined text-xl">arrow_back</span>
         </a>
         <div id="camera-error-mobile"
@@ -149,22 +147,22 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
         <canvas id="preview-canvas-mobile"></canvas>
         <div id="scan-line-anim-mobile" class="scan-line"></div>
         <div class="absolute top-6 w-full flex justify-center z-30">
-            <span id="scanner-text-mobile" class="hud-badge animate-pulse">Memindai Wajah...</span>
+            <span id="scanner-text-mobile" class="hud-badge">Memindai Wajah...</span>
         </div>
         <div id="error-box-mobile"
-            class="hidden absolute top-16 left-1/2 -translate-x-1/2 bg-red-600 text-white w-[85%] max-w-sm p-4 rounded-xl shadow-2xl animate-fade-in z-30 flex items-center gap-3 justify-center">
+            class="hidden absolute top-16 left-1/2 -translate-x-1/2 bg-red-600 text-white w-[85%] max-w-sm p-4 rounded-xl shadow-2xl z-30 flex items-center gap-3 justify-center">
             <span class="material-symbols-outlined text-2xl">error</span>
             <p id="error-text-scan-mobile" class="text-sm font-bold text-center"></p>
         </div>
         <div id="action-buttons-mobile" class="hidden absolute bottom-10 w-full flex flex-col gap-3 px-6 z-30">
             <button type="button" id="retakeBtnMobile"
-                class="w-full py-4 bg-white text-slate-800 font-bold rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-2">
+                class="w-full py-4 bg-white text-slate-800 font-bold rounded-xl shadow-lg flex items-center justify-center gap-2">
                 <span class="material-symbols-outlined">refresh</span> Foto Ulang
             </button>
         </div>
     </div>
 
-    <div id="confirmation-fullscreen" class="hidden fixed inset-0 bg-slate-50 z-[100] w-full">
+    <div id="confirmation-fullscreen" class="hidden fixed inset-0 bg-slate-50 z-[100] w-full overflow-y-auto overscroll-contain">
         <div class="bg-[#0F6A3A] text-white pt-5 pb-8 px-5 rounded-b-[2rem] shadow-lg relative w-full">
             <button type="button" id="retakeBtnPhotoMobile"
                 class="flex items-center gap-1.5 border border-white/50 text-white px-4 py-1.5 rounded-full text-xs font-medium hover:bg-white/10 transition-colors">
@@ -187,7 +185,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
         </div>
 
         <div id="error-alert-mobile"
-            class="hidden mx-4 mt-7 bg-red-50 border-l-4 border-red-500 p-3.5 rounded-r-xl shadow-sm animate-slide-down">
+            class="hidden mx-4 mt-7 bg-red-50 border-l-4 border-red-500 p-3.5 rounded-r-xl shadow-sm">
             <div class="flex items-start gap-2.5">
                 <span class="material-symbols-outlined text-red-500 text-lg mt-0.5">error</span>
                 <div>
@@ -262,13 +260,13 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     </div>
                     <div class="bg-slate-50 rounded-xl p-3 mb-4 border border-slate-100">
                         <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Keterangan <span
-                                class="text-red-500 normal-case">(Wajib diisi)</span></p>
+                                id="keterangan-badge-mobile" class="text-slate-400 font-normal normal-case">(Opsional)</span></p>
                         <textarea name="desc" id="keterangan-mobile" rows="2"
                             class="w-full bg-transparent text-sm text-slate-700 focus:outline-none resize-none placeholder-slate-400"
-                            placeholder="Contoh: WFH, Kunjungan Client, dll." required></textarea>
+                            placeholder="Contoh: WFH, Kunjungan Client, dll."></textarea>
                     </div>
                     <button type="submit" id="submitBtnMobile"
-                        class="w-full py-3.5 bg-gradient-to-r from-[#0F6A3A] to-[#0A4D2A] hover:from-[#0A4D2A] hover:to-[#08381F] text-white font-bold rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 text-sm">
+                        class="w-full py-3.5 bg-gradient-to-r from-[#0F6A3A] to-[#0A4D2A] hover:from-[#0A4D2A] hover:to-[#08381F] text-white font-bold rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 text-sm">
                         <span class="material-symbols-outlined text-lg">login</span> Kirim Absen Masuk
                     </button>
                 </div>
@@ -280,10 +278,9 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
     {{-- DESKTOP / TABLET (>= md) --}}
     <div class="hidden md:block">
         <div class="w-full max-w-7xl mx-auto px-4 lg:px-8 py-6 lg:py-8">
-            <div class="header-section text-center mb-6 sm:mb-8"
-                style="opacity: 0; animation: fadeUp 0.4s ease forwards 0s;">
+            <div class="header-section text-center mb-6 sm:mb-8">
                 <div
-                    class="inline-flex items-center px-3 py-1 bg-green-50 text-green-700 rounded-full mb-3 hover:scale-105 transition-transform duration-300">
+                    class="inline-flex items-center px-3 py-1 bg-green-50 text-green-700 rounded-full mb-3 transition-transform duration-300">
                     <span class="material-symbols-outlined text-sm mr-1">login</span>
                     <span class="text-xs font-medium">Form Absensi</span>
                 </div>
@@ -301,39 +298,39 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             </div>
             @endif
 
-            <div class="main-card" style="opacity: 0; animation: fadeUp 0.4s ease forwards 0.05s;">
+            <div class="main-card">
                 <div
-                    class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-lg border border-white/50 overflow-hidden hover:shadow-xl transition-all duration-300">
+                    class="bg-white/80 rounded-2xl shadow-lg border border-white/50 overflow-hidden hover:shadow-xl transition-colors duration-300">
                     <div
                         class="bg-gradient-to-r from-green-50 to-emerald-50 px-3 sm:px-6 py-3 border-b overflow-x-auto">
                         <div class="flex justify-between items-center min-w-[220px] max-w-md mx-auto">
                             <div class="text-center flex-shrink-0 group cursor-pointer"
                                 onclick="scrollToSection('section-location')">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center mx-auto mb-1 transition-all duration-300 step-icon"
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center mx-auto mb-1 transition-colors duration-300 step-icon"
                                     id="step-location-icon">
                                     <span class="material-symbols-outlined text-sm">location_on</span>
                                 </div>
-                                <p class="text-[10px] sm:text-xs transition-all duration-300 step-text"
+                                <p class="text-[10px] sm:text-xs transition-colors duration-300 step-text"
                                     id="step-location-text">Lokasi</p>
                             </div>
-                            <div class="flex-1 h-0.5 mx-2 transition-all duration-500 step-line" id="line1"></div>
+                            <div class="flex-1 h-0.5 mx-2 transition-colors duration-500 step-line" id="line1"></div>
                             <div class="text-center flex-shrink-0 group cursor-pointer"
                                 onclick="scrollToSection('section-photo')">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center mx-auto mb-1 transition-all duration-300 step-icon"
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center mx-auto mb-1 transition-colors duration-300 step-icon"
                                     id="step-photo-icon">
                                     <span class="material-symbols-outlined text-sm">camera</span>
                                 </div>
-                                <p class="text-[10px] sm:text-xs transition-all duration-300 step-text"
+                                <p class="text-[10px] sm:text-xs transition-colors duration-300 step-text"
                                     id="step-photo-text">Foto</p>
                             </div>
-                            <div class="flex-1 h-0.5 mx-2 transition-all duration-500 step-line" id="line2"></div>
+                            <div class="flex-1 h-0.5 mx-2 transition-colors duration-500 step-line" id="line2"></div>
                             <div class="text-center flex-shrink-0 group cursor-pointer"
                                 onclick="scrollToSection('section-desc')">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center mx-auto mb-1 transition-all duration-300 step-icon"
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center mx-auto mb-1 transition-colors duration-300 step-icon"
                                     id="step-desc-icon">
                                     <span class="material-symbols-outlined text-sm">description</span>
                                 </div>
-                                <p class="text-[10px] sm:text-xs transition-all duration-300 step-text"
+                                <p class="text-[10px] sm:text-xs transition-colors duration-300 step-text"
                                     id="step-desc-text">Keterangan</p>
                             </div>
                         </div>
@@ -341,7 +338,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
 
                     <div class="p-4 sm:p-6 lg:p-8">
                         <div id="error-alert-desktop"
-                            class="hidden mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm animate-slide-down">
+                            class="hidden mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm">
                             <div class="flex items-start gap-3">
                                 <span class="material-symbols-outlined text-red-500 mt-0.5">error</span>
                                 <div>
@@ -358,21 +355,20 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                             <input type="hidden" id="location_name-desktop" name="location_name">
 
                             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-                                <div class="scroll-section order-2 lg:order-1 flex flex-col" id="section-photo"
-                                    style="opacity: 0; animation: fadeUp 0.4s ease forwards 0.15s;">
+                                <div class="scroll-section order-2 lg:order-1 flex flex-col" id="section-photo">
                                     <label class="block text-sm font-semibold text-slate-700 mb-3 group label-foto"
                                         id="labelFoto">
                                         <span
-                                            class="material-symbols-outlined text-base align-middle mr-1 text-emerald-600 group-hover:animate-bounce">camera_alt</span>
+                                            class="material-symbols-outlined text-base align-middle mr-1 text-emerald-600">camera_alt</span>
                                         Foto Selfie <span class="text-red-500 text-xs">(Wajib)</span>
                                     </label>
                                     <div
-                                        class="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl p-4 border border-slate-200 hover:shadow-md transition-all duration-300 flex-1 flex flex-col justify-center">
-                                        <div id="camera-preview-desktop" class="hidden animate-fade-in-up">
+                                        class="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl p-4 border border-slate-200 hover:shadow-md transition-colors duration-300 flex-1 flex flex-col justify-center">
+                                        <div id="camera-preview-desktop" class="hidden">
                                             <div class="relative bg-slate-900 rounded-lg overflow-hidden mb-3 shadow-xl mx-auto w-full"
                                                 id="video-container-desktop" style="aspect-ratio: 4/3; min-height: 390px;">
                                                 <div id="camera-loading-desktop"
-                                                    class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 z-20 transition-all duration-300">
+                                                    class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 z-20 transition-colors duration-300">
                                                     <div
                                                         class="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-2">
                                                     </div>
@@ -386,21 +382,21 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                                                     class="absolute top-0 left-0 w-full h-full object-cover hidden"></canvas>
                                                 @include('shared.absensi.components.oval-scanner-overlay', ['suffix' => 'desktop', 'labelClock' => 'Absen Masuk'])
                                                 <div id="error-box-desktop"
-                                                    class="hidden absolute top-14 left-1/2 -translate-x-1/2 bg-red-600 text-white w-[85%] max-w-sm p-4 rounded-xl shadow-2xl animate-fade-in z-30 flex items-center gap-3 justify-center">
+                                                    class="hidden absolute top-14 left-1/2 -translate-x-1/2 bg-red-600 text-white w-[85%] max-w-sm p-4 rounded-xl shadow-2xl z-30 flex items-center gap-3 justify-center">
                                                     <span class="material-symbols-outlined text-2xl">error</span>
                                                     <p id="error-text-scan-desktop"
                                                         class="text-sm font-bold text-center"></p>
                                                 </div>
                                             </div>
                                         </div>
-                                        <div id="photo-result-desktop" class="hidden text-center animate-fade-in-up">
+                                        <div id="photo-result-desktop" class="hidden text-center">
                                             <div class="relative inline-block mb-3 group w-full"
                                                 style="max-width:100%;">
                                                 <img id="photo-desktop" src="" alt="Foto Selfie"
-                                                    class="rounded-lg shadow-lg max-w-full h-auto transition-transform duration-300 group-hover:scale-105 photo-result-img mx-auto"
+                                                    class="rounded-lg shadow-lg max-w-full h-auto transition-transform duration-300 group- photo-result-img mx-auto"
                                                     style="max-height: 400px; width: auto; object-fit: contain;">
                                                 <button type="button" id="retakeBtnDesktop"
-                                                    class="absolute top-2 right-2 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all duration-300 hover:scale-110 hover:rotate-180">
+                                                    class="absolute top-2 right-2 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center shadow-lg transition-colors duration-300 hover:rotate-180">
                                                     <span class="material-symbols-outlined text-sm">refresh</span>
                                                 </button>
                                             </div>
@@ -412,9 +408,9 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                                         </div>
                                         <div id="camera-start-desktop" class="text-center">
                                             <button type="button" id="startCameraBtnDesktop"
-                                                class="group w-full px-6 py-3 bg-gradient-to-r from-emerald-600 to-green-700 hover:from-emerald-700 hover:to-green-800 text-white rounded-lg transition-all duration-300 flex items-center justify-center gap-2 mx-auto text-sm hover:scale-105 hover:shadow-xl">
+                                                class="group w-full px-6 py-3 bg-gradient-to-r from-emerald-600 to-green-700 hover:from-emerald-700 hover:to-green-800 text-white rounded-lg transition-colors duration-300 flex items-center justify-center gap-2 mx-auto text-sm hover:shadow-xl">
                                                 <span
-                                                    class="material-symbols-outlined text-base group-hover:animate-pulse">videocam</span>
+                                                    class="material-symbols-outlined text-base">videocam</span>
                                                 Buka Kamera
                                             </button>
                                             <p
@@ -433,7 +429,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                                             </div>
                                         </div>
                                         <div id="photoWarningDesktop"
-                                            class="hidden mt-2 text-red-600 text-sm text-center animate-fade-in"></div>
+                                            class="hidden mt-2 text-red-600 text-sm text-center"></div>
                                         <input type="hidden" id="foto_base64-desktop" name="foto" required>
                                         <input type="hidden" id="photo_taken-desktop" value="0">
                                         <input type="hidden" id="face_confirmed-desktop" value="0">
@@ -442,49 +438,47 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                                 </div>
 
                                 <div class="order-1 lg:order-2 flex flex-col gap-6">
-                                    <div class="scroll-section" id="section-location"
-                                        style="opacity: 0; animation: fadeUp 0.4s ease forwards 0.1s;">
+                                    <div class="scroll-section" id="section-location">
                                         <label class="block text-sm font-semibold text-slate-700 mb-3 group">
                                             <span
-                                                class="material-symbols-outlined text-base align-middle mr-1 text-green-700 group-hover:animate-bounce">location_on</span>
+                                                class="material-symbols-outlined text-base align-middle mr-1 text-green-700">location_on</span>
                                             Lokasi Absen
                                         </label>
                                         <div
-                                            class="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl p-4 border border-slate-200 hover:shadow-md transition-all duration-300">
+                                            class="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl p-4 border border-slate-200 hover:shadow-md transition-colors duration-300">
                                             <div class="flex flex-col sm:flex-row gap-2">
                                                 <button type="button" id="getLocationBtnDesktop"
-                                                    class="group w-full sm:w-auto px-4 py-2 bg-gradient-to-r from-green-700 to-emerald-600 hover:from-green-800 hover:to-emerald-700 text-white rounded-lg transition-all duration-300 flex items-center justify-center gap-2 text-sm hover:scale-105 hover:shadow-lg">
+                                                    class="group w-full sm:w-auto px-4 py-2 bg-gradient-to-r from-green-700 to-emerald-600 hover:from-green-800 hover:to-emerald-700 text-white rounded-lg transition-colors duration-300 flex items-center justify-center gap-2 text-sm hover:shadow-lg">
                                                     <span
-                                                        class="material-symbols-outlined text-base group-hover:animate-pulse">my_location</span>
+                                                        class="material-symbols-outlined text-base">my_location</span>
                                                     Perbarui Lokasi
                                                 </button>
                                                 <button type="button" id="openGoogleMapsBtnDesktop"
-                                                    class="group w-full sm:w-auto px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-lg transition-all duration-300 flex items-center justify-center gap-2 text-sm hover:scale-105 hover:shadow-lg"
+                                                    class="group w-full sm:w-auto px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-lg transition-colors duration-300 flex items-center justify-center gap-2 text-sm hover:shadow-lg"
                                                     style="display: none;">
                                                     <span
-                                                        class="material-symbols-outlined text-base group-hover:animate-bounce">map</span>
+                                                        class="material-symbols-outlined text-base">map</span>
                                                     Lihat di Google Maps
                                                 </button>
                                             </div>
-                                            <div id="locationStatusDesktop" class="mt-2 text-xs animate-fade-in"></div>
+                                            <div id="locationStatusDesktop" class="mt-2 text-xs"></div>
                                             <div id="address-info-desktop"
-                                                class="mt-2 text-xs text-slate-600 hidden break-words bg-white/50 p-2 rounded-lg animate-slide-down border border-slate-200">
+                                                class="mt-2 text-xs text-slate-600 hidden break-words bg-white/50 p-2 rounded-lg border border-slate-200">
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div class="scroll-section flex-1" id="section-desc"
-                                        style="opacity: 0; animation: fadeUp 0.4s ease forwards 0.2s;">
+                                    <div class="scroll-section flex-1" id="section-desc">
                                         <label class="block text-xs font-semibold text-slate-700 mb-2 group">
                                             <span
-                                                class="material-symbols-outlined text-base align-middle mr-1 text-purple-500 group-hover:animate-bounce">description</span>
-                                            Keterangan <span class="text-red-500 text-[10px]">(Wajib)</span>
+                                                class="material-symbols-outlined text-base align-middle mr-1 text-purple-500">description</span>
+                                            Keterangan <span id="keterangan-badge-desktop" class="text-slate-400 font-normal text-[10px]">(Opsional)</span>
                                         </label>
                                         <div
-                                            class="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl p-4 border border-slate-200 hover:shadow-md transition-all duration-300 h-full flex flex-col">
+                                            class="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl p-4 border border-slate-200 hover:shadow-md transition-colors duration-300 h-full flex flex-col">
                                             <textarea name="desc" id="keterangan-desktop" rows="4"
-                                                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all duration-300 text-sm placeholder-slate-400 flex-1"
-                                                placeholder="Contoh: WFH, Kunjungan Client, dll." required></textarea>
+                                                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-colors duration-300 text-sm placeholder-slate-400 flex-1"
+                                                placeholder="Contoh: WFH, Kunjungan Client, dll."></textarea>
                                             <div class="flex justify-between items-center mt-2">
                                                 <p class="text-[10px] text-slate-400 flex items-center gap-1">
                                                     <span class="material-symbols-outlined text-xs">info</span> Maksimal
@@ -500,15 +494,14 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
 
                             <div id="submitStatusMessageDesktop" class="mt-2 text-center text-sm min-h-[20px]"></div>
 
-                            <div class="flex flex-col sm:flex-row gap-3 justify-center pt-6 border-t border-slate-200 mt-6"
-                                style="opacity: 0; animation: fadeUp 0.4s ease forwards 0.25s;">
+                            <div class="flex flex-col sm:flex-row gap-3 justify-center pt-6 border-t border-slate-200 mt-6">
                                 <button type="submit" id="submitBtnDesktop"
-                                    class="group px-6 py-3 bg-gray-400 text-white rounded-xl transition-all duration-300 flex items-center justify-center gap-2 shadow-lg text-sm cursor-not-allowed"
+                                    class="group px-6 py-3 bg-gray-400 text-white rounded-xl transition-colors duration-300 flex items-center justify-center gap-2 shadow-lg text-sm cursor-not-allowed"
                                     disabled>
                                     <span class="material-symbols-outlined text-base">login</span> Kirim Absen Masuk
                                 </button>
                                 <a href="{{ route('shared.absensi.index') }}"
-                                    class="group px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 text-sm hover:scale-105">
+                                    class="group px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl transition-colors duration-300 flex items-center justify-center gap-2 text-sm">
                                     <span
                                         class="material-symbols-outlined text-base group-hover:-translate-x-1 transition-transform">arrow_back</span>
                                     Kembali
@@ -548,7 +541,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             }
             setTimeout(() => {
                 window.location.replace('{{ route(Auth::user()->dashboardRouteName() ?? "dashboard") }}');
-            }, 250);
+            }, 150);
         };
 
         let cachedLocationShared = null;
@@ -738,6 +731,15 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     dashArray: '14 10',
                     dashFilter: 'drop-shadow(0 0 10px rgba(251, 113, 133, 0.8))',
                     verified: false
+                },
+                warning: {
+                    pillBg: 'rgba(120, 53, 15, 0.92)',
+                    pillBorder: 'rgba(251, 191, 36, 0.85)',
+                    pillText: '#fef3c7',
+                    accent: '#fbbf24',
+                    dashArray: '14 10',
+                    dashFilter: 'drop-shadow(0 0 10px rgba(251, 191, 36, 0.8))',
+                    verified: false
                 }
             };
             const p = palette[state] || palette.detecting;
@@ -879,6 +881,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
 
                 const runLoop = async () => {
                     if (!autoActiveMobile || !streamMobile || liveView.classList.contains('hidden')) return;
+                    let nextDelay = 200;
                     if (window.FaceVerifier?.verifyLive && video.readyState >= 2 && video.videoWidth > 0) {
                         try {
                             const result = await window.FaceVerifier.verifyLive(video);
@@ -888,15 +891,21 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                                 setOvalStatus('mobile', 'matched', 'WAJAH TERVERIFIKASI!');
                                 setTimeout(() => capturePhotoMobile(true), 220);
                                 return;
+                            } else if (result?.status === 'too_dark' || result?.status === 'too_bright') {
+                                setOvalStatus('mobile', 'warning', result.message);
+                                nextDelay = 260;
+                            } else if (result?.status === 'reposition') {
+                                setOvalStatus('mobile', 'detecting', result.message);
                             } else if (result?.status === 'mismatch') {
                                 setOvalStatus('mobile', 'mismatch', 'WAJAH TIDAK DIKENALI');
+                                nextDelay = 380;
                             } else if (result?.status === 'no_face') {
                                 setOvalStatus('mobile', 'detecting', 'MENDETEKSI WAJAH...');
                             }
                         } catch { }
                     }
                     if (autoActiveMobile) {
-                        autoTimerMobile = setTimeout(runLoop, 180);
+                        autoTimerMobile = setTimeout(runLoop, nextDelay);
                     }
                 };
                 runLoop();
@@ -921,6 +930,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     }
 
                     streamMobile = await openUserCameraStream([
+                        { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
                         { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
                         { video: { facingMode: 'user' }, audio: false },
                         { video: true, audio: false }
@@ -971,11 +981,11 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             };
 
             function capturePhotoMobile(preVerified = false) {
-                if (video.videoWidth === 0) return alert('Kamera belum siap.');
+                if (video.videoWidth === 0) { if (typeof showToast === 'function') showToast('Kamera belum siap.', 'warning'); return; }
                 stopAutoVerifyMobile();
                 if (captureBtn) { captureBtn.disabled = true; captureBtn.classList.add('opacity-50', 'cursor-not-allowed'); }
 
-                const W = 540, H = 720;
+                const W = 720, H = 960;
                 previewCanvas.width = W;
                 previewCanvas.height = H;
                 const ctx = previewCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
@@ -1007,7 +1017,6 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                 liveView.classList.add('hidden');
                 scanView.classList.remove('hidden');
                 scannerTextMobile.textContent = preVerified ? 'Wajah Terverifikasi! Memproses...' : 'Memindai Wajah...';
-                scannerTextMobile.classList.add('animate-pulse');
                 scannerTextMobile.classList.remove('verified');
                 scanLine.classList.remove('scanning');
                 void scanLine.offsetWidth;
@@ -1028,13 +1037,12 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     scanLine.classList.remove('scanning');
 
                     if (errorMsg) {
-                        scannerTextMobile.classList.remove('animate-pulse');
                         errorTextScan.textContent = errorMsg.message;
                         errorBox.classList.remove('hidden');
                         actionButtons.classList.remove('hidden');
                         if (captureBtn) { captureBtn.disabled = false; captureBtn.classList.remove('opacity-50', 'cursor-not-allowed'); }
                     } else {
-                        const dataURL = previewCanvas.toDataURL('image/jpeg', 0.85);
+                        const dataURL = previewCanvas.toDataURL('image/jpeg', 0.82);
                         fotoInput.value = dataURL;
                         photoPreview.src = dataURL;
                         const now = new Date();
@@ -1053,20 +1061,30 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                             const ketEl = document.getElementById('keterangan-mobile');
                             const oor = checkOutOfRadius(latVal, lngVal);
 
+                            const ketBadge = document.getElementById('keterangan-badge-mobile');
                             if (oor.isOut) {
                                 const errAlert = document.getElementById('error-alert-mobile');
                                 const errText = document.getElementById('error-text-mobile');
                                 if (errText) errText.textContent = `Anda terdeteksi di luar radius cabang (${oor.distance}m / maks ${OOR_CFG.branchRadius}m). Silakan isi Alasan Dinas Luar (minimal 5 karakter) lalu klik Kirim.`;
                                 if (errAlert) errAlert.classList.remove('hidden');
+                                if (ketBadge) {
+                                    ketBadge.textContent = '(Wajib - Dinas Luar)';
+                                    ketBadge.className = 'text-red-500 font-semibold normal-case';
+                                }
                                 if (ketEl) {
+                                    ketEl.required = true;
                                     ketEl.placeholder = 'Wajib isi alasan dinas luar (min. 5 karakter)...';
                                     ketEl.focus();
                                 }
-                            } else if (latVal && lngVal) {
-                                if (ketEl && ketEl.value.trim() === '') {
-                                    ketEl.value = AUTO_DESC_DEFAULT;
+                            } else {
+                                if (ketBadge) {
+                                    ketBadge.textContent = '(Opsional)';
+                                    ketBadge.className = 'text-slate-400 font-normal normal-case';
                                 }
-                                form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                                if (ketEl) ketEl.required = false;
+                                if (typeof showToast === 'function') {
+                                    showToast('Wajah terverifikasi! Silakan periksa data lalu klik Kirim Absen Masuk.', 'success');
+                                }
                             }
                         }
                     }
@@ -1085,9 +1103,16 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                 if (isSubmittingMobile) return;
                 const errorAlertMobile = document.getElementById('error-alert-mobile');
                 errorAlertMobile.classList.add('hidden');
-                if (!document.getElementById('latitude-mobile').value || !document.getElementById('longitude-mobile').value) { if (typeof showToast === 'function') showToast('Harap tunggu lokasi didapatkan!', 'warning'); return; }
+                const latMob = document.getElementById('latitude-mobile').value;
+                const lngMob = document.getElementById('longitude-mobile').value;
+                if (!latMob || !lngMob) { if (typeof showToast === 'function') showToast('Harap tunggu lokasi didapatkan!', 'warning'); return; }
                 if (!fotoInput.value) { if (typeof showToast === 'function') showToast('Harap ambil foto terlebih dahulu!', 'warning'); return; }
-                if (document.getElementById('keterangan-mobile').value.trim() === '') { if (typeof showToast === 'function') showToast('Keterangan wajib diisi!', 'warning'); return; }
+                const oorMob = checkOutOfRadius(latMob, lngMob);
+                if (oorMob.isOut && document.getElementById('keterangan-mobile').value.trim().length < 5) {
+                    if (typeof showToast === 'function') showToast('Anda di luar radius kantor. Wajib isi alasan dinas luar minimal 5 karakter!', 'warning');
+                    document.getElementById('keterangan-mobile')?.focus();
+                    return;
+                }
                 isSubmittingMobile = true;
                 submitBtn.disabled = true; submitBtn.innerHTML = '<span class="spinner"></span> Mengirim...'; submitBtn.classList.add('opacity-75', 'cursor-wait');
 
@@ -1168,7 +1193,18 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             function enableSubmitCheck() {
                 const lokasiOk = latitude.value && longitude.value;
                 const fotoOk = fotoBase64.value && photoTaken.value === '1' && faceConfirmed.value === '1';
-                const descOk = keterangan.value.trim().length > 0;
+                const oorDesk = lokasiOk ? checkOutOfRadius(latitude.value, longitude.value) : { isOut: false };
+                const ketBadgeDesk = document.getElementById('keterangan-badge-desktop');
+                if (ketBadgeDesk) {
+                    if (oorDesk.isOut) {
+                        ketBadgeDesk.textContent = '(Wajib - Dinas Luar)';
+                        ketBadgeDesk.className = 'text-red-500 font-semibold text-[10px]';
+                    } else {
+                        ketBadgeDesk.textContent = '(Opsional)';
+                        ketBadgeDesk.className = 'text-slate-400 font-normal text-[10px]';
+                    }
+                }
+                const descOk = !oorDesk.isOut || keterangan.value.trim().length >= 5;
                 const allOk = lokasiOk && fotoOk && descOk;
                 if (allOk) { submitBtn.disabled = false; submitBtn.classList.remove('bg-gray-400', 'cursor-not-allowed'); submitBtn.classList.add('bg-green-700', 'hover:bg-green-800'); }
                 else { submitBtn.disabled = true; submitBtn.classList.add('bg-gray-400', 'cursor-not-allowed'); submitBtn.classList.remove('bg-green-700', 'hover:bg-green-800'); }
@@ -1201,6 +1237,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
 
                 const runLoop = async () => {
                     if (!autoActiveDesktop || !streamDesktop || !desktopMQ.matches || cameraPreview.style.display === 'none') return;
+                    let nextDelay = 200;
                     if (window.FaceVerifier?.verifyLive && video.readyState >= 2 && video.videoWidth > 0) {
                         try {
                             const result = await window.FaceVerifier.verifyLive(video);
@@ -1210,15 +1247,21 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                                 setOvalStatus('desktop', 'matched', 'WAJAH TERVERIFIKASI!');
                                 setTimeout(() => handleCaptureDesktop(true), 220);
                                 return;
+                            } else if (result?.status === 'too_dark' || result?.status === 'too_bright') {
+                                setOvalStatus('desktop', 'warning', result.message);
+                                nextDelay = 260;
+                            } else if (result?.status === 'reposition') {
+                                setOvalStatus('desktop', 'detecting', result.message);
                             } else if (result?.status === 'mismatch') {
                                 setOvalStatus('desktop', 'mismatch', 'WAJAH TIDAK DIKENALI');
+                                nextDelay = 380;
                             } else if (result?.status === 'no_face') {
                                 setOvalStatus('desktop', 'detecting', 'MENDETEKSI WAJAH...');
                             }
                         } catch { }
                     }
                     if (autoActiveDesktop) {
-                        autoTimerDesktop = setTimeout(runLoop, 180);
+                        autoTimerDesktop = setTimeout(runLoop, nextDelay);
                     }
                 };
                 runLoop();
@@ -1247,6 +1290,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     }
 
                     streamDesktop = await openUserCameraStream([
+                        { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
                         { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
                         { video: { facingMode: 'user' }, audio: false },
                         { video: true, audio: false }
@@ -1298,11 +1342,11 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             startCameraBtn.addEventListener('click', startCameraDesktop);
 
             function handleCaptureDesktop(preVerified = false) {
-                if (video.videoWidth === 0) return alert('Kamera belum siap.');
+                if (video.videoWidth === 0) { if (typeof showToast === 'function') showToast('Kamera belum siap.', 'warning'); return; }
                 stopAutoVerifyDesktop();
                 if (captureBtn) captureBtn.disabled = true;
 
-                const W = 640, H = 480;
+                const W = 960, H = 720;
                 canvas.width = W; canvas.height = H;
                 const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
                 ctx.imageSmoothingEnabled = true;
@@ -1363,7 +1407,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                         }
                     } else {
                         if (streamDesktop) { streamDesktop.getTracks().forEach(t => t.stop()); streamDesktop = null; }
-                        fotoBase64.value = canvas.toDataURL('image/jpeg', 0.85);
+                        fotoBase64.value = canvas.toDataURL('image/jpeg', 0.82);
                         photoTaken.value = '1';
                         faceConfirmed.value = '1';
                         photo.src = fotoBase64.value;
@@ -1385,13 +1429,11 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                                     keterangan.placeholder = 'Wajib isi alasan dinas luar (min. 5 karakter)...';
                                     keterangan.focus();
                                 }
-                            } else if (latitude.value && longitude.value) {
-                                if (keterangan && keterangan.value.trim() === '') {
-                                    keterangan.value = AUTO_DESC_DEFAULT;
-                                    if (charCount) charCount.textContent = keterangan.value.length + '/500';
-                                }
+                            } else {
                                 enableSubmitCheck();
-                                form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                                if (typeof showToast === 'function') {
+                                    showToast('Wajah terverifikasi! Silakan isi keterangan lalu klik Kirim Absen Masuk.', 'success');
+                                }
                             }
                         }
                     }
@@ -1410,7 +1452,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
             });
 
             async function fetchLocationDesktop(forceFresh = false) {
-                locationStatus.innerHTML = '<span class="text-green-700 animate-pulse">📍 Mendapatkan lokasi...</span>';
+                locationStatus.innerHTML = '<span class="text-green-700">📍 Mendapatkan lokasi...</span>';
                 try {
                     const position = await getCurrentLocationShared(forceFresh);
                     latitude.value = position.latitude; longitude.value = position.longitude;
@@ -1445,7 +1487,8 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                 errorAlertDesktop.classList.add('hidden');
                 if (!latitude.value || !longitude.value) { window.scrollToSection('section-location'); if (typeof showToast === 'function') showToast('Harap dapatkan lokasi terlebih dahulu!', 'warning'); return; }
                 if (!fotoBase64.value || photoTaken.value !== '1') { window.scrollToSection('section-photo'); if (typeof showToast === 'function') showToast('Harap ambil foto selfie!', 'warning'); return; }
-                if (keterangan.value.trim() === '') { window.scrollToSection('section-desc'); if (typeof showToast === 'function') showToast('Keterangan wajib diisi!', 'warning'); return; }
+                const oorDeskSubmit = checkOutOfRadius(latitude.value, longitude.value);
+                if (oorDeskSubmit.isOut && keterangan.value.trim().length < 5) { window.scrollToSection('section-desc'); if (typeof showToast === 'function') showToast('Anda di luar radius kantor. Wajib isi alasan dinas luar minimal 5 karakter!', 'warning'); return; }
                 isSubmittingDesktop = true;
                 submitBtn.disabled = true; submitBtn.innerHTML = '<span class="spinner"></span> Mengirim...';
 

@@ -3,3 +3,292 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* --------------------------------------------------------------------------
+ * Dark Mode 24 Jam (class="dark" pada <html>)
+ * Menjaga seluruh halaman & komponen nyaman dipakai siang/malam tanpa glare.
+ * -------------------------------------------------------------------------- */
+html.dark {
+    color-scheme: dark;
+}
+
+html.dark,
+html.dark body {
+    background-color: #0b1220;
+    color: #e2e8f0;
+}
+
+/* Custom Scrollbar Dark */
+html.dark ::-webkit-scrollbar-track {
+    background: #0f172a;
+}
+html.dark ::-webkit-scrollbar-thumb {
+    background: #334155;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+}
+
+/* Surface & Card Base Overrides (untuk halaman yang memakai utility light default) */
+html.dark main .bg-white,
+html.dark main .bg-white\/80,
+html.dark main .bg-white\/90,
+html.dark main .bg-white\/95,
+html.dark .mobile-nav-container .bg-white {
+    background-color: #162033;
+}
+
+html.dark main .bg-slate-50,
+html.dark main .bg-slate-50\/50,
+html.dark main .bg-slate-50\/80,
+html.dark main .bg-gray-50,
+html.dark main .bg-gray-50\/40,
+html.dark main .bg-gray-50\/50,
+html.dark main .bg-gray-50\/70,
+html.dark main .bg-gray-50\/80 {
+    background-color: #0f172a;
+}
+
+html.dark main .bg-slate-100,
+html.dark main .bg-gray-100 {
+    background-color: #1e293b;
+}
+
+/* Soft pastel summary/alert surfaces agar tidak menyilaukan di malam hari */
+html.dark main .bg-emerald-50,
+html.dark main .bg-emerald-50\/40,
+html.dark main .bg-green-50 {
+    background-color: rgba(16, 185, 129, 0.12);
+}
+html.dark main .bg-teal-50,
+html.dark main .bg-teal-50\/40 {
+    background-color: rgba(20, 184, 166, 0.12);
+}
+html.dark main .bg-blue-50,
+html.dark main .bg-blue-50\/40 {
+    background-color: rgba(59, 130, 246, 0.13);
+}
+html.dark main .bg-amber-50,
+html.dark main .bg-yellow-50,
+html.dark main .bg-orange-50 {
+    background-color: rgba(245, 158, 11, 0.13);
+}
+html.dark main .bg-red-50,
+html.dark main .bg-rose-50 {
+    background-color: rgba(239, 68, 68, 0.13);
+}
+
+/* Typography Contrast */
+html.dark main .text-slate-900,
+html.dark main .text-gray-900,
+html.dark main .text-slate-800,
+html.dark main .text-gray-800 {
+    color: #f1f5f9;
+}
+
+html.dark main .text-slate-700,
+html.dark main .text-gray-700 {
+    color: #e2e8f0;
+}
+
+html.dark main .text-slate-600,
+html.dark main .text-gray-600 {
+    color: #cbd5e1;
+}
+
+html.dark main .text-slate-500,
+html.dark main .text-gray-500 {
+    color: #94a3b8;
+}
+
+html.dark main .text-green-700,
+html.dark main .text-emerald-700,
+html.dark main .text-emerald-800 {
+    color: #34d399;
+}
+
+/* Pertahankan tombol putih kontras di atas hero banner hijau */
+html.dark [class*="from-emerald-"] a.bg-white,
+html.dark [class*="from-emerald-"] button.bg-white,
+html.dark [class*="bg-[#0F6A3A]"] a.bg-white,
+html.dark [class*="bg-[#0F6A3A]"] button.bg-white {
+    background-color: #0f172a;
+    color: #6ee7b7;
+    border: 1px solid rgba(110, 231, 183, 0.35);
+}
+
+/* Borders & Dividers */
+html.dark main .border-slate-100,
+html.dark main .border-slate-200,
+html.dark main .border-slate-200\/80,
+html.dark main .border-gray-100,
+html.dark main .border-gray-200,
+html.dark main .border-gray-200\/80,
+html.dark main .border-emerald-100,
+html.dark main .border-teal-100,
+html.dark main .border-blue-100,
+html.dark .mobile-nav-container .border-slate-200,
+html.dark .mobile-nav-container .border-slate-200\/80 {
+    border-color: #293548;
+}
+
+html.dark main .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+html.dark main .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark main .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #263347;
+}
+
+/* Form Controls (Input, Select, Textarea) */
+html.dark main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="submit"]):not([type="button"]),
+html.dark main select,
+html.dark main textarea {
+    background-color: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+
+html.dark main input::placeholder,
+html.dark main textarea::placeholder {
+    color: #64748b;
+}
+
+html.dark main input:focus,
+html.dark main select:focus,
+html.dark main textarea:focus {
+    background-color: #0b1220;
+    border-color: #10b981;
+}
+
+/* Hover Row & Table Polish */
+html.dark main tbody tr:hover {
+    background-color: rgba(16, 185, 129, 0.08);
+}
+
+/* Sidebar Menu Items Dark Mode Polish */
+html.dark #desktop-sidebar nav a:not(.bg-gradient-to-r),
+html.dark #mobile-sidebar nav a:not(.bg-gradient-to-r) {
+    color: #cbd5e1;
+}
+
+html.dark #desktop-sidebar nav a:not(.bg-gradient-to-r):hover,
+html.dark #mobile-sidebar nav a:not(.bg-gradient-to-r):hover {
+    background-color: #1e293b;
+    color: #f8fafc;
+}
+
+html.dark #desktop-sidebar nav a:not(.bg-gradient-to-r) > div,
+html.dark #mobile-sidebar nav a:not(.bg-gradient-to-r) > div {
+    background-color: #1e293b;
+    color: #94a3b8;
+}
+
+html.dark #desktop-sidebar nav a:not(.bg-gradient-to-r):hover > div,
+html.dark #mobile-sidebar nav a:not(.bg-gradient-to-r):hover > div {
+    background-color: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+}
+
+/* Flash Banner Text Readability in Dark Mode */
+html.dark main .text-emerald-900,
+html.dark main .text-emerald-950,
+html.dark main .text-teal-950 {
+    color: #a7f3d0;
+}
+
+html.dark main .text-rose-800,
+html.dark main .text-rose-900,
+html.dark main .text-red-700,
+html.dark main .text-red-800 {
+    color: #fecaca;
+}
+
+html.dark main .text-amber-700,
+html.dark main .text-amber-800,
+html.dark main .text-amber-900 {
+    color: #fde68a;
+}
+
+html.dark main .text-blue-800 {
+    color: #bfdbfe;
+}
+
+/* SweetAlert2: Kompak di Mobile & Adaptif Dark Mode */
+.swal2-container {
+    z-index: 100010 !important;
+}
+
+@media (max-width: 640px) {
+    .swal2-popup {
+        width: 90vw !important;
+        max-width: 340px !important;
+        padding: 1rem 1rem 1.125rem !important;
+        border-radius: 1rem !important;
+    }
+
+    .swal2-title {
+        font-size: 1rem !important;
+        line-height: 1.35 !important;
+        padding: 0.25rem 0.5rem 0 !important;
+    }
+
+    .swal2-html-container {
+        font-size: 0.8125rem !important;
+        line-height: 1.45 !important;
+        margin: 0.5rem 0.25rem 0.25rem !important;
+    }
+
+    .swal2-icon {
+        transform: scale(0.78);
+        margin: 0.35rem auto 0.25rem !important;
+    }
+
+    .swal2-actions {
+        margin-top: 0.9rem !important;
+        gap: 0.45rem !important;
+    }
+
+    .swal2-styled {
+        font-size: 0.8125rem !important;
+        padding: 0.5rem 1rem !important;
+        border-radius: 0.75rem !important;
+    }
+}
+
+html.dark .swal2-popup {
+    background: #162033 !important;
+    color: #f1f5f9 !important;
+    border: 1px solid #334155;
+    box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.7);
+}
+
+html.dark .swal2-title {
+    color: #f8fafc !important;
+}
+
+html.dark .swal2-html-container {
+    color: #cbd5e1 !important;
+}
+
+html.dark .swal2-close {
+    color: #94a3b8 !important;
+}
+
+html.dark .swal2-close:hover {
+    color: #f8fafc !important;
+}
+
+html.dark .swal2-styled.swal2-cancel {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border: 1px solid #334155 !important;
+}
+
+html.dark .swal2-input,
+html.dark .swal2-textarea,
+html.dark .swal2-select {
+    background-color: #0f172a !important;
+    color: #f1f5f9 !important;
+    border-color: #334155 !important;
+}
+
+

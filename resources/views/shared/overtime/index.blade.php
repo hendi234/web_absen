@@ -244,25 +244,40 @@ for ($i = -6; $i <= 3; $i++) { $d=$nowCarbon->copy()->addMonths($i);
             {{-- FLASH MESSAGES --}}
             @if(session('success'))
             <div
-                class="bg-emerald-50 border border-emerald-200 text-emerald-950 px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5 shadow-xs">
-                <span class="material-symbols-outlined text-[#0F6A3A] text-xl shrink-0">check_circle</span>
-                <span>{{ session('success') }}</span>
+                class="bg-emerald-50 border border-emerald-200 dark:border-emerald-800 text-emerald-950 px-3 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5 shadow-xs">
+                <span class="material-symbols-outlined text-[#0F6A3A] dark:text-emerald-400 text-[18px] sm:text-xl shrink-0">check_circle</span>
+                <span class="flex-1 min-w-0 leading-snug">{{ session('success') }}</span>
+                <button type="button" onclick="this.parentElement.remove()"
+                    class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+                    aria-label="Tutup notifikasi">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
             </div>
             @endif
 
             @if(session('warning'))
             <div
-                class="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5 shadow-xs">
-                <span class="material-symbols-outlined text-amber-600 text-xl shrink-0">warning</span>
-                <span>{{ session('warning') }}</span>
+                class="bg-amber-50 border border-amber-200 dark:border-amber-800 text-amber-900 px-3 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5 shadow-xs">
+                <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px] sm:text-xl shrink-0">warning</span>
+                <span class="flex-1 min-w-0 leading-snug">{{ session('warning') }}</span>
+                <button type="button" onclick="this.parentElement.remove()"
+                    class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+                    aria-label="Tutup notifikasi">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
             </div>
             @endif
 
             @if(session('error'))
             <div
-                class="bg-rose-50 border border-rose-200 text-rose-900 px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5 shadow-xs">
-                <span class="material-symbols-outlined text-rose-600 text-xl shrink-0">error</span>
-                <span>{{ session('error') }}</span>
+                class="bg-rose-50 border border-rose-200 dark:border-rose-800 text-rose-900 px-3 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5 shadow-xs">
+                <span class="material-symbols-outlined text-rose-600 dark:text-rose-400 text-[18px] sm:text-xl shrink-0">error</span>
+                <span class="flex-1 min-w-0 leading-snug">{{ session('error') }}</span>
+                <button type="button" onclick="this.parentElement.remove()"
+                    class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+                    aria-label="Tutup notifikasi">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
             </div>
             @endif
 

@@ -156,11 +156,17 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
 <div id="atasan-dashboard-root" data-chart="{{ $chartJson }}" data-self-chart="{{ $selfChartJson }}">
 
-    {{-- Toast Notification Modern --}}
+    {{-- Toast Notification Modern (Kompak di HP, aman dari notch, & dukung Dark Mode) --}}
     <div id="dashboardToast"
-        class="fixed top-5 right-5 z-[95] hidden max-w-sm w-full sm:w-auto items-center gap-3 px-4 py-3.5 rounded-2xl shadow-lg border transition-opacity duration-200">
-        <span id="dashboardToastIcon" class="material-symbols-outlined text-xl shrink-0">check_circle</span>
-        <p id="dashboardToastMessage" class="text-xs sm:text-sm font-semibold leading-snug"></p>
+        class="fixed top-[max(12px,env(safe-area-inset-top))] inset-x-3 sm:inset-x-auto sm:top-5 sm:right-5 z-[100000] hidden sm:max-w-sm items-center gap-2.5 px-3 py-2.5 sm:px-3.5 sm:py-3 rounded-xl sm:rounded-2xl shadow-lg border transition-opacity duration-200"
+        role="status" aria-live="polite">
+        <span id="dashboardToastIcon" class="material-symbols-outlined text-[18px] sm:text-xl shrink-0">check_circle</span>
+        <p id="dashboardToastMessage" class="flex-1 min-w-0 text-xs sm:text-[13px] font-semibold leading-snug break-words"></p>
+        <button type="button" onclick="document.getElementById('dashboardToast')?.classList.add('hidden'); document.getElementById('dashboardToast')?.classList.remove('flex');"
+            class="shrink-0 p-0.5 rounded-lg opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
+            aria-label="Tutup notifikasi">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
     </div>
 
     {{-- ============================================================== --}}
@@ -1710,18 +1716,20 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
         toast.classList.remove(
             'hidden',
             'bg-emerald-50/95', 'border-emerald-200', 'text-emerald-900',
-            'bg-rose-50/95', 'border-rose-200', 'text-rose-900'
+            'dark:bg-emerald-950/95', 'dark:border-emerald-700', 'dark:text-emerald-100',
+            'bg-rose-50/95', 'border-rose-200', 'text-rose-900',
+            'dark:bg-rose-950/95', 'dark:border-rose-700', 'dark:text-rose-100'
         );
         toast.classList.add('flex');
 
         if (type === 'error') {
-            toast.classList.add('bg-rose-50/95', 'border-rose-200', 'text-rose-900');
+            toast.classList.add('bg-rose-50/95', 'border-rose-200', 'text-rose-900', 'dark:bg-rose-950/95', 'dark:border-rose-700', 'dark:text-rose-100');
             icon.textContent = 'error';
-            icon.className = 'material-symbols-outlined text-xl shrink-0 text-rose-600';
+            icon.className = 'material-symbols-outlined text-[18px] sm:text-xl shrink-0 text-rose-600 dark:text-rose-400';
         } else {
-            toast.classList.add('bg-emerald-50/95', 'border-emerald-200', 'text-emerald-900');
+            toast.classList.add('bg-emerald-50/95', 'border-emerald-200', 'text-emerald-900', 'dark:bg-emerald-950/95', 'dark:border-emerald-700', 'dark:text-emerald-100');
             icon.textContent = 'check_circle';
-            icon.className = 'material-symbols-outlined text-xl shrink-0 text-emerald-600';
+            icon.className = 'material-symbols-outlined text-[18px] sm:text-xl shrink-0 text-emerald-600 dark:text-emerald-400';
         }
 
         msg.textContent = message;

@@ -135,17 +135,27 @@ return [
         <div class="px-4 -mt-11 space-y-4 relative z-10">
             @if(session('success'))
             <div
-                class="bg-emerald-50 border border-emerald-200 text-emerald-900 px-3.5 py-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2 shadow-sm">
-                <span class="material-symbols-outlined text-emerald-600 text-lg shrink-0">check_circle</span>
-                <span>{{ session('success') }}</span>
+                class="bg-emerald-50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm">
+                <span class="material-symbols-outlined text-emerald-600 text-[18px] shrink-0">check_circle</span>
+                <span class="flex-1 min-w-0 leading-snug">{{ session('success') }}</span>
+                <button type="button" onclick="this.parentElement.remove()"
+                    class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+                    aria-label="Tutup notifikasi">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
             </div>
             @endif
 
             @if(session('error'))
             <div
-                class="bg-rose-50 border border-rose-200 text-rose-900 px-3.5 py-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2 shadow-sm">
-                <span class="material-symbols-outlined text-rose-600 text-lg shrink-0">error</span>
-                <span>{{ session('error') }}</span>
+                class="bg-rose-50 border border-rose-200 dark:border-rose-800 text-rose-900 px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm">
+                <span class="material-symbols-outlined text-rose-600 text-[18px] shrink-0">error</span>
+                <span class="flex-1 min-w-0 leading-snug">{{ session('error') }}</span>
+                <button type="button" onclick="this.parentElement.remove()"
+                    class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+                    aria-label="Tutup notifikasi">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
             </div>
             @endif
 

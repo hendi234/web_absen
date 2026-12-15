@@ -104,6 +104,16 @@ Route::middleware('auth')->get('/dashboard', function () {
     return redirect()->route($dashboardRoute);
 })->name('dashboard');
 
+Route::middleware('auth')->get('/keep-alive', function () {
+    return response()->json([
+        'ok' => true,
+        'csrf_token' => csrf_token(),
+    ], 200, [
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+    ]);
+})->name('keep-alive');
+
 
 /*
 |--------------------------------------------------------------------------

@@ -93,9 +93,14 @@
     {{-- Notifikasi --}}
     @if (session('success'))
     <div
-        class="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-800 shadow-xs">
-        <span class="material-symbols-outlined text-xl shrink-0">check_circle</span>
-        <p class="text-xs sm:text-sm font-medium">{{ session('success') }}</p>
+        class="mb-4 flex items-center gap-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 px-3 py-2.5 text-emerald-800 shadow-xs">
+        <span class="material-symbols-outlined text-[18px] sm:text-xl shrink-0">check_circle</span>
+        <p class="flex-1 min-w-0 text-xs sm:text-[13px] font-medium leading-snug">{{ session('success') }}</p>
+        <button type="button" onclick="this.closest('div').remove()"
+            class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+            aria-label="Tutup notifikasi">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
     </div>
     @endif
 

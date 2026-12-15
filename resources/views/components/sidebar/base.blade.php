@@ -76,17 +76,17 @@ default => 'KR',
 };
 @endphp
 
-<div class="h-screen max-h-screen w-full bg-white flex flex-col px-3 py-2 overflow-hidden select-none">
+<div class="h-screen max-h-screen w-full bg-white dark:bg-slate-900 flex flex-col px-3 py-2 overflow-hidden select-none">
 
     {{-- Header Sidebar --}}
-    <div class="sidebar-align-header flex items-center pb-2 mb-1 border-b border-slate-100 transition-colors duration-300 shrink-0 px-1 bg-white z-20">
+    <div class="sidebar-align-header flex items-center pb-2 mb-1 border-b border-slate-100 dark:border-slate-800 transition-colors duration-300 shrink-0 px-1 bg-white dark:bg-slate-900 z-20">
         <div class="sidebar-only-expanded flex items-center gap-2 overflow-hidden">
             <div class="w-10 h-10 shrink-0 flex items-center justify-center">
                 <img src="{{ asset('images/artur.png') }}" alt="PT Arthur Teknik" class="w-full h-full object-contain">
             </div>
             <div class="min-w-0">
-                <h1 class="font-bold text-[11px] text-slate-800 truncate leading-tight">PT Arthur Teknik</h1>
-                <p class="text-[8.5px] text-slate-400 font-semibold uppercase tracking-wide whitespace-nowrap">{{
+                <h1 class="font-bold text-[11px] text-slate-800 dark:text-slate-100 truncate leading-tight">PT Arthur Teknik</h1>
+                <p class="text-[8.5px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wide whitespace-nowrap">{{
                     $roleLabel }}</p>
             </div>
         </div>
@@ -223,8 +223,9 @@ default => 'KR',
 
     </nav>
 
-    {{-- Tombol Logout --}}
-    <div class="pt-1.5 mt-1 border-t border-slate-100 shrink-0 bg-white z-20">
+    {{-- Pengaturan Tema & Tombol Logout --}}
+    <div class="pt-1.5 mt-1 border-t border-slate-100 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900 z-20">
+        @include('components.theme-toggle', ['variant' => 'segmented'])
         <form method="POST" action="{{ route('logout') }}" id="logout-form-sidebar">
             @csrf
             <button type="submit" class="sidebar-align-item group w-full flex items-center py-1.5 rounded-lg transition-colors duration-150 bg-red-600 hover:bg-red-700 text-white text-[11.5px] shadow-sm cursor-pointer">

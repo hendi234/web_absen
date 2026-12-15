@@ -254,39 +254,59 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
         </div>
         @elseif($sessionError && !str_contains(strtolower($sessionError), 'wajah'))
         <div
-            class="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 flex items-start gap-2 text-xs shadow-sm">
-            <span class="material-symbols-outlined text-red-500 text-base shrink-0 mt-0.5">error</span>
-            <div>
-                <p class="font-bold">Perhatian</p>
-                <p class="text-red-700 mt-0.5">{{ $sessionError }}</p>
+            class="bg-red-50 border border-red-200 dark:border-red-800 text-red-800 rounded-xl px-3 py-2.5 flex items-start gap-2 text-xs shadow-sm">
+            <span class="material-symbols-outlined text-red-500 text-[18px] shrink-0 mt-0.5">error</span>
+            <div class="flex-1 min-w-0">
+                <p class="font-bold leading-tight">Perhatian</p>
+                <p class="text-red-700 mt-0.5 leading-snug">{{ $sessionError }}</p>
             </div>
+            <button type="button" onclick="this.parentElement.remove()"
+                class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+                aria-label="Tutup notifikasi">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+            </button>
         </div>
         @endif
 
         @if(session('warning'))
         <div
-            class="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 flex items-start gap-2 text-xs shadow-sm">
-            <span class="material-symbols-outlined text-amber-500 text-base shrink-0 mt-0.5">warning</span>
-            <div>
-                <p class="font-bold">Pemberitahuan</p>
-                <p class="text-amber-700 mt-0.5">{{ session('warning') }}</p>
+            class="bg-amber-50 border border-amber-200 dark:border-amber-800 text-amber-800 rounded-xl px-3 py-2.5 flex items-start gap-2 text-xs shadow-sm">
+            <span class="material-symbols-outlined text-amber-500 text-[18px] shrink-0 mt-0.5">warning</span>
+            <div class="flex-1 min-w-0">
+                <p class="font-bold leading-tight">Pemberitahuan</p>
+                <p class="text-amber-700 mt-0.5 leading-snug">{{ session('warning') }}</p>
             </div>
+            <button type="button" onclick="this.parentElement.remove()"
+                class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+                aria-label="Tutup notifikasi">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+            </button>
         </div>
         @endif
 
         @if(session('success'))
         <div
-            class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 flex items-start gap-2 text-xs shadow-sm">
-            <span class="material-symbols-outlined text-emerald-600 text-base shrink-0 mt-0.5">check_circle</span>
-            <p class="font-medium mt-0.5">{{ session('success') }}</p>
+            class="bg-emerald-50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 rounded-xl px-3 py-2.5 flex items-center gap-2 text-xs shadow-sm">
+            <span class="material-symbols-outlined text-emerald-600 text-[18px] shrink-0">check_circle</span>
+            <p class="flex-1 min-w-0 font-medium leading-snug">{{ session('success') }}</p>
+            <button type="button" onclick="this.parentElement.remove()"
+                class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+                aria-label="Tutup notifikasi">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+            </button>
         </div>
         @endif
 
         @if(session('info'))
         <div
-            class="bg-blue-50 border border-blue-200 text-blue-800 rounded-xl p-3 flex items-start gap-2 text-xs shadow-sm">
-            <span class="material-symbols-outlined text-blue-500 text-base shrink-0 mt-0.5">info</span>
-            <p class="font-medium mt-0.5">{{ session('info') }}</p>
+            class="bg-blue-50 border border-blue-200 dark:border-blue-800 text-blue-800 rounded-xl px-3 py-2.5 flex items-center gap-2 text-xs shadow-sm">
+            <span class="material-symbols-outlined text-blue-500 text-[18px] shrink-0">info</span>
+            <p class="flex-1 min-w-0 font-medium leading-snug">{{ session('info') }}</p>
+            <button type="button" onclick="this.parentElement.remove()"
+                class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+                aria-label="Tutup notifikasi">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+            </button>
         </div>
         @endif
 

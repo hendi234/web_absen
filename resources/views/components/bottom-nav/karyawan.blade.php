@@ -69,6 +69,14 @@ $isAbsensi = request()->routeIs('shared.absensi.*');
 
 // 🔥 FIX: Rute Absen diganti ke shared
 $routeAbsen = route('shared.absensi.index');
+$profileRoute = \Illuminate\Support\Facades\Route::has('profile.index') ? route('profile.index') : '#';
+if (\Illuminate\Support\Facades\Route::has('profile.register-face')) {
+    $registerFaceRoute = route('profile.register-face');
+} elseif (\Illuminate\Support\Facades\Route::has('karyawan.profile.register-face')) {
+    $registerFaceRoute = route('karyawan.profile.register-face');
+} else {
+    $registerFaceRoute = $profileRoute;
+}
 @endphp
 
 <!-- SPACER: Memberikan ruang kosong di bawah halaman agar konten tidak tertutup -->
@@ -80,26 +88,30 @@ $routeAbsen = route('shared.absensi.index');
     <!-- POP-UP FLOATING DI ATAS MENU -->
     @if(!$hasFace && !$isRegisterFace)
     <div id="autoFacePopup"
-        class="absolute bottom-[74px] left-2 right-2 z-[101] bg-white rounded-xl shadow-lg border border-slate-200 p-3 hidden flex-col animate-pop-in pointer-events-auto">
+        class="absolute bottom-[74px] left-2 right-2 z-[101] bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-2.5 hidden flex-col animate-pop-in pointer-events-auto">
         <button type="button" onclick="closeFacePopup()"
-            class="absolute top-2 right-2 p-1 text-slate-400 hover:text-slate-600 transition-colors z-[102]">
-            <span class="material-symbols-outlined text-[18px]">close</span>
+            class="absolute top-2 right-2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors z-[102] cursor-pointer"
+            aria-label="Tutup peringatan wajah">
+            <span class="material-symbols-outlined text-[16px]">close</span>
         </button>
 
-        <div class="flex items-center gap-2.5 pr-6">
-            <div class="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-red-500 text-[18px]">warning</span>
+        <div class="flex items-center gap-2 pr-6">
+            <div class="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/50 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-red-500 dark:text-red-400 text-[16px]">warning</span>
             </div>
-            <div>
-                <p class="font-bold text-[12px] text-red-600 leading-tight">Perhatian!</p>
-                <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">Foto wajah Anda belum terdaftar.</p>
+            <div class="min-w-0">
+                <p class="font-bold text-[11px] text-red-600 dark:text-red-400 leading-tight">Perhatian!</p>
+                <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">Foto wajah Anda belum terdaftar.</p>
             </div>
         </div>
 
-        <div class="border-t border-slate-100 my-2"></div>
-        <p class="text-center text-[10px] text-slate-400 font-normal">Silakan klik menu Registrasi Wajah.</p>
+        <div class="border-t border-slate-100 dark:border-slate-800 my-1.5"></div>
+        <a href="{{ $registerFaceRoute }}"
+            class="text-center text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline py-0.5">
+            Daftar Wajah Sekarang &rarr;
+        </a>
         <div
-            class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-white border-r border-b border-slate-200 transform rotate-45">
+            class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-white dark:bg-slate-900 border-r border-b border-slate-200 dark:border-slate-700 transform rotate-45">
         </div>
     </div>
     @endif

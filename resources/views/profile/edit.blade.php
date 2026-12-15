@@ -5,17 +5,19 @@
 @section('content')
 
 @if(session('success'))
-<div id="success-toast" class="fixed top-4 left-4 right-4 md:left-auto md:right-6 md:top-6 md:max-w-sm z-[9999] bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white rounded-2xl shadow-2xl p-3.5 sm:p-4 flex items-center gap-3">
-    <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-        <span class="material-symbols-outlined text-white text-lg">check_circle</span>
+<div id="success-toast"
+    class="fixed top-[max(12px,env(safe-area-inset-top))] inset-x-3 md:inset-x-auto md:right-6 md:top-6 md:max-w-sm z-[100000] bg-gradient-to-r from-[#0F6A3A] to-emerald-600 text-white rounded-xl md:rounded-2xl shadow-xl px-3 py-2.5 md:p-3.5 flex items-center gap-2.5">
+    <div class="w-7 h-7 md:w-8 md:h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-white text-[17px] md:text-lg">check_circle</span>
     </div>
     <div class="flex-1 min-w-0">
-        <p class="text-[11px] font-bold uppercase tracking-wider opacity-90">Berhasil</p>
-        <p class="text-xs sm:text-sm font-medium break-words">{{ session('success') }}</p>
+        <p class="text-[10px] font-bold uppercase tracking-wider opacity-90">Berhasil</p>
+        <p class="text-xs md:text-[13px] font-medium leading-snug break-words">{{ session('success') }}</p>
     </div>
     <button type="button" onclick="document.getElementById('success-toast').remove()"
-        class="text-white/70 hover:text-white transition shrink-0 cursor-pointer p-1">
-        <span class="material-symbols-outlined text-lg">close</span>
+        class="text-white/75 hover:text-white transition shrink-0 cursor-pointer p-0.5"
+        aria-label="Tutup notifikasi">
+        <span class="material-symbols-outlined text-[16px]">close</span>
     </button>
 </div>
 @endif

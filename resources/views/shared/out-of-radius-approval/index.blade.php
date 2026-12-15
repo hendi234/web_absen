@@ -28,13 +28,25 @@
 
     {{-- FLASH MESSAGE --}}
     @if(session('success'))
-    <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800 font-medium">
-        {{ session('success') }}
+    <div class="rounded-xl bg-emerald-50 border border-emerald-200 dark:border-emerald-800 px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm text-emerald-800 font-medium flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-emerald-600 text-[18px] shrink-0">check_circle</span>
+        <span class="flex-1 min-w-0 leading-snug">{{ session('success') }}</span>
+        <button type="button" onclick="this.parentElement.remove()"
+            class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+            aria-label="Tutup notifikasi">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
     </div>
     @endif
     @if($errors->any())
-    <div class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">
-        {{ $errors->first() }}
+    <div class="rounded-xl bg-rose-50 border border-rose-200 dark:border-rose-800 px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm text-rose-800 flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-rose-600 text-[18px] shrink-0">error</span>
+        <span class="flex-1 min-w-0 leading-snug">{{ $errors->first() }}</span>
+        <button type="button" onclick="this.parentElement.remove()"
+            class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+            aria-label="Tutup notifikasi">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
     </div>
     @endif
 

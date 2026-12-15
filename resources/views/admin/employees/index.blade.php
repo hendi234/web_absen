@@ -151,9 +151,90 @@ $officeBoundOnPage = $employees->getCollection()->where('is_office_bound', true)
         </div>
     </div>
 
-    <!-- TABLE CARD -->
-    <div class="overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm">
-        <div class="overflow-x-auto">
+    <!-- TABLE / CARD LIST -->
+    <div class="overflow-hidden rounded-2xl border border-gray-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+        {{-- MOBILE CARD LIST (< 768px) --}}
+        <div class="block md:hidden space-y-3 p-3">
+            @forelse($employees as $employee)
+            @php
+            $mAvatarUrl = $employee->user ? $employee->user->getAvatarUrl() : null;
+            if (!$mAvatarUrl) {
+                $mAvatarUrl = 'https://ui-avatars.com/api/?name=' . urlencode($employee->name ?? '') . '&background=047857&color=fff&size=40';
+            }
+            @endphp
+            <div class="rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-sm space-y-2.5 text-slate-800 dark:text-slate-100">
+                <div class="flex items-start justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <img src="{{ $mAvatarUrl }}" alt="Avatar"
+                            class="w-10 h-10 rounded-full object-cover border border-gray-200 dark:border-slate-600 shrink-0">
+                        <div class="min-w-0">
+                            <p class="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">{{ $employee->name ?? '-' }}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">NIP: {{ $employee->nip ?? '-' }}</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-end gap-1 shrink-0">
+                        @if($employee->status == 'Aktif')
+                        <span class="inline-flex items-center rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-200">Aktif</span>
+                        @else
+                        <span class="inline-flex items-center rounded-full bg-red-100 dark:bg-red-900/50 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:text-red-200">Resign</span>
+                        @endif
+
+                        @if($employee->is_office_bound)
+                        <span class="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700">On Lokasi</span>
+                        @else
+                        <span class="inline-flex items-center rounded-full bg-orange-50 dark:bg-orange-950/60 px-2 py-0.5 text-[9.5px] font-bold text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-700">Off Lokasi</span>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-700/80 px-2.5 py-2 text-[11px]">
+                    <div class="min-w-0">
+                        <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Role &amp; Divisi</p>
+                        <p class="font-bold text-slate-700 dark:text-slate-200 truncate mt-0.5">
+                            {{ $employee->user?->role?->name ? ucfirst(strtolower($employee->user->role->name)) : '-' }}
+                        </p>
+                        <p class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">{{ $employee->division?->name ?? '-' }}</p>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Cabang &amp; Shift</p>
+                        <p class="font-bold text-slate-700 dark:text-slate-200 truncate mt-0.5">
+                            {{ $employee->cabang?->name ?? $employee->user?->cabang?->name ?? '-' }}
+                        </p>
+                        <p class="text-[10.5px] text-emerald-700 dark:text-emerald-400 font-semibold truncate">
+                            {{ $employee->shift?->nama_shift ?? 'Tanpa Shift' }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-1.5 pt-0.5">
+                    <a href="{{ route($routePrefix . 'employees.show', $employee->id) }}"
+                        class="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-100 hover:bg-emerald-50 transition">
+                        <span class="material-symbols-outlined text-[15px]">visibility</span>
+                        Detail
+                    </a>
+                    <a href="{{ route($routePrefix . 'employees.edit', $employee->id) }}"
+                        class="inline-flex items-center gap-1 rounded-xl border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-100 transition">
+                        <span class="material-symbols-outlined text-[15px]">edit</span>
+                        Edit
+                    </a>
+                    <button type="button"
+                        onclick="openDeleteModal('{{ $employee->id }}', '{{ addslashes($employee->name) }}')"
+                        class="inline-flex items-center gap-1 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 px-2.5 py-1.5 text-[11px] font-bold text-red-600 dark:text-red-300 hover:bg-red-100 transition cursor-pointer">
+                        <span class="material-symbols-outlined text-[15px]">delete</span>
+                        Hapus
+                    </button>
+                </div>
+            </div>
+            @empty
+            <div class="px-4 py-10 text-center text-gray-400 dark:text-slate-500">
+                <span class="material-symbols-outlined text-4xl block mb-2">folder_off</span>
+                <p class="text-xs font-bold text-gray-700 dark:text-slate-300">Belum ada data karyawan atau atasan</p>
+            </div>
+            @endforelse
+        </div>
+
+        {{-- DESKTOP TABLE (>= 768px) --}}
+        <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left text-sm">
                 <thead class="bg-emerald-800 text-[11px] font-bold uppercase tracking-wider text-white">
                     <tr>

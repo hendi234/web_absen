@@ -504,7 +504,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                         default => 'bg-[#0F6A3A]',
                         };
                         $gambarUrl = $item->gambar
-                        ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->gambar)
+                        ? asset('storage/' . ltrim($item->gambar, '/'))
                         : null;
                         @endphp
 

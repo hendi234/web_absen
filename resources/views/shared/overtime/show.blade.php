@@ -184,7 +184,7 @@ $compLabel = $overtimeRequest->compensation_type === 'leave'
                 <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Lampiran Berkas</h3>
                 <div class="flex flex-wrap gap-2">
                     @foreach($overtimeRequest->attachments as $idx => $path)
-                    <a href="{{ Storage::url($path) }}" target="_blank"
+                    <a href="{{ asset('storage/' . ltrim($path, '/')) }}" target="_blank"
                         class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 hover:text-emerald-800 transition">
                         <span class="material-symbols-outlined text-base text-[#0F6A3A]">attachment</span>
                         <span>Berkas #{{ $idx + 1 }}</span>

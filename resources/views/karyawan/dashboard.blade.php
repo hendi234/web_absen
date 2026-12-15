@@ -402,7 +402,7 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
                     'PENGUMUMAN' => 'bg-teal-700',
                     default => 'bg-[#0F6A3A]',
                     };
-                    $gambarUrl = $item->gambar ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->gambar)
+                    $gambarUrl = $item->gambar ? asset('storage/' . ltrim($item->gambar, '/'))
                     : null;
                     @endphp
 

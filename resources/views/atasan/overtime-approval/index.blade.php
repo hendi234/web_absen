@@ -69,7 +69,7 @@ $initialTab = request('tab') === 'approved' ? 'approved' : 'pending';
     {{-- ============================================================== --}}
     {{-- MODE MOBILE (< md) — BERWARNA KHAS LEMBUR & AMAN DARI NAV --}}
         {{--==============================================================--}} <div
-        class="md:hidden -mx-3 -mt-3 pb-36 bg-[#f8fafc] min-h-screen">
+        class="md:hidden -mx-3 -mt-3 pb-36 bg-[#f8fafc] dark:bg-slate-950 min-h-screen">
         {{-- Header Teal-Cyan-Indigo (Dibedakan dari Time Off) --}}
         <div
             class="bg-gradient-to-br from-teal-700 via-cyan-700 to-indigo-700 text-white pt-3 pb-16 px-4 rounded-b-[28px] shadow-md">
@@ -257,7 +257,7 @@ $initialTab = request('tab') === 'approved' ? 'approved' : 'pending';
                     strtoupper(mb_substr($p, 0, 1)))->implode('');
                     @endphp
                     <div x-show="activeStatus === 'all' || activeStatus === '{{ $rowKind }}'"
-                        class="bg-white rounded-2xl border {{ $isRunning ? 'border-orange-200/80' : 'border-teal-200/80' }} p-4 shadow-sm space-y-3">
+                        class="bg-white dark:bg-slate-800 rounded-2xl border {{ $isRunning ? 'border-orange-200/80 dark:border-slate-700' : 'border-teal-200/80 dark:border-slate-700' }} p-4 shadow-sm space-y-3 text-slate-800 dark:text-slate-100">
                         <div class="flex items-start justify-between gap-2.5">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <div
@@ -328,7 +328,7 @@ $initialTab = request('tab') === 'approved' ? 'approved' : 'pending';
                 ? \Carbon\Carbon::parse($appItem->manager_approved_at)->translatedFormat('d M Y H:i')
                 : ($appItem->updated_at?->translatedFormat('d M Y H:i') ?? '-');
                 @endphp
-                <div class="bg-white rounded-2xl border border-teal-200/90 p-4 shadow-sm space-y-2.5">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-teal-200/90 dark:border-slate-700 p-4 shadow-sm space-y-2.5 text-slate-800 dark:text-slate-100">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <p class="text-xs font-extrabold text-slate-900 truncate">{{ $appEmpName }}</p>

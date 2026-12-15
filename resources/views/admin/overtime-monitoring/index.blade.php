@@ -62,9 +62,14 @@ $statusLabelsId = [
 
     @if(session('success'))
     <div
-        class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-3.5 rounded-2xl text-sm font-medium shadow-sm">
-        <span class="material-symbols-outlined text-base text-emerald-600">check_circle</span>
-        <span>{{ session('success') }}</span>
+        class="flex items-center gap-2.5 bg-emerald-50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 px-3.5 py-2.5 sm:px-4 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium shadow-sm">
+        <span class="material-symbols-outlined text-[18px] sm:text-base text-emerald-600 shrink-0">check_circle</span>
+        <span class="flex-1 min-w-0 leading-snug">{{ session('success') }}</span>
+        <button type="button" onclick="this.parentElement.remove()"
+            class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+            aria-label="Tutup notifikasi">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
     </div>
     @endif
 
@@ -261,7 +266,53 @@ $statusLabelsId = [
             </form>
         </div>
 
-        <div class="overflow-x-auto">
+        {{-- MOBILE CARD LIST (< 768px) --}}
+        <div class="block md:hidden space-y-3 p-3">
+            @forelse($requests as $item)
+            @php
+            $mIsRunning = empty($item->time_end);
+            $mTgl = $item->overtime_date ? \Carbon\Carbon::parse($item->overtime_date)->translatedFormat('d M Y') : '-';
+            $mJamMulai = $item->time_start ? substr((string) $item->time_start, 0, 5) : '-';
+            $mJamSelesai = $mIsRunning ? 'Berjalan' : substr((string) $item->time_end, 0, 5);
+            $mStatusKey = $mIsRunning ? 'in_progress' : strtolower((string) $item->status);
+            $mStatusText = $statusLabelsId[$mStatusKey] ?? strtoupper((string) $item->status);
+            $mBadgeClass = $mStatusKey === 'approved'
+                ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200'
+                : ($mStatusKey === 'rejected'
+                    ? 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-200'
+                    : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200');
+            @endphp
+            <div class="rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-sm space-y-2.5 text-slate-800 dark:text-slate-100">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-extrabold text-slate-900 dark:text-slate-100 uppercase truncate">{{ $item->employes->name ?? '-' }}</p>
+                        <p class="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{{ $item->employes->division->name ?? '-' }}</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[9.5px] font-bold tracking-wide shrink-0 {{ $mBadgeClass }}">
+                        {{ $mStatusText }}
+                    </span>
+                </div>
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-700/80 p-2.5 space-y-1 text-[11px]">
+                    <p class="font-bold text-slate-800 dark:text-slate-100">{{ $mTgl }} &bull; <span class="text-emerald-700 dark:text-emerald-400">{{ $mJamMulai }} - {{ $mJamSelesai }}</span></p>
+                    <p class="text-slate-600 dark:text-slate-300 font-semibold">Durasi: {{ $item->overtime_duration_formatted }}</p>
+                </div>
+                <div class="flex justify-end">
+                    <a href="{{ route($routePrefix . '.overtime-monitoring.show', $item->id) }}"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700 text-xs font-bold transition">
+                        <span class="material-symbols-outlined text-[15px]">visibility</span>
+                        Detail
+                    </a>
+                </div>
+            </div>
+            @empty
+            <div class="px-4 py-10 text-center text-xs text-gray-400 dark:text-slate-500">
+                Tidak ada data lembur.
+            </div>
+            @endforelse
+        </div>
+
+        {{-- DESKTOP TABLE (>= 768px) --}}
+        <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-100 text-sm">
                 <thead>
                     <tr class="bg-emerald-800 text-white">

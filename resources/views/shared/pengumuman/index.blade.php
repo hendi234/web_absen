@@ -177,7 +177,7 @@
         );
 
         $gambarUrl = $item->gambar
-        ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->gambar)
+        ? asset('storage/' . ltrim($item->gambar, '/'))
         : null;
         @endphp
 

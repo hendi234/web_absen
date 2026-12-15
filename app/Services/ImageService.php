@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ImageService
 {
@@ -136,6 +138,124 @@ class ImageService
         }
 
         return [$bytes, $fallbackExt];
+    }
+
+    /**
+     * Kompres & resize gambar unggahan (misal banner pengumuman) memakai PHP GD
+     * dengan fallback aman ke penyimpanan langsung apabila GD gagal/tidak tersedia.
+     */
+    public function storeOptimizedUploadedImage(
+        UploadedFile $file,
+        string $directory,
+        int $maxDimension = 1280,
+        int $jpegQuality = 82
+    ): string {
+        $dir = trim($directory, '/');
+
+        if (!function_exists('imagecreatefromstring')) {
+            return $file->store($dir, 'public');
+        }
+
+        try {
+            $rawBytes = $file->getContent();
+            if (!is_string($rawBytes) || $rawBytes === '') {
+                $pathName = $file->getRealPath() ?: $file->getPathname();
+                $rawBytes = ($pathName && file_exists($pathName)) ? @file_get_contents($pathName) : false;
+            }
+            if ($rawBytes === false || $rawBytes === '') {
+                return $file->store($dir, 'public');
+            }
+
+            $src = @imagecreatefromstring($rawBytes);
+            if ($src === false) {
+                return $file->store($dir, 'public');
+            }
+
+            $origW = imagesx($src);
+            $origH = imagesy($src);
+            if ($origW <= 0 || $origH <= 0) {
+                imagedestroy($src);
+                return $file->store($dir, 'public');
+            }
+
+            $targetW = $origW;
+            $targetH = $origH;
+            if ($origW > $maxDimension || $origH > $maxDimension) {
+                if ($origW >= $origH) {
+                    $targetW = $maxDimension;
+                    $targetH = max(1, (int) round(($origH / $origW) * $maxDimension));
+                } else {
+                    $targetH = $maxDimension;
+                    $targetW = max(1, (int) round(($origW / $origH) * $maxDimension));
+                }
+            }
+
+            $extOriginal = strtolower($file->getClientOriginalExtension() ?: $this->detectExtensionFromBytes($rawBytes));
+            $hasAlpha = in_array($extOriginal, ['png', 'webp'], true) && $this->imageHasTransparency($src, $origW, $origH);
+
+            $dst = imagecreatetruecolor($targetW, $targetH);
+            if ($hasAlpha && function_exists('imagepng')) {
+                imagealphablending($dst, false);
+                imagesavealpha($dst, true);
+                $transparent = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+                imagefilledrectangle($dst, 0, 0, $targetW, $targetH, $transparent);
+                imagecopyresampled($dst, $src, 0, 0, 0, 0, $targetW, $targetH, $origW, $origH);
+
+                ob_start();
+                imagepng($dst, null, 9);
+                $encoded = ob_get_clean();
+                $finalExt = 'png';
+            } elseif (function_exists('imagejpeg')) {
+                $white = imagecolorallocate($dst, 255, 255, 255);
+                imagefill($dst, 0, 0, $white);
+                imagecopyresampled($dst, $src, 0, 0, 0, 0, $targetW, $targetH, $origW, $origH);
+
+                ob_start();
+                imagejpeg($dst, null, $jpegQuality);
+                $encoded = ob_get_clean();
+                $finalExt = 'jpg';
+            } else {
+                imagedestroy($src);
+                imagedestroy($dst);
+                return $file->store($dir, 'public');
+            }
+
+            imagedestroy($src);
+            imagedestroy($dst);
+
+            if (!is_string($encoded) || $encoded === '') {
+                return $file->store($dir, 'public');
+            }
+
+            // Jika hasil kompresi tidak lebih kecil dari file asli dan tidak butuh resize, simpan file asli saja
+            if ($targetW === $origW && $targetH === $origH && strlen($encoded) >= strlen($rawBytes)) {
+                return $file->store($dir, 'public');
+            }
+
+            $filename = Str::random(40) . '.' . $finalExt;
+            $path = ($dir !== '' ? $dir . '/' : '') . $filename;
+            Storage::disk('public')->put($path, $encoded);
+
+            return $path;
+        } catch (\Throwable $e) {
+            Log::warning('ImageService::storeOptimizedUploadedImage fallback: ' . $e->getMessage());
+            return $file->store($dir, 'public');
+        }
+    }
+
+    private function imageHasTransparency($img, int $w, int $h): bool
+    {
+        $stepX = max(1, intdiv($w, 32));
+        $stepY = max(1, intdiv($h, 32));
+        for ($y = 0; $y < $h; $y += $stepY) {
+            for ($x = 0; $x < $w; $x += $stepX) {
+                $rgba = @imagecolorat($img, $x, $y);
+                if ($rgba !== false && ((($rgba >> 24) & 0x7F) > 0)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private function detectExtensionFromBytes(string $bytes): string

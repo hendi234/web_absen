@@ -80,9 +80,103 @@
         </form>
     </div>
 
-    {{-- TABLE --}}
-    <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
+    {{-- MOBILE CARD LIST & DESKTOP TABLE --}}
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-700 shadow-sm overflow-hidden">
+        {{-- MOBILE CARD LIST (< 768px) --}}
+        <div class="block md:hidden space-y-3 p-3">
+            @forelse($records as $item)
+            <div class="rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-sm space-y-2.5 text-slate-800 dark:text-slate-100">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">{{ $item->user?->name ?? '-' }}</p>
+                        <p class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">NIP: {{ $item->user?->nip ?? '-' }} &bull; {{ $item->user?->employe?->division?->name ?? '-' }}</p>
+                        <p class="text-[10px] text-emerald-700 dark:text-emerald-400 truncate">{{ $item->user?->employe?->cabang?->name ?? '-' }}</p>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        @if($item->approval_status === 'pending')
+                        <span class="inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-900/50 px-2 py-0.5 text-[9.5px] font-bold text-amber-800 dark:text-amber-200">Menunggu ACC</span>
+                        @elseif($item->approval_status === 'approved')
+                        <span class="inline-flex items-center rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-2 py-0.5 text-[9.5px] font-bold text-emerald-800 dark:text-emerald-200">Disetujui</span>
+                        @elseif($item->approval_status === 'rejected')
+                        <span class="inline-flex items-center rounded-full bg-rose-100 dark:bg-rose-900/50 px-2 py-0.5 text-[9.5px] font-bold text-rose-800 dark:text-rose-200">Ditolak</span>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-700/80 p-2.5 space-y-1.5 text-[11px]">
+                    <div class="flex flex-wrap items-center justify-between gap-1">
+                        <span class="font-bold text-slate-800 dark:text-slate-100">{{ \Illuminate\Support\Carbon::parse($item->tanggal)->translatedFormat('d M Y') }}</span>
+                        <span class="text-slate-600 dark:text-slate-300 font-semibold">
+                            {{ $item->absenMasuk?->time_attendance ? \Illuminate\Support\Carbon::parse($item->absenMasuk->time_attendance)->format('H:i') : '-' }}
+                            –
+                            {{ $item->absenKeluar?->time_attendance ? \Illuminate\Support\Carbon::parse($item->absenKeluar->time_attendance)->format('H:i') : '-' }}
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px]">
+                        @if($item->distance_in_meters !== null)
+                        <span class="font-bold text-rose-600 dark:text-rose-400">Masuk: {{ number_format($item->distance_in_meters) }} m (maks {{ $item->max_radius }}m)</span>
+                        @endif
+                        @if($item->distance_out_meters !== null)
+                        <span class="font-bold text-amber-600 dark:text-amber-400">Pulang: {{ number_format($item->distance_out_meters) }} m</span>
+                        @endif
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-300 line-clamp-2">{{ $item->desc ?: ($item->absenMasuk?->desc ?? '-') }}</p>
+                    @if($item->rejection_reason)
+                    <p class="text-[10.5px] text-rose-600 dark:text-rose-400"><strong>Alasan tolak:</strong> {{ $item->rejection_reason }}</p>
+                    @endif
+                    <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                        @if($item->foto_in_url)
+                        <button type="button" onclick="openPhotoModal('{{ $item->foto_in_url }}', 'Foto Masuk - {{ addslashes($item->user?->name ?? '') }}')"
+                            class="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 text-[10.5px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                            <span class="material-symbols-outlined text-xs">photo_camera</span> Foto Masuk
+                        </button>
+                        @endif
+                        @if($item->foto_out_url)
+                        <button type="button" onclick="openPhotoModal('{{ $item->foto_out_url }}', 'Foto Pulang - {{ addslashes($item->user?->name ?? '') }}')"
+                            class="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 text-[10.5px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                            <span class="material-symbols-outlined text-xs">photo_camera</span> Foto Pulang
+                        </button>
+                        @endif
+                        @if($item->maps_in_url)
+                        <a href="{{ $item->maps_in_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
+                            <span class="material-symbols-outlined text-xs">map</span> Maps Masuk
+                        </a>
+                        @endif
+                        @if($item->maps_out_url)
+                        <a href="{{ $item->maps_out_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-0.5 text-[10.5px] font-bold text-teal-700 dark:text-teal-400 hover:underline">
+                            <span class="material-symbols-outlined text-xs">map</span> Maps Pulang
+                        </a>
+                        @endif
+                    </div>
+                </div>
+
+                @if($item->approval_status === 'pending')
+                <div class="flex items-center justify-end gap-2 pt-0.5">
+                    <form method="POST" action="{{ route($routePrefix . 'out-of-radius-approval.approve', $item->id) }}" onsubmit="return confirm('Setujui absensi luar radius ini?')">
+                        @csrf
+                        <button type="submit" class="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition cursor-pointer">
+                            <span class="material-symbols-outlined text-[15px]">check</span> Approve
+                        </button>
+                    </form>
+                    <button type="button" onclick="openRejectModal('{{ route($routePrefix . 'out-of-radius-approval.reject', $item->id) }}', '{{ addslashes($item->user?->name ?? '') }}')"
+                        class="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer">
+                        <span class="material-symbols-outlined text-[15px]">close</span> Reject
+                    </button>
+                </div>
+                @elseif($item->approvedBy)
+                <p class="text-[10px] text-right text-slate-400">Diproses oleh: {{ $item->approvedBy->name }}</p>
+                @endif
+            </div>
+            @empty
+            <div class="px-4 py-10 text-center text-gray-400 dark:text-slate-500">
+                <span class="material-symbols-outlined text-3xl block mb-1">where_to_vote</span>
+                <p class="text-xs font-semibold">Tidak ada data absensi luar radius pada kategori ini.</p>
+            </div>
+            @endforelse
+        </div>
+
+        {{-- DESKTOP TABLE (>= 768px) --}}
+        <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-100 text-xs">
                 <thead class="bg-gray-50 text-gray-600 uppercase tracking-wider text-[11px]">
                     <tr>

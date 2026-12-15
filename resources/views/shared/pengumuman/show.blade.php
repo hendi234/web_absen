@@ -36,7 +36,7 @@
     $tanggal = $pengumuman->tanggal_publikasi ?? $pengumuman->created_at;
 
     $gambarUrl = $pengumuman->gambar
-    ? \Illuminate\Support\Facades\Storage::disk('public')->url($pengumuman->gambar)
+    ? asset('storage/' . ltrim($pengumuman->gambar, '/'))
     : null;
 
     $backUrl = \Illuminate\Support\Facades\Route::has('shared.pengumuman.index')

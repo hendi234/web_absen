@@ -42,17 +42,27 @@ return $clean === '' ? '0' : $clean;
 
     @if(session('success'))
     <div
-        class="bg-emerald-50 border border-emerald-200 border-l-4 border-l-[#059669] text-emerald-950 px-4 py-3.5 rounded-xl text-sm font-medium flex items-center gap-2.5 shadow-2xs">
-        <span class="material-symbols-outlined text-[#059669]">check_circle</span>
-        <span>{{ session('success') }}</span>
+        class="bg-emerald-50 border border-emerald-200 dark:border-emerald-800 border-l-4 border-l-[#059669] text-emerald-950 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 shadow-2xs">
+        <span class="material-symbols-outlined text-[#059669] text-[18px] shrink-0">check_circle</span>
+        <span class="flex-1 min-w-0 leading-snug">{{ session('success') }}</span>
+        <button type="button" onclick="this.parentElement.remove()"
+            class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+            aria-label="Tutup notifikasi">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
     </div>
     @endif
 
     @if(session('error'))
     <div
-        class="bg-rose-50 border border-rose-200 border-l-4 border-l-rose-600 text-rose-950 px-4 py-3.5 rounded-xl text-sm font-medium flex items-center gap-2.5 shadow-2xs">
-        <span class="material-symbols-outlined text-rose-600">error</span>
-        <span>{{ session('error') }}</span>
+        class="bg-rose-50 border border-rose-200 dark:border-rose-800 border-l-4 border-l-rose-600 text-rose-950 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 shadow-2xs">
+        <span class="material-symbols-outlined text-rose-600 text-[18px] shrink-0">error</span>
+        <span class="flex-1 min-w-0 leading-snug">{{ session('error') }}</span>
+        <button type="button" onclick="this.parentElement.remove()"
+            class="shrink-0 p-0.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+            aria-label="Tutup notifikasi">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
     </div>
     @endif
 
@@ -203,7 +213,85 @@ return $clean === '' ? '0' : $clean;
             </div>
         </div>
 
-        <div class="overflow-x-auto">
+        {{-- MOBILE CARD LIST (< 768px) --}}
+        <div class="block md:hidden space-y-3 p-3">
+            @forelse($requests as $item)
+            @php
+            $mStart = $item->start_date ? \Carbon\Carbon::parse($item->start_date)->translatedFormat('d M Y') : '-';
+            $mEnd = $item->end_date ? \Carbon\Carbon::parse($item->end_date)->translatedFormat('d M Y') : $mStart;
+            $mPeriode = $mStart === $mEnd ? $mStart : "{$mStart} s/d {$mEnd}";
+            $mDurasi = $formatHari($item->total_days ?? 1) . ' hr';
+            $mEmpName = $item->employes?->user?->name ?? $item->employes?->name ?? '-';
+            $mEmpNip = $item->employes?->user?->nip ?? ($item->employes?->nip ?? '-');
+            $mDivName = $item->employes?->division?->name ?? '-';
+
+            $mStatus = strtolower((string) ($item->owner_status && $item->owner_status !== 'pending'
+                ? $item->owner_status
+                : ($item->status ?? 'pending')));
+
+            $mBadgeStyle = match ($mStatus) {
+                'approved' => 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-700',
+                'rejected' => 'bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-700',
+                default => 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-700',
+            };
+
+            $mStatusText = match ($mStatus) {
+                'approved' => 'DISETUJUI',
+                'rejected' => 'DITOLAK',
+                default => 'MENUNGGU APPROVE',
+            };
+
+            $mApproverName = $item->ownerApprover?->user?->name ?? ($item->ownerApprover?->name ?? null);
+            $mProcessedAt = $item->owner_approved_at
+                ? \Carbon\Carbon::parse($item->owner_approved_at)->translatedFormat('d M Y, H:i')
+                : null;
+            @endphp
+            <div class="rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-sm space-y-2.5 text-slate-800 dark:text-slate-100">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-extrabold text-slate-900 dark:text-slate-100 uppercase truncate">{{ $mEmpName }}</p>
+                        <p class="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">NIP: {{ $mEmpNip }} &bull; {{ $mDivName }}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold tracking-wide border shrink-0 {{ $mBadgeStyle }}">
+                        {{ $mStatusText }}
+                    </span>
+                </div>
+
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-700/80 p-2.5 space-y-1 text-[11px]">
+                    <p class="font-bold text-slate-800 dark:text-slate-100">{{ optional($item->leaveType)->name ?? $item->leave_type ?? '-' }}</p>
+                    <p class="text-slate-600 dark:text-slate-300">
+                        {{ $mPeriode }} &bull; <strong class="text-emerald-700 dark:text-emerald-400">{{ $mDurasi }}</strong>
+                    </p>
+                    <p class="text-slate-500 dark:text-slate-400 line-clamp-2">Alasan: {{ $item->reason ?: '-' }}</p>
+                    @if($mStatus !== 'pending')
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 pt-0.5">
+                        Oleh: <strong class="text-slate-700 dark:text-slate-200">{{ $mApproverName ?? ($scopeLabel ?? 'Owner') }}</strong>
+                        @if($mProcessedAt) &bull; {{ $mProcessedAt }} @endif
+                    </p>
+                    @endif
+                </div>
+
+                <div class="flex justify-end">
+                    <a href="{{ route('management.time-off-approval.show', $item->id) }}"
+                        class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shadow-2xs transition">
+                        <span class="material-symbols-outlined text-[15px]">visibility</span>
+                        <span>Periksa</span>
+                    </a>
+                </div>
+            </div>
+            @empty
+            <div class="px-4 py-10 text-center text-xs text-slate-400 dark:text-slate-500">
+                @if($currentTab === 'processed')
+                Belum ada pengajuan Time Off yang diproses pada scope ini.
+                @else
+                Tidak ada pengajuan Time Off yang menunggu persetujuan pada scope ini.
+                @endif
+            </div>
+            @endforelse
+        </div>
+
+        {{-- DESKTOP TABLE (>= 768px) --}}
+        <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-100 text-sm">
                 <thead>
                     <tr class="bg-slate-50/80">

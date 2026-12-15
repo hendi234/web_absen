@@ -57,7 +57,7 @@ class EmployeeController extends Controller
             });
         }
 
-        $employees = $query->orderBy('id', 'desc')->paginate(10);
+        $employees = $query->orderBy('id', 'desc')->paginate(15);
         $employees->appends(['search' => $request->search]);
 
         return view('admin.employees.index', compact('employees'));

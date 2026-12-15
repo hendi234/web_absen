@@ -7,12 +7,13 @@ use App\Http\Controllers\Controller;
 use App\Services\FingerSpotImportService;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Models\AbsensiHarian;
+use App\Models\Division;
 use App\Models\TimeOffRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use App\Services\AbsensiReportService;
 use App\Services\AbsensiExportService;
 
@@ -31,48 +32,12 @@ class RekapAbsensiController extends Controller
 
     private function getDivisionOptions()
     {
-        $candidateTables = ['divisions', 'divisi', 'departments'];
-
-        foreach ($candidateTables as $table) {
-            if (Schema::hasTable($table)) {
-                $nameCol = Schema::hasColumn($table, 'name')
-                    ? 'name'
-                    : (Schema::hasColumn($table, 'nama_divisi')
-                        ? 'nama_divisi'
-                        : (Schema::hasColumn($table, 'nama') ? 'nama' : null));
-
-                if ($nameCol && Schema::hasColumn($table, 'id')) {
-                    $rows = DB::table($table)
-                        ->selectRaw("id, {$nameCol} as name")
-                        ->orderBy($nameCol)
-                        ->get();
-
-                    if ($rows->isNotEmpty()) {
-                        return $rows;
-                    }
-                }
-            }
-        }
-
-        // Fallback: ambil dari relasi division pada data karyawan/absensi
-        $fromEmploye = AbsensiHarian::with([
-            'user.employe.division',
-            'absenMasuk.user.employe.division',
-            'absenKeluar.user.employe.division',
-        ])
-            ->latest('id')
-            ->limit(500)
-            ->get()
-            ->map(function ($item) {
-                $u = $item->user ?? $item->absenMasuk?->user ?? $item->absenKeluar?->user;
-                return $u?->employe?->division;
-            })
-            ->filter()
-            ->unique('id')
-            ->sortBy('name')
-            ->values();
-
-        return $fromEmploye;
+        return Cache::remember('rekap_division_options', 300, function () {
+            return Division::query()
+                ->select(['id', 'name'])
+                ->orderBy('name')
+                ->get();
+        });
     }
 
     private function isApprovedTimeOff(?TimeOffRequest $req): bool
@@ -128,10 +93,9 @@ class RekapAbsensiController extends Controller
             return null;
         }
 
-        $employeId = $user->employe?->id;
-        $hasEmployeUserCol = Schema::hasColumn('employes', 'user_id');
+        $employeId = $user->employe?->id ?? $user->id_employes ?? null;
 
-        if (!$employeId && !$hasEmployeUserCol) {
+        if (!$employeId) {
             return null;
         }
 
@@ -142,20 +106,9 @@ class RekapAbsensiController extends Controller
             'adminApprover',
             'ownerApprover',
         ])
+            ->where('employes_id', $employeId)
             ->whereDate('start_date', '<=', $tanggalStr)
             ->whereDate('end_date', '>=', $tanggalStr)
-            ->whereHas('employes', function ($q) use ($employeId, $hasEmployeUserCol, $user) {
-                if ($employeId && $hasEmployeUserCol) {
-                    $q->where(function ($sub) use ($employeId, $user) {
-                        $sub->where('employes.id', $employeId)
-                            ->orWhere('employes.user_id', $user->id);
-                    });
-                } elseif ($employeId) {
-                    $q->where('employes.id', $employeId);
-                } else {
-                    $q->where('employes.user_id', $user->id);
-                }
-            })
             ->where('status', '!=', 'pending')
             ->where('status', '!=', 'rejected')
             ->where(function ($q) {
@@ -388,7 +341,7 @@ class RekapAbsensiController extends Controller
                 ->orderBy('daily_attendance.created_at', 'desc');
         }
 
-        $absensis = $query->paginate(10);
+        $absensis = $query->paginate(15);
         $absensis->getCollection()->transform(fn($item) => $this->enrichAbsensiRecord($item));
 
         $divisions = $this->getDivisionOptions();

@@ -226,7 +226,7 @@ default => 'KR',
     {{-- Pengaturan Tema & Tombol Logout --}}
     <div class="pt-1.5 mt-1 border-t border-slate-100 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900 z-20">
         @include('components.theme-toggle', ['variant' => 'segmented'])
-        <form method="POST" action="{{ route('logout') }}" id="logout-form-sidebar">
+        <form method="POST" action="{{ route('logout') }}" class="logout-form-sidebar">
             @csrf
             <button type="submit" class="sidebar-align-item group w-full flex items-center py-1.5 rounded-lg transition-colors duration-150 bg-red-600 hover:bg-red-700 text-white text-[11.5px] shadow-sm cursor-pointer">
                 <div

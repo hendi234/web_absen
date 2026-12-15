@@ -4,12 +4,19 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Cache;
 
 class Division extends Model
 {
     use HasFactory;
 
     protected $table = 'divisions';
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget('rekap_division_options'));
+        static::deleted(fn () => Cache::forget('rekap_division_options'));
+    }
 
     /**
      * The attributes that are mass assignable.

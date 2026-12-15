@@ -157,9 +157,6 @@ class DashboardController extends Controller
 
         $records = AbsensiHarian::with([
             'absenKeluar',
-            'absenMasuk.user.employe.division',
-            'absenMasuk.user.employe.cabang',
-            'absenMasuk.user.employe.shift',
             'user.employe.division',
             'user.employe.cabang',
             'user.employe.shift',
@@ -171,7 +168,7 @@ class DashboardController extends Controller
 
         $count = 0;
         foreach ($records as $rec) {
-            $u = $rec->absenMasuk?->user ?? $rec->absenKeluar?->user ?? $rec->user;
+            $u = $rec->user ?? $rec->absenMasuk?->user ?? $rec->absenKeluar?->user;
             $empTz = $u?->employe?->cabang?->timezone ?? $defaultTimezone;
             $early = $this->getEarlyReturnData($rec, $u, $empTz);
             if ($early['is_pulang_cepat']) {
@@ -264,7 +261,7 @@ class DashboardController extends Controller
             ->groupBy('employes_id')
             ->havingRaw('count(*) > 0')
             ->orderByDesc('total')
-            ->with('employes.division')
+            ->with(['employes.division', 'employes.user'])
             ->take(5)
             ->get();
     }
@@ -290,7 +287,7 @@ class DashboardController extends Controller
             ->groupBy('employes_id')
             ->havingRaw('count(*) > 0')
             ->orderByDesc('total')
-            ->with('employes.division')
+            ->with(['employes.division', 'employes.user'])
             ->take(5)
             ->get();
     }
@@ -303,6 +300,9 @@ class DashboardController extends Controller
         $tanggal = $nowTz->translatedFormat('d M Y');
         $jam = $nowTz->translatedFormat('H:i:s');
         $serverTimeIso = $nowTz->toIso8601String();
+
+        $allCabangs = Cabang::orderBy('name')->get();
+        $divisions = Division::orderBy('name')->get(['id', 'name']);
 
         // ============================================
         // 1. STATISTIK OVERVIEW
@@ -367,7 +367,7 @@ class DashboardController extends Controller
             ];
 
             $colors = ['primary', 'success', 'danger', 'warning', 'info'];
-            $cabangs = Cabang::all()->sortBy(function ($cabang) {
+            $cabangs = $allCabangs->sortBy(function ($cabang) {
                 return $cabang->name === 'Owner' ? 0 : 1;
             });
             $userCountsByCabang = User::select('cabang_id', DB::raw('COUNT(*) as total'))
@@ -414,11 +414,8 @@ class DashboardController extends Controller
         // 3. LOG REKAP ABSENSI TERKINI (SESUAI FILTER & TERBARU)
         // ============================================
         $query = AbsensiHarian::with([
-            'absenMasuk.user.employe.division',
-            'absenMasuk.user.employe.cabang',
-            'absenMasuk.user.employe.shift',
-            'absenKeluar.user.employe.division',
-            'absenKeluar.user.employe.cabang',
+            'absenMasuk',
+            'absenKeluar',
             'user.employe.division',
             'user.employe.cabang',
             'user.employe.shift',
@@ -466,7 +463,7 @@ class DashboardController extends Controller
             ->orderByDesc('id')
             ->paginate(10)
             ->through(function ($item) {
-                $absenUser = $item->absenMasuk?->user ?? $item->absenKeluar?->user ?? $item->user;
+                $absenUser = $item->user ?? $item->absenMasuk?->user ?? $item->absenKeluar?->user;
                 $empTz = $absenUser?->employe?->cabang?->timezone ?? config('app.timezone');
                 $hasShift = (bool) $absenUser?->employe?->shift;
 
@@ -532,22 +529,7 @@ class DashboardController extends Controller
         );
 
         // ============================================
-        // 4. DATA CHART INTERAKTIF & ANALITIK LENGKAP
-        // ============================================
-        $chartDataResult = $this->getComprehensiveAnalytics(
-            $allUserIds,
-            $allEmployeIds,
-            $filterType,
-            $rangeStart->toDateString(),
-            $rangeEnd->toDateString(),
-            $divisionId,
-            $timezone
-        );
-
-        $divisions = Division::orderBy('name')->get(['id', 'name']);
-
-        // ============================================
-        // 5. TOP PERFORMERS (MENGIKUTI RENTANG TANGGAL FILTER — HANYA YANG SUDAH DI-ACC)
+        // 4. TOP PERFORMERS & DATA CHART INTERAKTIF (HITUNG SEKALI, PAKAI BERSAMA)
         // ============================================
         $topIzin = $this->getTopApprovedTimeOff(
             $allEmployeIds,
@@ -559,6 +541,20 @@ class DashboardController extends Controller
             $allEmployeIds,
             $rangeStart->toDateString(),
             $rangeEnd->toDateString()
+        );
+
+        $chartDataResult = $this->getComprehensiveAnalytics(
+            $allUserIds,
+            $allEmployeIds,
+            $filterType,
+            $rangeStart->toDateString(),
+            $rangeEnd->toDateString(),
+            $divisionId,
+            $timezone,
+            $topIzin,
+            $topLembur,
+            $divisions,
+            $allCabangs
         );
 
         return view('admin.dashboard.index', compact(
@@ -587,7 +583,11 @@ class DashboardController extends Controller
         string $startDate,
         string $endDate,
         ?string $divisionId = null,
-        ?string $defaultTimezone = null
+        ?string $defaultTimezone = null,
+        $preloadedTopIzin = null,
+        $preloadedTopLembur = null,
+        $preloadedDivisions = null,
+        $preloadedCabangs = null
     ): array {
         $tz = $defaultTimezone ?? config('app.timezone');
         $start = Carbon::parse($startDate)->startOfDay();
@@ -600,10 +600,8 @@ class DashboardController extends Controller
         $totalActiveUsers = count($validUserIds);
 
         $allAttendanceInRange = empty($validUserIds) ? collect() : AbsensiHarian::with([
+            'absenMasuk',
             'absenKeluar',
-            'absenMasuk.user.employe.division',
-            'absenMasuk.user.employe.cabang',
-            'absenMasuk.user.employe.shift',
             'user.employe.division',
             'user.employe.cabang',
             'user.employe.shift',
@@ -632,7 +630,7 @@ class DashboardController extends Controller
         $earlyByCabangId = [];
 
         foreach ($allAttendanceInRange as $rec) {
-            $u = $rec->absenMasuk?->user ?? $rec->absenKeluar?->user ?? $rec->user;
+            $u = $rec->user ?? $rec->absenMasuk?->user ?? $rec->absenKeluar?->user;
             $emp = $u?->employe;
             $empTz = $emp?->cabang?->timezone ?? $tz;
             $dateKey = $rec->tanggal instanceof Carbon
@@ -740,7 +738,7 @@ class DashboardController extends Controller
             ->values();
 
         $lateDetails = $lateRecords->map(function ($rec) use ($tz, $atasanMap) {
-            $u = $rec->absenMasuk?->user ?? $rec->user;
+            $u = $rec->user ?? $rec->absenMasuk?->user;
             $emp = $u?->employe;
             $empTz = $emp?->cabang?->timezone ?? $tz;
             $divId = $emp?->division_id;
@@ -783,7 +781,8 @@ class DashboardController extends Controller
             ->take(10)
             ->values();
 
-        $topIzinRange = $this->getTopApprovedTimeOff($employeIds, $start->toDateString(), $end->toDateString())
+        $topIzinCollection = $preloadedTopIzin ?? $this->getTopApprovedTimeOff($employeIds, $start->toDateString(), $end->toDateString());
+        $topIzinRange = $topIzinCollection
             ->map(fn($row) => [
                 'employes_id' => $row->employes_id,
                 'name' => $row->employes?->user?->name ?? $row->employes?->name ?? 'Karyawan',
@@ -793,7 +792,8 @@ class DashboardController extends Controller
             ->values()
             ->toArray();
 
-        $topLemburRange = $this->getTopApprovedOvertime($employeIds, $start->toDateString(), $end->toDateString())
+        $topLemburCollection = $preloadedTopLembur ?? $this->getTopApprovedOvertime($employeIds, $start->toDateString(), $end->toDateString());
+        $topLemburRange = $topLemburCollection
             ->map(fn($row) => [
                 'employes_id' => $row->employes_id,
                 'name' => $row->employes?->user?->name ?? $row->employes?->name ?? 'Karyawan',
@@ -803,11 +803,17 @@ class DashboardController extends Controller
             ->values()
             ->toArray();
 
-        $divisionQuery = Division::orderBy('name');
-        if (!empty($divisionId)) {
-            $divisionQuery->where('id', $divisionId);
+        if ($preloadedDivisions !== null) {
+            $divisionList = !empty($divisionId)
+                ? $preloadedDivisions->where('id', (int) $divisionId)->values()
+                : $preloadedDivisions;
+        } else {
+            $divisionQuery = Division::orderBy('name');
+            if (!empty($divisionId)) {
+                $divisionQuery->where('id', $divisionId);
+            }
+            $divisionList = $divisionQuery->get();
         }
-        $divisionList = $divisionQuery->get();
 
         $izinByDivision = empty($employeIds) ? [] : DB::table('time_off_requests as tr')
             ->join('employes as e', 'e.id', '=', 'tr.employes_id')
@@ -853,7 +859,7 @@ class DashboardController extends Controller
             return ($b[$key] ?? 0) <=> ($a[$key] ?? 0);
         });
 
-        $cabangs = Cabang::orderBy('name')->get();
+        $cabangs = $preloadedCabangs ?? Cabang::orderBy('name')->get();
         $branchUserTotalsQuery = User::whereIn('id_roles', [3, 4]);
         if (!empty($divisionId)) {
             $branchUserTotalsQuery->whereHas('employe', fn($q) => $q->where('division_id', $divisionId));

@@ -661,23 +661,6 @@
             });
 
             window.addEventListener('pageshow', resetProgress);
-
-            // Prefetch ringan saat jari menyentuh link di bottom-nav agar navigasi Home terasa instan
-            const prefetchedUrls = new Set();
-            const prefetchOnIntent = (e) => {
-                const link = e.target.closest('.mobile-nav-container a[href], nav.md\\:hidden a[href]');
-                if (!link || link.origin !== window.location.origin) return;
-                const url = link.href;
-                if (!url || url === window.location.href || prefetchedUrls.has(url)) return;
-                prefetchedUrls.add(url);
-                const pf = document.createElement('link');
-                pf.rel = 'prefetch';
-                pf.href = url;
-                pf.as = 'document';
-                document.head.appendChild(pf);
-            };
-            document.addEventListener('pointerdown', prefetchOnIntent, { passive: true });
-            document.addEventListener('touchstart', prefetchOnIntent, { passive: true });
         })();
 
         // Fallback rapi untuk foto absensi yang sudah diarsipkan/dihapus secara manual oleh SuperAdmin
@@ -769,7 +752,7 @@
         // PWA Service Worker untuk caching aset statis berat (skala 1.000 user)
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('/sw.js').catch(function () {});
+                navigator.serviceWorker.register('/sw.js', { updateViaCache: 'all' }).catch(function () {});
             });
         }
     </script>

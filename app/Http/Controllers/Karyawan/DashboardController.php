@@ -147,6 +147,17 @@ class DashboardController extends Controller
             : ['active_in' => null, 'daily' => null, 'auto_closed' => false, 'auto_closed_date' => null];
         $isSedangBekerja = $session['active_in'] !== null;
 
+        // Ambil 30 riwayat presensi terbaru lebih awal agar hari ini ($todayStr) bisa langsung dipakai ulang tanpa query ganda
+        $rawHistory = $user
+            ? AbsensiHarian::where('user_id', $user->id)
+                ->where('tanggal', '<=', $todayStr)
+                ->with(['absenMasuk', 'absenKeluar'])
+                ->orderBy('tanggal', 'desc')
+                ->orderBy('id', 'desc')
+                ->limit(30)
+                ->get()
+            : collect();
+
         if ($isSedangBekerja) {
             $absenMasukToday = $session['active_in'];
             $absenKeluarToday = null;
@@ -158,20 +169,24 @@ class DashboardController extends Controller
             $isCrossDay = ($checkInDateStr !== $todayStr);
             $absenDate = Carbon::parse($checkInDateStr, $timezone);
         } else {
-            $absenMasukToday = AbsenMasuk::where('user_id', $user?->id)
-                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
-                ->latest('time_attendance')
-                ->first();
+            $activeDaily = $rawHistory->first(function ($item) use ($todayStr) {
+                return Carbon::parse($item->tanggal)->format('Y-m-d') === $todayStr;
+            });
 
-            $absenKeluarToday = AbsenKeluar::where('user_id', $user?->id)
-                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
-                ->latest('time_attendance')
-                ->first();
+            if ($activeDaily) {
+                $absenMasukToday = $activeDaily->absenMasuk;
+                $absenKeluarToday = $activeDaily->absenKeluar;
+            } else {
+                $absenMasukToday = AbsenMasuk::where('user_id', $user?->id)
+                    ->whereBetween('time_attendance', [$todayStart, $todayEnd])
+                    ->latest('time_attendance')
+                    ->first();
 
-            $activeDaily = AbsensiHarian::where('user_id', $user?->id)
-                ->where('tanggal', $todayStr)
-                ->with(['absenMasuk', 'absenKeluar'])
-                ->first();
+                $absenKeluarToday = AbsenKeluar::where('user_id', $user?->id)
+                    ->whereBetween('time_attendance', [$todayStart, $todayEnd])
+                    ->latest('time_attendance')
+                    ->first();
+            }
         }
 
         $clockIn = $absenMasukToday
@@ -258,14 +273,6 @@ class DashboardController extends Controller
         }
 
         // ========== RIWAYAT PRESENSI TERBARU (TERMASUK HARI INI & CUTI/IZIN) ==========
-        $rawHistory = AbsensiHarian::where('user_id', $user?->id)
-            ->where('tanggal', '<=', $todayStr)
-            ->with(['absenMasuk', 'absenKeluar'])
-            ->orderBy('tanggal', 'desc')
-            ->orderBy('id', 'desc')
-            ->limit(30)
-            ->get();
-
         $groupedHistory = $rawHistory->groupBy(function ($item) {
             return Carbon::parse($item->tanggal)->format('Y-m-d');
         });

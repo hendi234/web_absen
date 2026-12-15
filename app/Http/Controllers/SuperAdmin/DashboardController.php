@@ -113,7 +113,8 @@ class DashboardController extends Controller
             : 0;
 
         $trashCount = $this->getSoftDeletedCount();
-        $appLatencyMs = max(1, (int) round((microtime(true) - LARAVEL_START) * 1000));
+        $laravelStart = defined('LARAVEL_START') ? LARAVEL_START : microtime(true);
+        $appLatencyMs = max(1, (int) round((microtime(true) - $laravelStart) * 1000));
 
         return [
             'status_label' => $dbConnected ? 'SISTEM NORMAL' : 'GANGGUAN DB',

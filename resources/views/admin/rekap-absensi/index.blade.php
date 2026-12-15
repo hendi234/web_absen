@@ -240,7 +240,108 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
             <span class="text-xs text-gray-500 font-medium">Total: {{ $absensis->total() }} data</span>
         </div>
 
-        <div class="overflow-x-auto">
+        {{-- MOBILE CARD LIST (< 768px) --}}
+        <div class="block md:hidden space-y-3 p-3">
+            @forelse($absensis as $absensi)
+            <div
+                class="rounded-2xl border p-3.5 shadow-sm space-y-2.5 {{ $absensi->is_full_day_time_off ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-800/60' : 'bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700' }} text-slate-800 dark:text-slate-100">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                            {{ $absensi->nama_karyawan }}
+                        </p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                            NIP: {{ $absensi->nip }} &bull; {{ $absensi->jabatan }}
+                        </p>
+                        <p class="text-[10.5px] text-slate-400 dark:text-slate-400 mt-0.5 truncate">
+                            {{ $absensi->cabang_name }} &bull; {{ $absensi->shift_name }}
+                        </p>
+                    </div>
+                    <div class="flex flex-col items-end gap-1 shrink-0">
+                        @if($absensi->status_tipe === 'time_off' || $absensi->status_tipe === 'izin')
+                        <span
+                            class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold rounded-md border border-amber-200 dark:border-amber-700">
+                            <span class="material-symbols-outlined text-xs">
+                                {{ $absensi->status_tipe === 'time_off' ? 'event_busy' : 'schedule' }}
+                            </span>
+                            {{ $absensi->status_ringkas }}
+                        </span>
+                        @elseif($absensi->status_tipe === 'terlambat')
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[10px] font-bold rounded-md">
+                            {{ $absensi->status_ringkas }}
+                        </span>
+                        @elseif($absensi->status_tipe === 'pulang_cepat')
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold rounded-md">
+                            {{ $absensi->status_ringkas }}
+                        </span>
+                        @elseif($absensi->status_tipe === 'tepat_waktu')
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold rounded-md">
+                            Tepat Waktu
+                        </span>
+                        @else
+                        <span class="text-[11px] text-slate-400">{{ $absensi->status_ringkas }}</span>
+                        @endif
+
+                        @if($absensi->is_out_of_radius)
+                            @if($absensi->approval_status === 'pending')
+                            <span class="inline-flex items-center px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[9.5px] font-bold rounded-md border border-amber-200 dark:border-amber-700">
+                                Menunggu ACC Luar Radius
+                            </span>
+                            @elseif($absensi->approval_status === 'rejected')
+                            <span class="inline-flex items-center px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[9.5px] font-bold rounded-md border border-rose-200 dark:border-rose-700">
+                                Luar Radius Ditolak
+                            </span>
+                            @else
+                            <span class="inline-flex items-center px-2 py-0.5 bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-200 text-[9.5px] font-bold rounded-md border border-teal-200 dark:border-teal-700">
+                                Luar Radius Disetujui
+                            </span>
+                            @endif
+                        @endif
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-700/80 px-2.5 py-2 text-[11px]">
+                    <div>
+                        <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Tanggal</p>
+                        <p class="font-bold text-slate-700 dark:text-slate-200 mt-0.5">{{ $absensi->tanggal_absen }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Masuk / Pulang</p>
+                        <p class="font-bold text-slate-700 dark:text-slate-200 mt-0.5">{{ $absensi->waktu_masuk }} / {{ $absensi->waktu_keluar }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Durasi</p>
+                        <p class="font-bold text-slate-700 dark:text-slate-200 mt-0.5">{{ $absensi->durasi_kerja }}</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <a href="{{ route($routePrefix . 'absensi.show', $absensi->id) }}"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition">
+                        <span class="material-symbols-outlined text-[15px]">visibility</span>
+                        Detail
+                    </a>
+                    <button type="button"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-300 text-xs font-bold hover:bg-red-100 transition cursor-pointer"
+                        data-id="{{ $absensi->id }}" onclick="confirmDelete(this)">
+                        <span class="material-symbols-outlined text-[15px]">delete</span>
+                        Hapus
+                    </button>
+                </div>
+            </div>
+            @empty
+            <div class="py-10 text-center text-gray-400 dark:text-slate-500">
+                <span class="material-symbols-outlined text-4xl block mb-2">inbox</span>
+                <p class="text-xs font-semibold">Tidak ada data absensi</p>
+            </div>
+            @endforelse
+        </div>
+
+        {{-- DESKTOP TABLE (>= 768px) --}}
+        <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-xs sm:text-sm text-left">
                 <thead>
                     <tr class="bg-emerald-800 text-white">
@@ -383,12 +484,6 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                                     title="Hapus" data-id="{{ $absensi->id }}" onclick="confirmDelete(this)">
                                     <span class="material-symbols-outlined text-base block">delete</span>
                                 </button>
-                                <form id="delete-form-{{ $absensi->id }}"
-                                    action="{{ route($routePrefix . 'absensi.destroy', $absensi->id) }}" method="POST"
-                                    class="hidden">
-                                    @csrf
-                                    @method('DELETE')
-                                </form>
                             </div>
                         </td>
                     </tr>
@@ -402,6 +497,17 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        {{-- Single hidden delete forms (dibagikan oleh Mobile Card & Desktop Table tanpa duplikasi ID) --}}
+        <div class="hidden" aria-hidden="true">
+            @foreach($absensis as $absensi)
+            <form id="delete-form-{{ $absensi->id }}"
+                action="{{ route($routePrefix . 'absensi.destroy', $absensi->id) }}" method="POST">
+                @csrf
+                @method('DELETE')
+            </form>
+            @endforeach
         </div>
 
         @if($absensis->hasPages())

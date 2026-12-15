@@ -108,7 +108,7 @@ return [
 
     {{-- ============================================================== --}}
     {{-- MODE MOBILE (< md) --}} {{--==============================================================--}} <div
-        class="md:hidden -mx-3 -mt-3 pb-32 bg-[#f8fafc] min-h-screen">
+        class="md:hidden -mx-3 -mt-3 pb-32 bg-[#f8fafc] dark:bg-slate-950 min-h-screen">
         <div
             class="bg-gradient-to-br from-[#0F6A3A] via-emerald-700 to-teal-700 text-white pt-3 pb-16 px-4 rounded-b-[28px] shadow-md">
             <div class="flex items-center justify-between gap-2">
@@ -295,7 +295,7 @@ return [
                     $daysLabel = $formatHari($item->total_days ?? 1);
                     @endphp
                     <div x-show="activeType === 'all' || activeType === '{{ $rowKind }}'"
-                        class="bg-white rounded-2xl border {{ $isCuti ? 'border-emerald-200/80' : 'border-sky-200/80' }} p-4 shadow-sm space-y-3">
+                        class="bg-white dark:bg-slate-800 rounded-2xl border {{ $isCuti ? 'border-emerald-200/80 dark:border-slate-700' : 'border-sky-200/80 dark:border-slate-700' }} p-4 shadow-sm space-y-3 text-slate-800 dark:text-slate-100">
                         <div class="flex items-start justify-between gap-2.5">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <div
@@ -380,7 +380,7 @@ return [
                 : ($appItem->updated_at?->translatedFormat('d M Y H:i') ?? '-');
                 $approverInfo = $resolveApproverInfo($appItem);
                 @endphp
-                <div class="bg-white rounded-2xl border border-emerald-200/90 p-4 shadow-sm space-y-2.5">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-emerald-200/90 dark:border-slate-700 p-4 shadow-sm space-y-2.5 text-slate-800 dark:text-slate-100">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <p class="text-xs font-extrabold text-slate-900 truncate">{{ $appEmpName }}</p>

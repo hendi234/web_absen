@@ -13,7 +13,7 @@ $today = \Carbon\Carbon::today($timezone);
 $totalHadir = $totalHadirBulanIni ?? 0;
 
 $hasShift = !empty($shift) || !empty($employe?->shift_id) || !empty($employe?->shift);
-$isLapangan = (bool) ($isLapangan ?? ($employe?->division?->is_lapangan ?? false));
+$isLapangan = (bool) ($isLapangan ?? app(\App\Services\AttendanceService::class)->isMultiSessionAllowed($employe));
 $atasanIsOor = (bool) ($todayIsOutOfRadius ?? ($todayAbsensi->is_out_of_radius ?? false));
 $atasanApprovalStatus = $todayApprovalStatus ?? ($todayAbsensi->approval_status ?? null);
 $atasanIsCrossDay = (bool) ($isCrossDay ?? false);
@@ -176,7 +176,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
         {{-- Bagian Atas: Background Hijau Solid --}}
         <div
-            class="bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 px-4 shadow-lg relative z-10 isolate {{ $shift ? 'pb-6' : 'pb-16' }}"
+            class="bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 pb-6 px-4 shadow-lg relative z-10 isolate"
             style="background-color: #0F6A3A;">
 
             {{-- Header Bar: Logo App & User Profile --}}
@@ -217,22 +217,39 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                 </div>
             </div>
 
-            {{-- Kartu Absen Hari Ini — HANYA untuk user yang punya Shift --}}
-            @if($shift)
+            {{-- Kartu Absen Hari Ini — Tampil untuk SEMUA Atasan (Bershift maupun Tanpa Shift / Jadwal Fleksibel) --}}
             <div class="bg-white rounded-2xl shadow-lg text-center text-slate-800 overflow-hidden">
                 <div class="p-5 pb-4">
-                    <div class="flex justify-center gap-2 mb-2">
-                        <span
-                            class="px-2.5 py-1 bg-emerald-50 text-[#0F6A3A] text-[10px] font-bold rounded-lg border border-emerald-200/80">
-                            Shift: {{ $shift->nama_shift }} ({{ \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i')
-                            }} -
-                            {{ \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i') }})
-                        </span>
+                    <div class="flex flex-wrap justify-center gap-1.5 mb-2">
+                        @if($shift)
+                            @php
+                                $isAtasanShiftCrossDay = \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i:s') < \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i:s');
+                            @endphp
+                            <span
+                                class="px-2.5 py-1 bg-emerald-50 text-[#0F6A3A] text-[10px] font-bold rounded-lg border border-emerald-200/80">
+                                Shift: {{ $shift->nama_shift }} ({{ \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i')
+                                }} -
+                                {{ \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i') }})
+                            </span>
+                            @if($isAtasanShiftCrossDay)
+                            <span class="px-2 py-1 bg-indigo-50 text-indigo-700 text-[10px] font-bold rounded-lg border border-indigo-200/80">
+                                Lintas Hari
+                            </span>
+                            @endif
+                        @else
+                            <span
+                                class="px-2.5 py-1 bg-sky-50 text-sky-800 text-[10px] font-bold rounded-lg border border-sky-200/80">
+                                Jadwal Fleksibel (Tanpa Shift)
+                            </span>
+                        @endif
                     </div>
 
-                    @if($atasanIsCrossDay)
-                    <h3 class="text-[15px] font-bold text-slate-800">Absen Berjalan</h3>
-                    <p class="text-[11px] text-slate-500 mb-2">Shift Lintas Hari</p>
+                    @if($atasanIsCrossDay && ($isSedangBekerja ?? false) && ($absenMasukToday ?? null))
+                    <h3 class="text-[15px] font-bold text-slate-800">Absen Berjalan (Lintas Hari)</h3>
+                    <div class="mt-1.5 mb-2 mx-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-bold">
+                        <span class="material-symbols-outlined text-[13px]">nightlight</span>
+                        <span>Sesi aktif sejak kemarin ({{ \Carbon\Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->locale('id')->translatedFormat('d M • H:i') }})</span>
+                    </div>
                     @else
                     <h3 class="text-[15px] font-bold text-slate-800 mb-2">Absen Hari Ini</h3>
                     @endif
@@ -275,7 +292,9 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
                     @php
                         $isWorkingHome = (bool) ($isSedangBekerja ?? ((bool) ($hasAbsenMasuk ?? false) && !(bool) ($hasAbsenKeluar ?? false)));
-                        $canClockInAtasan = $isLapangan ? !$isWorkingHome : !(bool) ($hasAbsenMasuk ?? false);
+                        $isWindowOpenAtasan = (bool) ($checkInWindowStatus['is_open'] ?? true);
+                        $windowOpensAtAtasan = $checkInWindowStatus['opens_at_formatted'] ?? null;
+                        $canClockInAtasan = $isLapangan ? true : (!(bool) ($hasAbsenMasuk ?? false) && $isWindowOpenAtasan);
                         $canClockOutAtasan = $isWorkingHome;
                     @endphp
                     <div class="flex items-center justify-between px-1 mt-4">
@@ -291,8 +310,13 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                             @if($canClockInAtasan)
                             <a href="{{ route('shared.absensi.form-masuk') }}"
                                 class="bg-[#0F6A3A] hover:bg-[#0c552e] text-white text-[11px] font-semibold py-2.5 w-full rounded-lg shadow-sm text-center transition-colors duration-150 block">
-                                Absen Masuk
+                                {{ $isLapangan && ($hasAbsenMasuk ?? false) ? 'Sesi Baru' : 'Absen Masuk' }}
                             </a>
+                            @elseif(!($hasAbsenMasuk ?? false) && !$isWindowOpenAtasan && $windowOpensAtAtasan)
+                            <span
+                                class="bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold py-2 px-1.5 w-full rounded-lg text-center block cursor-not-allowed select-none leading-tight">
+                                Absen Masuk Dibuka Pukul {{ $windowOpensAtAtasan }}
+                            </span>
                             @else
                             <span
                                 class="bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold py-2.5 w-full rounded-lg text-center block cursor-not-allowed select-none">
@@ -337,13 +361,12 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                         \Carbon\Carbon::now($timezone)->format('H:i') }})</span>
                 </div>
             </div>
-            @endif
         </div>
 
         {{-- Bagian Bawah: Menu Utama & Kabar Pengumuman --}}
-        <div class="px-4 pb-2 relative z-10 {{ $shift ? 'pt-6' : 'pt-0' }}">
+        <div class="px-4 pb-2 pt-6 relative z-10">
             {{-- MENU UTAMA --}}
-            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 p-4 mb-6 {{ $shift ? '' : '-mt-10' }}">
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 p-4 mb-6">
                 <div class="flex items-center justify-between mb-4 px-1">
                     <div class="flex items-center gap-2">
                         <div
@@ -915,10 +938,21 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
         {{-- KARTU ABSEN MASUK, PULANG & HADIR BULAN INI --}}
         @php
             $isWorkingAtasanDesk = (bool) ($isSedangBekerja ?? ((bool) ($hasAbsenMasuk ?? false) && !(bool) ($hasAbsenKeluar ?? false)));
-            $canClockInAtasanDesk = $isLapangan ? !$isWorkingAtasanDesk : !(bool) ($hasAbsenMasuk ?? false);
+            $isWindowOpenAtasanDesk = (bool) ($checkInWindowStatus['is_open'] ?? true);
+            $windowOpensAtAtasanDesk = $checkInWindowStatus['opens_at_formatted'] ?? null;
+            $canClockInAtasanDesk = $isLapangan ? true : (!(bool) ($hasAbsenMasuk ?? false) && $isWindowOpenAtasanDesk);
             $canClockOutAtasanDesk = $isWorkingAtasanDesk;
         @endphp
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
+        @if($atasanIsCrossDay && $isWorkingAtasanDesk && ($absenMasukToday ?? null))
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 shadow-2xs">
+            <div class="flex items-center gap-2 font-bold">
+                <span class="material-symbols-outlined text-amber-600 text-lg">nightlight</span>
+                <span>Sesi Aktif Sejak Kemarin ({{ \Carbon\Carbon::parse($absenMasukToday->time_attendance)->timezone($timezone)->locale('id')->translatedFormat('d M Y • H:i') }}) — Klik Absen Pulang untuk Menyelesaikan</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10.5px] font-extrabold">Lintas Hari</span>
+        </div>
+        @endif
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-5">
             @if($canClockInAtasanDesk)
             <a href="{{ route('shared.absensi.form-masuk') }}"
                 class="group rounded-2xl bg-gradient-to-br from-[#0F6A3A] to-emerald-700 text-white p-5 shadow-md hover:shadow-lg transition-colors duration-150 block relative overflow-hidden">
@@ -946,6 +980,24 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                     <span>{{ $isLapangan && ($hasAbsenMasuk ?? false) ? 'Sesi sebelumnya: ' . $clockIn : 'Belum absen' }}</span>
                 </div>
             </a>
+            @elseif(!($hasAbsenMasuk ?? false) && !$isWindowOpenAtasanDesk && $windowOpensAtAtasanDesk)
+            <div
+                class="rounded-2xl bg-amber-50/70 border border-amber-200 text-amber-900 p-5 shadow-xs block relative overflow-hidden cursor-not-allowed select-none">
+                <div class="flex items-start justify-between relative z-10">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Absen Masuk</p>
+                        <p class="text-xl lg:text-2xl font-black text-amber-900 mt-1">Absen Masuk Dibuka Pukul {{ $windowOpensAtAtasanDesk }}</p>
+                        <p class="text-[11px] text-amber-700 mt-1.5">Dibuka otomatis 3 jam sebelum jadwal shift dimulai.</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0 text-amber-700">
+                        <span class="material-symbols-outlined text-lg">schedule</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1 text-[11px] mt-3.5 text-amber-800 font-semibold relative z-10">
+                    <span class="material-symbols-outlined text-xs">info</span>
+                    <span>Menunggu jadwal shift berikutnya</span>
+                </div>
+            </div>
             @else
             <div
                 class="rounded-2xl bg-slate-100 border border-slate-200 text-slate-500 p-5 shadow-xs block relative overflow-hidden cursor-not-allowed select-none">
@@ -1051,27 +1103,6 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                 </div>
             </div>
             @endif
-
-            <div
-                class="rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 border border-emerald-200/90 text-slate-800 p-5 shadow-sm sm:col-span-2 lg:col-span-1 flex flex-col justify-between">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-[#0F6A3A]">Hadir Bulan Ini</p>
-                        <p class="text-2xl lg:text-3xl font-black text-[#0F6A3A] mt-1">{{ $totalHadir }} <span
-                                class="text-sm font-bold text-slate-600">Hari</span></p>
-                        <p class="text-[11px] text-slate-600 mt-1.5">Total kehadiran ({{
-                            $today->locale('id')->translatedFormat('F Y') }})</p>
-                    </div>
-                    <div
-                        class="w-10 h-10 rounded-xl bg-emerald-100 text-[#0F6A3A] border border-emerald-200/80 flex items-center justify-center shrink-0">
-                        <span class="material-symbols-outlined text-lg">event_available</span>
-                    </div>
-                </div>
-                <div class="mt-3.5 pt-2.5 border-t border-emerald-100 flex items-center justify-between text-[11px]">
-                    <span class="text-slate-500 font-medium">Periode Aktif</span>
-                    <span class="font-bold text-[#0F6A3A]">{{ $today->locale('id')->translatedFormat('F Y') }}</span>
-                </div>
-            </div>
         </div>
 
         {{-- STATISTIK RINGKASAN PRIBADI --}}
@@ -1087,7 +1118,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                 <div>
                     <p class="text-xs font-bold text-slate-500">{{ $stat['label'] }}</p>
                     <p class="text-xl font-black text-slate-800 mt-0.5">{{ $stat['value'] }}</p>
-                    <p class="text-[11px] text-slate-400 mt-1">{{ $stat['subtitle'] }}</p>
+                    <p class="text-[11px] {{ $stat['subtitle_class'] ?? 'text-slate-400' }} mt-1">{{ $stat['subtitle'] }}</p>
                 </div>
             </div>
             @endforeach
@@ -1332,7 +1363,13 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                             $absen->user->name ?? '-';
                             $rowMasukTime = $absen->absenMasuk?->time_attendance ?? $absen->jam_masuk ?? null;
                             $rowKeluarTime = $absen->absenKeluar?->time_attendance ?? $absen->jam_pulang ?? null;
-                            $rowStatusRaw = strtolower(trim((string) ($absen->status ?? '')));
+                            $rowStatusRaw = is_bool($absen->status ?? null) ? '' : strtolower(trim((string) ($absen->status ?? '')));
+                            $isRowActive = (bool) ($absen->is_active_session ?? (is_bool($absen->status ?? null) ? $absen->status : false));
+                            $isRowAutoClosed = (bool) ($absen->is_auto_closed_last ?? ($absen->absenKeluar?->is_auto_closed ?? false));
+                            $rowSessions = is_array($absen->sessions ?? null) ? $absen->sessions : [];
+                            $rowSessionCount = (int) ($absen->session_count ?? count($rowSessions));
+                            $rowHasShift = (bool) ($absen->has_shift ?? ($absen->user?->employe?->shift !== null));
+                            $rowActiveJamMasuk = $absen->active_session_jam_masuk ?? null;
                             $leaveLabel = $absen->leave_label ?? null;
                             $leaveKind = $absen->leave_type_kind ?? 'cuti';
                             $leaveFullName = $absen->leave_full_name ?? $leaveLabel;
@@ -1354,62 +1391,95 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                             $rowCategory = $isLeaveRow ? 'izin' : ($isOvertimeRow ? 'lembur' : 'attendance');
                             $displayLeaveBadge = $leaveLabel ?: ($rowStatusRaw ? ucwords($rowStatusRaw) : 'Izin');
 
-                            $rowTerlambat = (bool) ($absen->is_terlambat ?? false) || ((int)
-                            ($absen->menit_terlambat ??
-                            0) > 0);
-                            $rowPulangCepat = (bool) ($absen->is_pulang_cepat ?? false) || ((int)
-                            ($absen->menit_pulang_cepat ?? 0) > 0);
+                            $rowTerlambat = $rowHasShift && ((bool) ($absen->is_terlambat ?? false) || ((int) ($absen->menit_terlambat ?? 0) > 0));
+                            $rowPulangCepat = $rowHasShift && !$isRowActive && !$isRowAutoClosed && ((bool) ($absen->is_pulang_cepat ?? false) || ((int) ($absen->menit_pulang_cepat ?? 0) > 0));
                             @endphp
                             <tr class="hover:bg-emerald-50/30 presensi-row transition" data-scope="team"
                                 data-category="{{ $rowCategory }}" data-year="{{ $rowYear }}"
-                                data-search="{{ strtolower($rowPegawai . ' ' . ($rowCarbon ? $rowCarbon->format('d-m-Y') : '') . ' ' . ($displayLeaveBadge ?? '') . ' ' . $rowStatusRaw) }}">
-                                <td class="py-2.5 px-3 text-slate-500 font-semibold presensi-row-no">{{ $index + 1 }}
+                                data-search="{{ strtolower($rowPegawai . ' ' . ($rowCarbon ? $rowCarbon->format('d-m-Y') : '') . ' ' . ($displayLeaveBadge ?? '') . ' ' . ($isRowActive ? 'sedang bekerja' : $rowStatusRaw)) }}">
+                                <td class="py-2.5 px-3 text-slate-500 font-semibold presensi-row-no align-top">{{ $index + 1 }}
                                 </td>
-                                <td class="py-2.5 px-3 font-bold text-slate-700">{{ $rowPegawai }}</td>
-                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap">{{ $rowCarbon
-                                    ?
-                                    $rowCarbon->format('d-m-Y') : '-' }}
+                                <td class="py-2.5 px-3 font-bold text-slate-700 align-top">
+                                    <div>{{ $rowPegawai }}</div>
+                                    @if($rowCategory === 'attendance' && $rowSessionCount > 0 && ($rowSessionCount > 1 || collect($rowSessions)->contains('is_auto_closed', true)))
+                                    <div class="mt-1 space-y-0.5">
+                                        @foreach($rowSessions as $sesi)
+                                        <div class="flex flex-wrap items-center gap-1 text-[10px] font-medium text-slate-500">
+                                            <span class="font-bold text-slate-600">Sesi {{ $sesi['sesi_ke'] }}:</span>
+                                            <span>{{ $sesi['jam_masuk_short'] }} – {{ $sesi['jam_keluar_short'] }}</span>
+                                            @if($sesi['is_auto_closed'])
+                                            <span class="inline-flex items-center px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">Auto-Close (Lupa Pulang)</span>
+                                            @elseif($sesi['is_active'])
+                                            <span class="inline-flex items-center px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Aktif</span>
+                                            @endif
+                                        </div>
+                                        @endforeach
+                                    </div>
+                                    @endif
                                 </td>
-                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap">
-                                    {{ $rowMasukTime ?
-                                    \Carbon\Carbon::parse($rowMasukTime)->timezone($timezone)->format('H:i') :
-                                    '--:--'
-                                    }}
+                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap align-top">
+                                    {{ $rowCarbon ? $rowCarbon->format('d-m-Y') : '-' }}
+                                    @if($rowCategory === 'attendance' && $rowSessionCount > 1)
+                                    <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-sky-100 text-sky-800">{{ $rowSessionCount }} Sesi</span>
+                                    @endif
+                                    @if($absen->is_cross_day_out ?? false)
+                                    <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-indigo-100 text-indigo-800">Lintas Hari</span>
+                                    @endif
+                                </td>
+                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap align-top">
+                                    @if($isRowActive && $rowActiveJamMasuk)
+                                    <span>{{ $rowActiveJamMasuk }}</span>
+                                    <span class="block text-[9px] text-amber-700 font-bold">Sesi Aktif</span>
+                                    @else
+                                    {{ $rowMasukTime ? \Carbon\Carbon::parse($rowMasukTime)->timezone($timezone)->format('H:i') : '--:--' }}
+                                    @endif
                                     @if($rowTerlambat)
-                                    <span class="block text-[9px] text-rose-600 font-bold">TL ({{
-                                        $formatDurasiMenit($absen->menit_terlambat ?? 0) }})</span>
+                                    <span class="block text-[9px] text-rose-600 font-bold">TL ({{ $formatDurasiMenit($absen->menit_terlambat ?? 0) }})</span>
                                     @endif
                                 </td>
-                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap">
-                                    {{ $rowKeluarTime ?
-                                    \Carbon\Carbon::parse($rowKeluarTime)->timezone($timezone)->format('H:i') :
-                                    '--:--'
-                                    }}
+                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap align-top">
+                                    @if($isRowActive)
+                                    <span class="text-amber-700">--:--</span>
+                                    @elseif($isRowAutoClosed && empty($absen->work_time))
+                                    <span class="text-rose-600 text-[10px] font-bold">Auto-Close</span>
+                                    @else
+                                    {{ $rowKeluarTime && !$isRowAutoClosed ? \Carbon\Carbon::parse($rowKeluarTime)->timezone($timezone)->format('H:i') : '--:--' }}
+                                    @if(($absen->is_cross_day_out ?? false) && !empty($absen->keluar_date_label))
+                                    <span class="block text-[9px] text-indigo-600 font-bold">({{ $absen->keluar_date_label }})</span>
+                                    @endif
+                                    @endif
                                     @if($rowPulangCepat)
-                                    <span class="block text-[9px] text-amber-600 font-bold">PC ({{
-                                        $formatDurasiMenit($absen->menit_pulang_cepat ?? 0) }})</span>
+                                    <span class="block text-[9px] text-amber-600 font-bold">PC ({{ $formatDurasiMenit($absen->menit_pulang_cepat ?? 0) }})</span>
                                     @endif
                                 </td>
-                                <td class="py-2.5 px-3 whitespace-nowrap">
+                                <td class="py-2.5 px-3 whitespace-nowrap align-top">
                                     @if($rowCategory === 'izin')
                                     <span
                                         class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $leaveKind === 'izin' ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-2xs' : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-2xs' }}"
                                         title="{{ $leaveFullName }}">{{ $displayLeaveBadge }}</span>
                                     @elseif($rowCategory === 'lembur')
                                     <span
-                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800">{{
-                                        ucfirst($rowStatusRaw ?: 'Lembur') }}</span>
+                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800">{{ ucfirst($rowStatusRaw ?: 'Lembur') }}</span>
+                                    @elseif($isRowActive)
+                                    <span
+                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Sedang Bekerja</span>
+                                    @elseif($isRowAutoClosed && empty($absen->work_time))
+                                    <span
+                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Auto-Close (Lupa Pulang)</span>
                                     @elseif($rowMasukTime && $rowKeluarTime)
                                     <span
                                         class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#0F6A3A]">Selesai</span>
                                     @elseif($rowMasukTime && !$rowKeluarTime)
                                     <span
-                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Belum
-                                        Pulang</span>
+                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Belum Pulang</span>
                                     @else
                                     <span
-                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">{{
-                                        ucfirst($rowStatusRaw ?: 'Hadir') }}</span>
+                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">{{ ucfirst($rowStatusRaw ?: 'Hadir') }}</span>
+                                    @endif
+                                    @if($rowCategory === 'attendance' && ($absen->is_out_of_radius ?? false) && ($absen->approval_status ?? null) === 'pending')
+                                    <span class="block mt-1 text-[9.5px] font-bold text-amber-600">Menunggu ACC Luar Radius</span>
+                                    @elseif($rowCategory === 'attendance' && ($absen->is_out_of_radius ?? false) && ($absen->approval_status ?? null) === 'rejected')
+                                    <span class="block mt-1 text-[9.5px] font-bold text-rose-600">Luar Radius Ditolak</span>
                                     @endif
                                 </td>
                             </tr>
@@ -1432,7 +1502,13 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                             $rowPegawai = $absen->pegawai_nama ?? ($user->name ?? 'Saya');
                             $rowMasukTime = $absen->absenMasuk?->time_attendance ?? $absen->jam_masuk ?? null;
                             $rowKeluarTime = $absen->absenKeluar?->time_attendance ?? $absen->jam_pulang ?? null;
-                            $rowStatusRaw = strtolower(trim((string) ($absen->status ?? '')));
+                            $rowStatusRaw = is_bool($absen->status ?? null) ? '' : strtolower(trim((string) ($absen->status ?? '')));
+                            $isRowActive = (bool) ($absen->is_active_session ?? (is_bool($absen->status ?? null) ? $absen->status : false));
+                            $isRowAutoClosed = (bool) ($absen->is_auto_closed_last ?? ($absen->absenKeluar?->is_auto_closed ?? false));
+                            $rowSessions = is_array($absen->sessions ?? null) ? $absen->sessions : [];
+                            $rowSessionCount = (int) ($absen->session_count ?? count($rowSessions));
+                            $rowHasShift = (bool) ($absen->has_shift ?? ($shift !== null));
+                            $rowActiveJamMasuk = $absen->active_session_jam_masuk ?? null;
                             $leaveLabel = $absen->leave_label ?? null;
                             $leaveKind = $absen->leave_type_kind ?? 'cuti';
                             $leaveFullName = $absen->leave_full_name ?? $leaveLabel;
@@ -1454,63 +1530,96 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                             $rowCategory = $isLeaveRow ? 'izin' : ($isOvertimeRow ? 'lembur' : 'attendance');
                             $displayLeaveBadge = $leaveLabel ?: ($rowStatusRaw ? ucwords($rowStatusRaw) : 'Izin');
 
-                            $rowTerlambat = (bool) ($absen->is_terlambat ?? false) || ((int)
-                            ($absen->menit_terlambat ??
-                            0) > 0);
-                            $rowPulangCepat = (bool) ($absen->is_pulang_cepat ?? false) || ((int)
-                            ($absen->menit_pulang_cepat ?? 0) > 0);
+                            $rowTerlambat = $rowHasShift && ((bool) ($absen->is_terlambat ?? false) || ((int) ($absen->menit_terlambat ?? 0) > 0));
+                            $rowPulangCepat = $rowHasShift && !$isRowActive && !$isRowAutoClosed && ((bool) ($absen->is_pulang_cepat ?? false) || ((int) ($absen->menit_pulang_cepat ?? 0) > 0));
                             @endphp
                             <tr class="hover:bg-emerald-50/30 presensi-row transition" data-scope="self"
                                 data-category="{{ $rowCategory }}" data-year="{{ $rowYear }}"
-                                data-search="{{ strtolower($rowPegawai . ' ' . ($rowCarbon ? $rowCarbon->format('d-m-Y') : '') . ' ' . ($displayLeaveBadge ?? '') . ' ' . $rowStatusRaw) }}"
+                                data-search="{{ strtolower($rowPegawai . ' ' . ($rowCarbon ? $rowCarbon->format('d-m-Y') : '') . ' ' . ($displayLeaveBadge ?? '') . ' ' . ($isRowActive ? 'sedang bekerja' : $rowStatusRaw)) }}"
                                 style="display: none;">
-                                <td class="py-2.5 px-3 text-slate-500 font-semibold presensi-row-no">{{ $index + 1 }}
+                                <td class="py-2.5 px-3 text-slate-500 font-semibold presensi-row-no align-top">{{ $index + 1 }}
                                 </td>
-                                <td class="py-2.5 px-3 font-bold text-slate-700">{{ $rowPegawai }}</td>
-                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap">{{ $rowCarbon
-                                    ?
-                                    $rowCarbon->format('d-m-Y') : '-' }}
+                                <td class="py-2.5 px-3 font-bold text-slate-700 align-top">
+                                    <div>{{ $rowPegawai }}</div>
+                                    @if($rowCategory === 'attendance' && $rowSessionCount > 0 && ($rowSessionCount > 1 || collect($rowSessions)->contains('is_auto_closed', true)))
+                                    <div class="mt-1 space-y-0.5">
+                                        @foreach($rowSessions as $sesi)
+                                        <div class="flex flex-wrap items-center gap-1 text-[10px] font-medium text-slate-500">
+                                            <span class="font-bold text-slate-600">Sesi {{ $sesi['sesi_ke'] }}:</span>
+                                            <span>{{ $sesi['jam_masuk_short'] }} – {{ $sesi['jam_keluar_short'] }}</span>
+                                            @if($sesi['is_auto_closed'])
+                                            <span class="inline-flex items-center px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">Auto-Close (Lupa Pulang)</span>
+                                            @elseif($sesi['is_active'])
+                                            <span class="inline-flex items-center px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Aktif</span>
+                                            @endif
+                                        </div>
+                                        @endforeach
+                                    </div>
+                                    @endif
                                 </td>
-                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap">
-                                    {{ $rowMasukTime ?
-                                    \Carbon\Carbon::parse($rowMasukTime)->timezone($timezone)->format('H:i') :
-                                    '--:--'
-                                    }}
+                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap align-top">
+                                    {{ $rowCarbon ? $rowCarbon->format('d-m-Y') : '-' }}
+                                    @if($rowCategory === 'attendance' && $rowSessionCount > 1)
+                                    <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-sky-100 text-sky-800">{{ $rowSessionCount }} Sesi</span>
+                                    @endif
+                                    @if($absen->is_cross_day_out ?? false)
+                                    <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-indigo-100 text-indigo-800">Lintas Hari</span>
+                                    @endif
+                                </td>
+                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap align-top">
+                                    @if($isRowActive && $rowActiveJamMasuk)
+                                    <span>{{ $rowActiveJamMasuk }}</span>
+                                    <span class="block text-[9px] text-amber-700 font-bold">Sesi Aktif</span>
+                                    @else
+                                    {{ $rowMasukTime ? \Carbon\Carbon::parse($rowMasukTime)->timezone($timezone)->format('H:i') : '--:--' }}
+                                    @endif
                                     @if($rowTerlambat)
-                                    <span class="block text-[9px] text-rose-600 font-bold">TL ({{
-                                        $formatDurasiMenit($absen->menit_terlambat ?? 0) }})</span>
+                                    <span class="block text-[9px] text-rose-600 font-bold">TL ({{ $formatDurasiMenit($absen->menit_terlambat ?? 0) }})</span>
                                     @endif
                                 </td>
-                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap">
-                                    {{ $rowKeluarTime ?
-                                    \Carbon\Carbon::parse($rowKeluarTime)->timezone($timezone)->format('H:i') :
-                                    '--:--'
-                                    }}
+                                <td class="py-2.5 px-3 text-slate-600 font-semibold whitespace-nowrap align-top">
+                                    @if($isRowActive)
+                                    <span class="text-amber-700">--:--</span>
+                                    @elseif($isRowAutoClosed && empty($absen->work_time))
+                                    <span class="text-rose-600 text-[10px] font-bold">Auto-Close</span>
+                                    @else
+                                    {{ $rowKeluarTime && !$isRowAutoClosed ? \Carbon\Carbon::parse($rowKeluarTime)->timezone($timezone)->format('H:i') : '--:--' }}
+                                    @if(($absen->is_cross_day_out ?? false) && !empty($absen->keluar_date_label))
+                                    <span class="block text-[9px] text-indigo-600 font-bold">({{ $absen->keluar_date_label }})</span>
+                                    @endif
+                                    @endif
                                     @if($rowPulangCepat)
-                                    <span class="block text-[9px] text-amber-600 font-bold">PC ({{
-                                        $formatDurasiMenit($absen->menit_pulang_cepat ?? 0) }})</span>
+                                    <span class="block text-[9px] text-amber-600 font-bold">PC ({{ $formatDurasiMenit($absen->menit_pulang_cepat ?? 0) }})</span>
                                     @endif
                                 </td>
-                                <td class="py-2.5 px-3 whitespace-nowrap">
+                                <td class="py-2.5 px-3 whitespace-nowrap align-top">
                                     @if($rowCategory === 'izin')
                                     <span
                                         class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $leaveKind === 'izin' ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-2xs' : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-2xs' }}"
                                         title="{{ $leaveFullName }}">{{ $displayLeaveBadge }}</span>
                                     @elseif($rowCategory === 'lembur')
                                     <span
-                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800">{{
-                                        ucfirst($rowStatusRaw ?: 'Lembur') }}</span>
+                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800">{{ ucfirst($rowStatusRaw ?: 'Lembur') }}</span>
+                                    @elseif($isRowActive)
+                                    <span
+                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Sedang Bekerja</span>
+                                    @elseif($isRowAutoClosed && empty($absen->work_time))
+                                    <span
+                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Auto-Close (Lupa Pulang)</span>
                                     @elseif($rowMasukTime && $rowKeluarTime)
                                     <span
                                         class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#0F6A3A]">Selesai</span>
                                     @elseif($rowMasukTime && !$rowKeluarTime)
                                     <span
-                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Belum
-                                        Pulang</span>
+                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Belum Pulang</span>
                                     @else
                                     <span
-                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">{{
-                                        ucfirst($rowStatusRaw ?: 'Hadir') }}</span>
+                                        class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">{{ ucfirst($rowStatusRaw ?: 'Hadir') }}</span>
+                                    @endif
+                                    @if($rowCategory === 'attendance' && ($absen->is_out_of_radius ?? false) && ($absen->approval_status ?? null) === 'pending')
+                                    <span class="block mt-1 text-[9.5px] font-bold text-amber-600">Menunggu ACC Luar Radius</span>
+                                    @elseif($rowCategory === 'attendance' && ($absen->is_out_of_radius ?? false) && ($absen->approval_status ?? null) === 'rejected')
+                                    <span class="block mt-1 text-[9.5px] font-bold text-rose-600">Luar Radius Ditolak</span>
                                     @endif
                                 </td>
                             </tr>

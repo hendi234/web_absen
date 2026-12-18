@@ -29,6 +29,7 @@ class ShiftController extends Controller
             'jam_pulang' => 'required',
             'hari_kerja' => 'required|array|min:1',
             'toleransi_menit' => 'required|integer|min:0',
+            'session_mode' => 'nullable|in:follow_division,single,multi',
         ]);
 
         Shift::create([
@@ -40,6 +41,7 @@ class ShiftController extends Controller
             'pola_kerja' => $request->hari_kerja,
             'toleransi_menit' => $request->toleransi_menit,
             'is_auto_overtime' => $request->has('is_auto_overtime') ? true : false,
+            'session_mode' => $request->input('session_mode') ?: Shift::SESSION_MODE_FOLLOW_DIVISION,
         ]);
 
         $routePrefix = Auth::user()->id_roles == 1 ? 'superadmin.' : 'admin.';
@@ -60,6 +62,7 @@ class ShiftController extends Controller
             'jam_pulang' => 'required',
             'hari_kerja' => 'required|array|min:1',
             'toleransi_menit' => 'required|integer|min:0',
+            'session_mode' => 'nullable|in:follow_division,single,multi',
         ]);
 
         $shift->update([
@@ -71,6 +74,7 @@ class ShiftController extends Controller
             'pola_kerja' => $request->hari_kerja,
             'toleransi_menit' => $request->toleransi_menit,
             'is_auto_overtime' => $request->has('is_auto_overtime') ? true : false,
+            'session_mode' => $request->input('session_mode') ?: Shift::SESSION_MODE_FOLLOW_DIVISION,
         ]);
 
         $routePrefix = Auth::user()->id_roles == 1 ? 'superadmin.' : 'admin.';

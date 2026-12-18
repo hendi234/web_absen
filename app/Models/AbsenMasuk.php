@@ -27,4 +27,9 @@ class AbsenMasuk extends Model
     {
         return $this->belongsTo(Branch::class, 'branch_id');
     }
+
+    public function dailyAttendance()
+    {
+        return $this->belongsTo(AbsensiHarian::class, 'daily_attendance_id');
+    }
 }

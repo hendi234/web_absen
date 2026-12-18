@@ -93,22 +93,25 @@ class OutOfRadiusApprovalTest extends TestCase
         return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
     }
 
-    // ---------------------------------------------------------------- 1. Karyawan Lapangan & Non-Office-Bound tetap approved
+    // ---------------------------------------------------------------- 1. Radius GPS murni mengikuti is_office_bound
 
-    public function test_field_and_non_office_bound_employees_are_never_flagged_out_of_radius(): void
+    public function test_non_office_bound_employees_are_never_flagged_out_of_radius_while_office_bound_field_division_is_checked(): void
     {
         $cabang = $this->createBranch();
         $divLapangan = Division::create(['name' => 'Lapangan ' . uniqid(), 'is_lapangan' => true]);
         $divKantor = Division::create(['name' => 'Kantor ' . uniqid(), 'is_lapangan' => false]);
 
-        $lapanganUser = $this->createEmployeeUser($cabang, $divLapangan, true);
-        $nonBoundUser = $this->createEmployeeUser($cabang, $divKantor, false);
+        $lapanganOffLocation = $this->createEmployeeUser($cabang, $divLapangan, false);
+        $lapanganOnLocation = $this->createEmployeeUser($cabang, $divLapangan, true);
+        $nonBoundKantor = $this->createEmployeeUser($cabang, $divKantor, false);
 
         // Koordinat sangat jauh (~5 km dari cabang)
-        $evalLapangan = $this->locationService->evaluateOfficeLocation($lapanganUser, -6.250000, 106.850000);
-        $evalNonBound = $this->locationService->evaluateOfficeLocation($nonBoundUser, -6.250000, 106.850000);
+        $evalLapanganOff = $this->locationService->evaluateOfficeLocation($lapanganOffLocation, -6.250000, 106.850000);
+        $evalLapanganOn = $this->locationService->evaluateOfficeLocation($lapanganOnLocation, -6.250000, 106.850000);
+        $evalNonBound = $this->locationService->evaluateOfficeLocation($nonBoundKantor, -6.250000, 106.850000);
 
-        $this->assertFalse($evalLapangan['is_out_of_radius']);
+        $this->assertFalse($evalLapanganOff['is_out_of_radius']);
+        $this->assertTrue($evalLapanganOn['is_out_of_radius']);
         $this->assertFalse($evalNonBound['is_out_of_radius']);
     }
 

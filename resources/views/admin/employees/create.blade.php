@@ -279,12 +279,14 @@ $divisiLabel)),
                     <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
                         Divisi <span class="text-rose-500">*</span>
                     </label>
-                    <select name="division_id" required
+                    <select name="division_id" id="division_id" required
                         class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('division_id') border-red-500 @enderror">
                         <option value="">Pilih Divisi</option>
                         @foreach($divisions as $division)
-                        <option value="{{ $division->id }}" {{ old('division_id')==$division->id ? 'selected' : '' }}>{{
-                            $division->name }}</option>
+                        <option value="{{ $division->id }}"
+                            data-is-lapangan="{{ $division->is_lapangan ? '1' : '0' }}"
+                            data-name="{{ $division->name }}"
+                            {{ old('division_id')==$division->id ? 'selected' : '' }}>{{ $division->name }}{{ $division->is_lapangan ? ' (Lapangan)' : '' }}</option>
                         @endforeach
                     </select>
                     <p class="text-[11px] text-gray-400 mt-1">Penggerak utama jalur persetujuan otomatis per divisi
@@ -451,13 +453,22 @@ $divisiLabel)),
                     <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
                         Shift Kerja <span class="text-gray-400 font-normal normal-case">(Opsional)</span>
                     </label>
-                    <select name="shift_id"
+                    <select name="shift_id" id="shift_id"
                         class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800 @error('shift_id') border-red-500 @enderror">
                         <option value="">-- Tanpa Shift / Jadwal Fleksibel --</option>
                         @foreach($shifts as $shift)
-                        <option value="{{ $shift->id }}" {{ old('shift_id')==$shift->id ? 'selected' : '' }}>
-                            {{ $shift->nama_shift }} ({{ \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i') }} - {{
-                            \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i') }})
+                        @php
+                            $optMasuk = \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i');
+                            $optPulang = \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i');
+                            $optCrossDay = \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i:s') < \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i:s');
+                        @endphp
+                        <option value="{{ $shift->id }}"
+                            data-name="{{ $shift->nama_shift }}"
+                            data-hours="{{ $optMasuk }} - {{ $optPulang }}"
+                            data-cross-day="{{ $optCrossDay ? '1' : '0' }}"
+                            data-session-mode="{{ $shift->session_mode ?? 'follow_division' }}"
+                            {{ old('shift_id')==$shift->id ? 'selected' : '' }}>
+                            {{ $shift->nama_shift }} ({{ $optMasuk }} - {{ $optPulang }}){{ $optCrossDay ? ' — Lintas Hari' : '' }}
                         </option>
                         @endforeach
                     </select>
@@ -524,7 +535,7 @@ $divisiLabel)),
                                 class="p-3.5 rounded-2xl border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/50 transition-colors">
                                 <p class="font-bold text-gray-800 text-sm">On Lokasi (Kantor)</p>
                                 <p class="text-xs text-gray-500 mt-0.5">
-                                    Wajib absen di dalam radius GPS cabang. Jika di luar radius, absen ditolak.
+                                    Wajib absen di dalam radius GPS cabang (meskipun Divisi Lapangan / Multi-Sesi). Di luar radius otomatis menunggu approval &amp; wajib alasan.
                                 </p>
                             </div>
                         </label>
@@ -535,10 +546,81 @@ $divisiLabel)),
                                 class="p-3.5 rounded-2xl border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/50 transition-colors">
                                 <p class="font-bold text-gray-800 text-sm">Off Lokasi (Lapangan)</p>
                                 <p class="text-xs text-gray-500 mt-0.5">
-                                    Bisa absen di luar radius kantor; titik GPS tetap dicatat untuk pemantauan.
+                                    Bisa absen di luar radius kantor tanpa approval; titik GPS tetap dicatat untuk pemantauan.
                                 </p>
                             </div>
                         </label>
+                    </div>
+                </div>
+
+                {{-- Mode Sesi Absen (Override per Karyawan) --}}
+                <div class="md:col-span-2 lg:col-span-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                        Mode Sesi Absen (Harian)
+                    </label>
+                    @php
+                    $selectedSessionMode = old('session_mode', 'follow_division');
+                    @endphp
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="session_mode" value="follow_division" class="peer sr-only" {{
+                                $selectedSessionMode === 'follow_division' ? 'checked' : '' }}>
+                            <div
+                                class="p-3.5 rounded-2xl border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/50 transition-colors h-full">
+                                <p class="font-bold text-gray-800 text-sm">Ikuti Aturan Divisi</p>
+                                <p class="text-xs text-gray-500 mt-0.5">
+                                    Otomatis mengikuti pengaturan Shift atau status Divisi Lapangan.
+                                </p>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="session_mode" value="single" class="peer sr-only" {{
+                                $selectedSessionMode === 'single' ? 'checked' : '' }}>
+                            <div
+                                class="p-3.5 rounded-2xl border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/50 transition-colors h-full">
+                                <p class="font-bold text-gray-800 text-sm">1x Masuk - Pulang (Reguler)</p>
+                                <p class="text-xs text-gray-500 mt-0.5">
+                                    Dibatasi maksimal 1 sesi masuk &amp; pulang per hari (meski di Divisi Lapangan).
+                                </p>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="session_mode" value="multi" class="peer sr-only" {{
+                                $selectedSessionMode === 'multi' ? 'checked' : '' }}>
+                            <div
+                                class="p-3.5 rounded-2xl border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/50 transition-colors h-full">
+                                <p class="font-bold text-gray-800 text-sm">Multi-Sesi / Berkali-kali</p>
+                                <p class="text-xs text-gray-500 mt-0.5">
+                                    Boleh absen masuk–keluar berkali-kali dalam sehari setelah check-out.
+                                </p>
+                            </div>
+                        </label>
+                    </div>
+                    @error('session_mode') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+
+                    {{-- Ringkasan Aturan Absensi Efektif (Dinamis) --}}
+                    <div id="attendance-rule-summary"
+                        class="mt-3.5 rounded-2xl border border-sky-200/80 bg-sky-50/70 p-4 text-xs text-slate-800">
+                        <div class="flex items-start gap-2.5">
+                            <span class="material-symbols-outlined text-sky-700 text-lg shrink-0 mt-0.5">fact_check</span>
+                            <div class="flex-1 space-y-1.5">
+                                <p class="font-bold text-sky-900">Ringkasan Aturan Absensi Efektif Karyawan Ini</p>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-2 pt-0.5">
+                                    <div class="rounded-xl bg-white/90 border border-sky-100 px-3 py-2">
+                                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Jadwal Kerja</span>
+                                        <span id="rule-summary-schedule" class="font-bold text-slate-800">-</span>
+                                    </div>
+                                    <div class="rounded-xl bg-white/90 border border-sky-100 px-3 py-2">
+                                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Mode Sesi Efektif</span>
+                                        <span id="rule-summary-session" class="font-bold text-slate-800">-</span>
+                                    </div>
+                                    <div class="rounded-xl bg-white/90 border border-sky-100 px-3 py-2">
+                                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Validasi Radius GPS</span>
+                                        <span id="rule-summary-gps" class="font-bold text-slate-800">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -784,6 +866,64 @@ $divisiLabel)),
     const submitBtn = document.getElementById('submitBtn');
 
     document.addEventListener('DOMContentLoaded', () => {
+        function updateAttendanceRuleSummary() {
+            const divSelect = document.getElementById('division_id');
+            const shiftSelect = document.getElementById('shift_id');
+            const scheduleEl = document.getElementById('rule-summary-schedule');
+            const sessionEl = document.getElementById('rule-summary-session');
+            const gpsEl = document.getElementById('rule-summary-gps');
+            if (!scheduleEl || !sessionEl || !gpsEl) return;
+
+            const shiftOpt = shiftSelect && shiftSelect.selectedIndex >= 0 ? shiftSelect.options[shiftSelect.selectedIndex] : null;
+            const hasShift = !!(shiftSelect && shiftSelect.value);
+            const isCrossDay = shiftOpt?.dataset?.crossDay === '1';
+            const shiftMode = shiftOpt?.dataset?.sessionMode || 'follow_division';
+
+            if (hasShift && shiftOpt) {
+                const name = shiftOpt.dataset.name || shiftOpt.textContent.trim();
+                const hours = shiftOpt.dataset.hours || '';
+                scheduleEl.textContent = isCrossDay
+                    ? `${name} (${hours}) • Lintas Hari (+1 Hari)`
+                    : `${name} (${hours})`;
+            } else {
+                scheduleEl.textContent = 'Jadwal Fleksibel (Tanpa Shift • Bebas jam, tanpa TL/PC, reset 16 jam)';
+            }
+
+            const empModeInput = document.querySelector('input[name="session_mode"]:checked');
+            const empMode = empModeInput ? empModeInput.value : 'follow_division';
+            const divOpt = divSelect && divSelect.selectedIndex >= 0 ? divSelect.options[divSelect.selectedIndex] : null;
+            const isDivLapangan = divOpt?.dataset?.isLapangan === '1';
+
+            let effectiveMulti = false;
+            let sourceText = 'Mengikuti Divisi';
+            if (empMode === 'multi' || empMode === 'single') {
+                effectiveMulti = (empMode === 'multi');
+                sourceText = 'Override Karyawan';
+            } else if (hasShift && (shiftMode === 'multi' || shiftMode === 'single')) {
+                effectiveMulti = (shiftMode === 'multi');
+                sourceText = 'Override Shift';
+            } else {
+                effectiveMulti = isDivLapangan;
+                sourceText = divSelect && divSelect.value ? 'Mengikuti Divisi' : 'Default (Pilih Divisi)';
+            }
+            sessionEl.textContent = (effectiveMulti ? 'Multi-Sesi / Berkali-kali' : '1x Masuk - Pulang (Reguler)') + ` (${sourceText})`;
+
+            const gpsInput = document.querySelector('input[name="is_office_bound"]:checked');
+            const isOfficeBound = gpsInput ? gpsInput.value === '1' : true;
+            gpsEl.textContent = isOfficeBound
+                ? 'On Lokasi (Wajib dalam radius cabang / approval jika di luar)'
+                : 'Off Lokasi (Bebas radius cabang, titik GPS tetap dicatat)';
+        }
+
+        const divSelect = document.getElementById('division_id');
+        const shiftSelect = document.getElementById('shift_id');
+        if (divSelect) divSelect.addEventListener('change', updateAttendanceRuleSummary);
+        if (shiftSelect) shiftSelect.addEventListener('change', updateAttendanceRuleSummary);
+        document.querySelectorAll('input[name="session_mode"], input[name="is_office_bound"]').forEach((el) => {
+            el.addEventListener('change', updateAttendanceRuleSummary);
+        });
+        updateAttendanceRuleSummary();
+
         if (!avatarInput || !avatarPreview || !faceLoadingText || !submitBtn) return;
 
         const MODEL_URL = '{{ asset("face-api-model") }}';

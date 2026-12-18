@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\Branch;
 
@@ -53,8 +54,15 @@ class AbsensiHarian extends Model
         });
 
         static::deleting(function ($absensi) {
-            $absensi->absenMasuk?->delete();
-            $absensi->absenKeluar?->delete();
+            $absensi->absenMasuks()->delete();
+            $absensi->absenKeluars()->delete();
+
+            if ($absensi->id_attendance_in) {
+                AbsenMasuk::where('id', $absensi->id_attendance_in)->delete();
+            }
+            if ($absensi->id_attendance_out) {
+                AbsenKeluar::where('id', $absensi->id_attendance_out)->delete();
+            }
         });
     }
 
@@ -78,6 +86,22 @@ class AbsensiHarian extends Model
     public function absenKeluar()
     {
         return $this->belongsTo(AbsenKeluar::class, 'id_attendance_out');
+    }
+
+    // Relasi seluruh sesi absen masuk pada hari ini (multi-sesi)
+    public function absenMasuks(): HasMany
+    {
+        return $this->hasMany(AbsenMasuk::class, 'daily_attendance_id')
+            ->orderBy('time_attendance')
+            ->orderBy('id');
+    }
+
+    // Relasi seluruh sesi absen keluar pada hari ini (multi-sesi)
+    public function absenKeluars(): HasMany
+    {
+        return $this->hasMany(AbsenKeluar::class, 'daily_attendance_id')
+            ->orderBy('time_attendance')
+            ->orderBy('id');
     }
 
     public function user(): BelongsTo

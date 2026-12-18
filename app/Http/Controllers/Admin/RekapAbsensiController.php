@@ -16,18 +16,26 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Services\AbsensiReportService;
 use App\Services\AbsensiExportService;
+use App\Services\AttendanceService;
+use App\Services\LocationService;
 
 class RekapAbsensiController extends Controller
 {
     protected $reportService;
     protected $exportService;
+    protected AttendanceService $attendanceService;
+    protected LocationService $locationService;
 
     public function __construct(
         AbsensiReportService $reportService,
-        AbsensiExportService $exportService
+        AbsensiExportService $exportService,
+        ?AttendanceService $attendanceService = null,
+        ?LocationService $locationService = null
     ) {
         $this->reportService = $reportService;
         $this->exportService = $exportService;
+        $this->attendanceService = $attendanceService ?? app(AttendanceService::class);
+        $this->locationService = $locationService ?? app(LocationService::class);
     }
 
     private function getDivisionOptions()
@@ -232,20 +240,66 @@ class RekapAbsensiController extends Controller
             $item->waktu_masuk = 'Belum absen masuk';
         }
 
-        $item->ket_masuk        = $item->absenMasuk?->desc ?? ($timeOffNote ?? ($item->desc ?? '-'));
-        $item->status_terlambat = $isFullDay ? '-' : $this->reportService->getLatenessData($item, $user)['teks'];
+        $hasShift = $user?->employe?->shift !== null;
+        $isActive = !$isFullDay && (bool) $item->status;
+        $isKeluarAutoClosed = !$isFullDay && !$isActive && (bool) ($item->absenKeluar?->is_auto_closed ?? false);
 
-        if ($item->absenKeluar?->time_attendance) {
-            $item->waktu_keluar = Carbon::parse($item->absenKeluar->time_attendance)->timezone($timezone)->format('H:i:s');
-        } elseif ($isFullDay) {
-            $item->waktu_keluar = '-';
+        $item->is_active_session     = $isActive;
+        $item->is_keluar_auto_closed = $isKeluarAutoClosed;
+        $item->is_cross_day          = false;
+        $item->keluar_date_label     = null;
+
+        $item->ket_masuk        = $item->absenMasuk?->desc ?? ($timeOffNote ?? ($item->desc ?? '-'));
+        $item->status_terlambat = ($isFullDay || !$hasShift) ? '-' : $this->reportService->getLatenessData($item, $user)['teks'];
+
+        if ($isFullDay) {
+            $item->waktu_keluar        = '-';
+            $item->ket_keluar          = '-';
+            $item->status_pulang_cepat = '-';
+            $item->durasi_kerja        = '-';
+        } elseif ($isActive) {
+            $item->waktu_keluar        = 'Sedang Bekerja';
+            $item->ket_keluar          = '-';
+            $item->status_pulang_cepat = '-';
+            $item->durasi_kerja        = $item->work_time ? "{$item->work_time} (Sesi aktif)" : 'Sedang Bekerja';
+        } elseif ($isKeluarAutoClosed) {
+            $hasPriorWork              = !empty($item->work_time) && trim((string) $item->work_time) !== '00:00:00';
+            $item->waktu_keluar        = $hasPriorWork ? 'Auto-Close (Sesi Terakhir)' : 'Auto-Close (Lupa Pulang)';
+            $item->ket_keluar          = $item->absenKeluar?->desc ?: 'Auto-Close (Lupa Absen Pulang)';
+            $item->status_pulang_cepat = '-';
+            $item->durasi_kerja        = $item->work_time ?: '00:00:00';
+        } elseif ($item->absenKeluar?->time_attendance) {
+            $outCarbon = Carbon::parse($item->absenKeluar->time_attendance)->timezone($timezone);
+            $item->waktu_keluar = $outCarbon->format('H:i:s');
+            if ($tanggalRaw && $outCarbon->format('Y-m-d') !== $tanggalRaw) {
+                $item->is_cross_day      = true;
+                $item->keluar_date_label = $outCarbon->locale('id')->translatedFormat('d M');
+                $item->waktu_keluar     .= " ({$item->keluar_date_label})";
+            }
+            $item->ket_keluar          = $item->absenKeluar->desc ?? '-';
+            $item->status_pulang_cepat = $hasShift ? $this->reportService->getEarlyReturnData($item, $user, $timezone)['teks'] : '-';
+            $item->durasi_kerja        = $this->reportService->calculateWorkDuration($item, $user, $timezone);
         } else {
-            $item->waktu_keluar = 'Belum absen pulang';
+            $item->waktu_keluar        = 'Belum absen pulang';
+            $item->ket_keluar          = '-';
+            $item->status_pulang_cepat = '-';
+            $item->durasi_kerja        = $this->reportService->calculateWorkDuration($item, $user, $timezone);
         }
 
-        $item->ket_keluar          = $item->absenKeluar?->desc ?? '-';
-        $item->status_pulang_cepat = $isFullDay ? '-' : $this->reportService->getEarlyReturnData($item, $user, $timezone)['teks'];
-        $item->durasi_kerja        = $isFullDay ? '-' : $this->reportService->calculateWorkDuration($item, $user, $timezone);
+        $item->sessions = $isFullDay
+            ? []
+            : $this->attendanceService->buildSessionsForDaily(
+                $item,
+                $timezone,
+                $user?->employe?->shift,
+                $user?->employe?->cabang,
+                $this->locationService
+            );
+        $item->session_count = count($item->sessions);
+
+        if (!$item->is_cross_day && collect($item->sessions)->contains('is_cross_day', true)) {
+            $item->is_cross_day = true;
+        }
 
         if ($isFullDay) {
             $item->status_ringkas = $timeOffLabel ?: 'Time Off';
@@ -253,6 +307,12 @@ class RekapAbsensiController extends Controller
         } elseif ($isPartial) {
             $item->status_ringkas = $timeOffLabel ?: 'Izin';
             $item->status_tipe    = 'izin';
+        } elseif ($isActive) {
+            $item->status_ringkas = 'Sedang Bekerja';
+            $item->status_tipe    = 'sedang_bekerja';
+        } elseif ($isKeluarAutoClosed && (!$item->work_time || $item->work_time === '00:00:00')) {
+            $item->status_ringkas = 'Auto-Close';
+            $item->status_tipe    = 'auto_close';
         } elseif ($item->status_terlambat !== 'Tepat Waktu' && $item->status_terlambat !== '-') {
             $item->status_ringkas = $item->status_terlambat;
             $item->status_tipe    = 'terlambat';
@@ -270,12 +330,12 @@ class RekapAbsensiController extends Controller
         $item->lokasi_masuk  = $item->absenMasuk && $item->absenMasuk->latitude && $item->absenMasuk->longitude
             ? "https://www.google.com/maps?q={$item->absenMasuk->latitude},{$item->absenMasuk->longitude}"
             : null;
-        $item->lokasi_keluar = $item->absenKeluar && $item->absenKeluar->latitude && $item->absenKeluar->longitude
+        $item->lokasi_keluar = (!$isActive && !$isKeluarAutoClosed && $item->absenKeluar && $item->absenKeluar->latitude && $item->absenKeluar->longitude)
             ? "https://www.google.com/maps?q={$item->absenKeluar->latitude},{$item->absenKeluar->longitude}"
             : null;
 
         $item->foto_masuk  = $item->absenMasuk?->foto ? asset('storage/' . $item->absenMasuk->foto) : null;
-        $item->foto_keluar = $item->absenKeluar?->foto ? asset('storage/' . $item->absenKeluar->foto) : null;
+        $item->foto_keluar = (!$isActive && !$isKeluarAutoClosed && $item->absenKeluar?->foto) ? asset('storage/' . $item->absenKeluar->foto) : null;
 
         return $item;
     }
@@ -295,14 +355,33 @@ class RekapAbsensiController extends Controller
             'absenMasuk.user.employe.shift',
             'absenKeluar.user.employe.division',
             'absenKeluar.user.employe.cabang',
+            'absenMasuks',
+            'absenKeluars',
             'updatedBy'
         ]);
 
         $from = $request->filled('from') ? $request->from : ($isManagement ? null : Carbon::today()->toDateString());
         $to   = $request->filled('to') ? $request->to : ($isManagement ? null : Carbon::today()->toDateString());
 
-        if ($from) $query->whereDate('daily_attendance.tanggal', '>=', $from);
-        if ($to)   $query->whereDate('daily_attendance.tanggal', '<=', $to);
+        if ($from || $to) {
+            $fromStart = $from ? Carbon::parse($from)->startOfDay()->format('Y-m-d H:i:s') : null;
+            $toEnd     = $to ? Carbon::parse($to)->endOfDay()->format('Y-m-d H:i:s') : null;
+
+            $query->where(function ($dateQuery) use ($from, $to, $fromStart, $toEnd) {
+                $dateQuery->where(function ($qTanggal) use ($from, $to) {
+                    if ($from) $qTanggal->whereDate('daily_attendance.tanggal', '>=', $from);
+                    if ($to)   $qTanggal->whereDate('daily_attendance.tanggal', '<=', $to);
+                })->orWhereHas('absenKeluars', function ($qOut) use ($fromStart, $toEnd) {
+                    $qOut->where('is_auto_closed', false);
+                    if ($fromStart) $qOut->where('time_attendance', '>=', $fromStart);
+                    if ($toEnd)     $qOut->where('time_attendance', '<=', $toEnd);
+                })->orWhereHas('absenKeluar', function ($qOutSingle) use ($fromStart, $toEnd) {
+                    $qOutSingle->where('is_auto_closed', false);
+                    if ($fromStart) $qOutSingle->where('time_attendance', '>=', $fromStart);
+                    if ($toEnd)     $qOutSingle->where('time_attendance', '<=', $toEnd);
+                });
+            });
+        }
 
         $jenis = $request->input('jenis', 'all');
         if ($jenis === 'hadir') {
@@ -374,6 +453,8 @@ class RekapAbsensiController extends Controller
             'absenMasuk.user.employe.shift',
             'absenKeluar.user.employe.division',
             'absenKeluar.user.employe.cabang',
+            'absenMasuks',
+            'absenKeluars',
             'updatedBy'
         ])->findOrFail($id);
 
@@ -397,18 +478,22 @@ class RekapAbsensiController extends Controller
             $absensi->alamat_masuk = "Lat: {$latMasuk}, Long: {$lngMasuk}";
         }
 
-        $latKeluar = $absensi->absenKeluar?->latitude;
-        $lngKeluar = $absensi->absenKeluar?->longitude;
-        $absensi->alamat_keluar = $absensi->absenKeluar?->location_name;
+        if ($absensi->is_active_session || $absensi->is_keluar_auto_closed) {
+            $absensi->alamat_keluar = null;
+        } else {
+            $latKeluar = $absensi->absenKeluar?->latitude;
+            $lngKeluar = $absensi->absenKeluar?->longitude;
+            $absensi->alamat_keluar = $absensi->absenKeluar?->location_name;
 
-        if ($latKeluar && $lngKeluar && $cabang?->latitude && $cabang?->longitude) {
-            $distance = $this->reportService->calculateDistance((float)$latKeluar, (float)$lngKeluar, (float)$cabang->latitude, (float)$cabang->longitude);
-            if ($distance <= $radius && $cabang?->address) {
-                $absensi->alamat_keluar = $cabang->address;
+            if ($latKeluar && $lngKeluar && $cabang?->latitude && $cabang?->longitude) {
+                $distance = $this->reportService->calculateDistance((float)$latKeluar, (float)$lngKeluar, (float)$cabang->latitude, (float)$cabang->longitude);
+                if ($distance <= $radius && $cabang?->address) {
+                    $absensi->alamat_keluar = $cabang->address;
+                }
             }
-        }
-        if (!$absensi->alamat_keluar && $latKeluar && $lngKeluar) {
-            $absensi->alamat_keluar = "Lat: {$latKeluar}, Long: {$lngKeluar}";
+            if (!$absensi->alamat_keluar && $latKeluar && $lngKeluar) {
+                $absensi->alamat_keluar = "Lat: {$latKeluar}, Long: {$lngKeluar}";
+            }
         }
 
         $viewPath = $isManagement ? 'management.absensi.show' : 'admin.rekap-absensi.show';

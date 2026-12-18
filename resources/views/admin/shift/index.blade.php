@@ -109,24 +109,48 @@ $autoOvertimeCount = collect($shifts)->where('is_auto_overtime', true)->count();
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse($shifts as $index => $s)
+                    @php
+                        $masukTime = \Carbon\Carbon::parse($s->jam_masuk);
+                        $pulangTime = \Carbon\Carbon::parse($s->jam_pulang);
+                        $isCrossDayShift = $pulangTime->format('H:i:s') < $masukTime->format('H:i:s');
+                        $endCalc = $isCrossDayShift ? $pulangTime->copy()->addDay() : $pulangTime->copy();
+                        $durationHours = round($masukTime->diffInMinutes($endCalc) / 60, 1);
+                        $durationLabel = fmod($durationHours, 1.0) === 0.0 ? ((int) $durationHours . ' Jam') : ($durationHours . ' Jam');
+                    @endphp
                     <tr class="hover:bg-emerald-50/30 transition">
                         <td class="px-5 py-4 font-semibold text-gray-500">{{ $index + 1 }}</td>
                         <td class="px-5 py-4">
                             <div class="font-bold text-gray-800">{{ $s->nama_shift }}</div>
-                            @if($s->is_auto_overtime)
-                            <span
-                                class="mt-1 inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700 border border-teal-200">
-                                <span class="material-symbols-outlined text-[11px]">timer</span>
-                                Auto Overtime
-                            </span>
-                            @endif
+                            <div class="mt-1 flex flex-wrap items-center gap-1">
+                                @if($s->is_auto_overtime)
+                                <span
+                                    class="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700 border border-teal-200">
+                                    <span class="material-symbols-outlined text-[11px]">timer</span>
+                                    Auto Overtime
+                                </span>
+                                @endif
+                                @if(($s->session_mode ?? 'follow_division') !== 'follow_division')
+                                <span
+                                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold border {{ $s->session_mode === 'multi' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-100 text-slate-700 border-slate-200' }}">
+                                    {{ $s->session_mode_label }}
+                                </span>
+                                @endif
+                            </div>
                         </td>
                         <td class="px-5 py-4 font-medium text-gray-700 whitespace-nowrap">
-                            <span
-                                class="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold">
-                                {{ \Carbon\Carbon::parse($s->jam_masuk)->format('H:i') }} - {{
-                                \Carbon\Carbon::parse($s->jam_pulang)->format('H:i') }}
-                            </span>
+                            <div class="flex flex-col items-start gap-1">
+                                <span
+                                    class="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold">
+                                    {{ $masukTime->format('H:i') }} - {{ $pulangTime->format('H:i') }}
+                                </span>
+                                @if($isCrossDayShift)
+                                <span
+                                    class="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 border border-indigo-200">
+                                    <span class="material-symbols-outlined text-[11px]">dark_mode</span>
+                                    Lintas Hari (+1 Hari &bull; {{ $durationLabel }})
+                                </span>
+                                @endif
+                            </div>
                         </td>
                         <td class="px-5 py-4 text-gray-600 hidden md:table-cell whitespace-nowrap text-xs">
                             @if($s->jam_istirahat_mulai)

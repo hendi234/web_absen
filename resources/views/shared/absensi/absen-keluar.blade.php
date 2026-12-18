@@ -7,13 +7,13 @@ $employe = Auth::user()->employe;
 $cabang = $employe?->cabang;
 $timezone = $cabang?->timezone ?? config('app.timezone');
 $shift = $employe?->shift;
-$isLapangan = (bool) ($employe?->division?->is_lapangan ?? false);
+$isLapangan = app(\App\Services\AttendanceService::class)->isMultiSessionAllowed($employe);
 $tzLabel = match ($timezone) {
     'Asia/Makassar', 'Asia/Ujung_Pandang' => 'WITA',
     'Asia/Jayapura' => 'WIT',
     default => 'WIB',
 };
-$isOfficeBound = (bool) ($employe?->is_office_bound ?? true);
+$isOfficeBound = (bool) ($employe?->is_office_bound ?? false);
 $branchLat = $cabang?->latitude !== null ? (float) $cabang->latitude : null;
 $branchLng = $cabang?->longitude !== null ? (float) $cabang->longitude : null;
 $branchRadius = (int) ($cabang?->radius_meter ?? 100);
@@ -26,6 +26,9 @@ $oorConfig = [
 ];
 $nameParts = explode(' ', Auth::user()->name);
 $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? substr($nameParts[1], 0, 1) : ''));
+$checkInCarbon = \Carbon\Carbon::parse($absenMasuk->time_attendance)->timezone($timezone);
+$isCrossDayCheckOut = $isCrossDayCheckOut ?? ($checkInCarbon->toDateString() !== now($timezone)->toDateString());
+$checkInDateFormatted = $checkInDateFormatted ?? $checkInCarbon->copy()->locale('id')->translatedFormat('d M Y');
 @endphp
 
 @push('styles')
@@ -223,6 +226,16 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                         </button>
                     </div>
 
+                    @if($isCrossDayCheckOut)
+                    <div class="mb-3 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-[11px] text-indigo-900 flex items-start gap-2">
+                        <span class="material-symbols-outlined text-base text-indigo-600 shrink-0 mt-0.5">dark_mode</span>
+                        <div>
+                            <p class="font-bold">Menutup Sesi Aktif dari Kemarin</p>
+                            <p class="text-[10px] text-indigo-700 mt-0.5">Masuk pada <strong>{{ $checkInDateFormatted }}</strong> pukul <strong>{{ $checkInCarbon->format('H:i') }}</strong> (Lintas Hari).</p>
+                        </div>
+                    </div>
+                    @endif
+
                     @if($shift)
                     <div
                         class="bg-orange-50 border border-orange-200 rounded-xl p-2.5 mb-3 text-xs text-orange-800 flex justify-between items-center shadow-sm">
@@ -233,19 +246,26 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                         </div>
                         <div class="text-right">
                             <span class="block font-bold text-green-700">Masuk</span>
-                            <span class="text-[10px] text-green-600">{{
-                                \Carbon\Carbon::parse($absenMasuk->time_attendance)->timezone($timezone)->translatedFormat('H:i')
-                                }}</span>
+                            <span class="text-[10px] text-green-600">{{ $checkInCarbon->translatedFormat('H:i') }}@if($isCrossDayCheckOut) ({{ $checkInDateFormatted }})@endif</span>
                         </div>
+                    </div>
+                    @else
+                    <div
+                        class="bg-sky-50 border border-sky-200 rounded-xl p-2.5 mb-3 text-xs text-sky-800 flex items-center justify-between gap-2 shadow-sm">
+                        <span class="inline-flex items-center gap-1.5 font-bold">
+                            <span class="material-symbols-outlined text-base text-sky-600">all_inclusive</span>
+                            Jadwal Fleksibel (Tanpa Shift)
+                        </span>
                     </div>
                     @endif
 
                     <div class="grid grid-cols-2 gap-2 mb-3 text-center">
                         <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                             <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Jam Masuk</p>
-                            <p class="text-sm font-black text-[#0F6A3A] mt-1">{{
-                                \Carbon\Carbon::parse($absenMasuk->time_attendance)->timezone($timezone)->translatedFormat('H:i:s')
-                                }}</p>
+                            <p class="text-sm font-black text-[#0F6A3A] mt-1">{{ $checkInCarbon->translatedFormat('H:i:s') }}</p>
+                            @if($isCrossDayCheckOut)
+                            <p class="text-[9px] font-bold text-indigo-600 mt-0.5">{{ $checkInDateFormatted }}</p>
+                            @endif
                         </div>
                         <div class="bg-orange-50 p-2.5 rounded-xl border border-orange-100">
                             <p class="text-[9px] text-orange-500 font-bold uppercase tracking-wider">Jam Pulang</p>
@@ -308,13 +328,29 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     lokasi</p>
             </div>
 
+            @if($isCrossDayCheckOut)
+            <div
+                class="mb-4 bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs sm:text-sm text-indigo-900 shadow-sm">
+                <span class="material-symbols-outlined text-indigo-600 text-lg shrink-0 mt-0.5">dark_mode</span>
+                <span><strong>Menutup Sesi Aktif dari Kemarin</strong> — Anda masuk pada <strong>{{ $checkInDateFormatted }}</strong> pukul <strong>{{ $checkInCarbon->format('H:i') }}</strong> (Lintas Hari).</span>
+            </div>
+            @endif
+
             @if($shift)
             <div
                 class="mb-4 bg-orange-50 border border-orange-200 rounded-xl p-3 flex flex-col sm:flex-row justify-between text-sm text-orange-800 shadow-sm gap-2">
                 <span><strong>Shift Anda:</strong> {{ $shift->nama_shift }}</span>
-                <span><strong>Jam Masuk:</strong> {{
-                    \Carbon\Carbon::parse($absenMasuk->time_attendance)->timezone($timezone)->format('H:i') }}</span>
+                <span><strong>Jam Masuk:</strong> {{ $checkInCarbon->format('H:i') }}@if($isCrossDayCheckOut) ({{ $checkInDateFormatted }})@endif</span>
                 <span><strong>Jam Pulang:</strong> {{ \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i') }}</span>
+            </div>
+            @else
+            <div
+                class="mb-4 bg-sky-50 border border-sky-200 rounded-xl p-3 flex flex-col sm:flex-row justify-between text-sm text-sky-800 shadow-sm gap-2">
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-sky-600 text-lg">all_inclusive</span>
+                    <strong>Jadwal Fleksibel (Tanpa Shift)</strong>
+                </span>
+                <span><strong>Jam Masuk:</strong> {{ $checkInCarbon->format('H:i') }}@if($isCrossDayCheckOut) ({{ $checkInDateFormatted }})@endif</span>
             </div>
             @endif
 
@@ -746,7 +782,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
         }
 
         function checkOutOfRadius(lat, lng) {
-            if (OOR_CFG.isLapangan || !OOR_CFG.isOfficeBound) return { isOut: false, distance: 0 };
+            if (!OOR_CFG.isOfficeBound) return { isOut: false, distance: 0 };
             if (OOR_CFG.branchLat === null || OOR_CFG.branchLng === null) return { isOut: false, distance: 0 };
             const latNum = parseFloat(lat);
             const lngNum = parseFloat(lng);

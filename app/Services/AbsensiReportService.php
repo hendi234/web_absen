@@ -38,6 +38,21 @@ class AbsensiReportService
 
     public function calculateWorkDuration(object $record, ?object $user, string $timezone): string
     {
+        // Prioritaskan nilai akumulasi work_time dari daily_attendance (akurat untuk multi-sesi & auto-close)
+        $rawWorkTime = isset($record->work_time) ? trim((string) $record->work_time) : '';
+        if ($rawWorkTime !== '' && preg_match('/^\d{1,3}:\d{2}(:\d{2})?$/', $rawWorkTime)) {
+            $parts = explode(':', $rawWorkTime);
+            return sprintf('%02d:%02d:%02d', (int) ($parts[0] ?? 0), (int) ($parts[1] ?? 0), (int) ($parts[2] ?? 0));
+        }
+
+        if ((bool) ($record->status ?? false)) {
+            return 'Belum Selesai';
+        }
+
+        if ((bool) ($record->absenKeluar?->is_auto_closed ?? false)) {
+            return '00:00:00';
+        }
+
         if (!$record->absenMasuk?->time_attendance || !$record->absenKeluar?->time_attendance) {
             return $record->absenMasuk ? 'Belum Selesai' : 'Belum Absen Masuk';
         }
@@ -80,14 +95,22 @@ class AbsensiReportService
         $timezone = $user?->employe?->cabang?->timezone ?? config('app.timezone');
 
         if (!$user?->employe?->shift || !$record->tanggal || !$record->absenMasuk?->time_attendance) {
-            return ['is_terlambat' => false, 'teks' => ($record->absenMasuk?->time_attendance) ? 'Tepat Waktu' : '-'];
+            return ['is_terlambat' => false, 'teks' => '-'];
         }
 
-        $tanggalStr = $record->tanggal instanceof \Carbon\Carbon ? $record->tanggal->format('Y-m-d') : Carbon::parse($record->tanggal)->format('Y-m-d');
+        $shift        = $user->employe->shift;
+        $tanggalStr   = $record->tanggal instanceof \Carbon\Carbon ? $record->tanggal->format('Y-m-d') : Carbon::parse($record->tanggal)->format('Y-m-d');
         $jamMasukReal = Carbon::parse($record->absenMasuk->time_attendance)->timezone($timezone);
-        $shiftStart   = Carbon::parse($tanggalStr . ' ' . $user->employe->shift->jam_masuk, $timezone);
+        $shiftStart   = Carbon::parse($tanggalStr . ' ' . $shift->jam_masuk, $timezone);
 
-        if ($jamMasukReal->lt($shiftStart->copy()->subHours(6))) $shiftStart->addDay();
+        // Data lama shift lintas malam di mana tanggal record tercatat di hari dini hari (jam_masuk_real > 6 jam sebelum shiftStart hari itu)
+        if (
+            $shift->jam_pulang &&
+            Carbon::parse($shift->jam_pulang)->format('H:i:s') < Carbon::parse($shift->jam_masuk)->format('H:i:s') &&
+            $jamMasukReal->lt($shiftStart->copy()->subHours(6))
+        ) {
+            $shiftStart->subDay();
+        }
 
         $toleransi  = $user->employe->shift->toleransi_menit ?? 0;
         $batasMasuk = $shiftStart->copy()->addMinutes($toleransi);
@@ -112,7 +135,15 @@ class AbsensiReportService
 
     public function getEarlyReturnData(object $record, ?object $user, string $timezone): array
     {
-        if (!$record->absenKeluar?->time_attendance || !$user?->employe?->shift || !$record->tanggal) {
+        if (
+            (bool) ($record->status ?? false) ||
+            !$record->absenKeluar?->time_attendance ||
+            (bool) ($record->absenKeluar->is_auto_closed ?? false) ||
+            str_contains((string) ($record->absenKeluar->foto ?? ''), 'auto_closed') ||
+            str_contains((string) ($record->absenKeluar->desc ?? ''), 'Auto-Close') ||
+            !$user?->employe?->shift ||
+            !$record->tanggal
+        ) {
             return ['is_pulang_cepat' => false, 'teks' => '-'];
         }
 

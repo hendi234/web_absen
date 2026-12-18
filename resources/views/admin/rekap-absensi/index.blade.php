@@ -266,6 +266,16 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                             </span>
                             {{ $absensi->status_ringkas }}
                         </span>
+                        @elseif($absensi->status_tipe === 'sedang_bekerja')
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold rounded-md border border-amber-200 dark:border-amber-700">
+                            Sedang Bekerja
+                        </span>
+                        @elseif($absensi->status_tipe === 'auto_close')
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[10px] font-bold rounded-md border border-rose-200 dark:border-rose-700">
+                            Auto-Close
+                        </span>
                         @elseif($absensi->status_tipe === 'terlambat')
                         <span
                             class="inline-flex items-center px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[10px] font-bold rounded-md">
@@ -307,6 +317,14 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                     <div>
                         <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Tanggal</p>
                         <p class="font-bold text-slate-700 dark:text-slate-200 mt-0.5">{{ $absensi->tanggal_absen }}</p>
+                        <div class="flex flex-wrap gap-1 mt-0.5">
+                            @if(($absensi->session_count ?? 0) > 1)
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-extrabold">{{ $absensi->session_count }} Sesi</span>
+                            @endif
+                            @if($absensi->is_cross_day ?? false)
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px] font-extrabold">Lintas Hari</span>
+                            @endif
+                        </div>
                     </div>
                     <div>
                         <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Masuk / Pulang</p>
@@ -317,6 +335,22 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                         <p class="font-bold text-slate-700 dark:text-slate-200 mt-0.5">{{ $absensi->durasi_kerja }}</p>
                     </div>
                 </div>
+
+                @if(($absensi->session_count ?? 0) > 1)
+                <div class="space-y-1 pt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                    @foreach($absensi->sessions as $sesiRow)
+                    <div class="flex flex-wrap items-center gap-1">
+                        <span class="font-bold text-slate-700 dark:text-slate-200">Sesi {{ $sesiRow['sesi_ke'] }}:</span>
+                        <span>{{ $sesiRow['jam_masuk_short'] }} – {{ $sesiRow['jam_keluar_short'] }}</span>
+                        @if($sesiRow['is_auto_closed'])
+                            <span class="px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[8.5px] font-bold">Auto-Close</span>
+                        @elseif($sesiRow['is_active'])
+                            <span class="px-1 py-0.5 rounded bg-amber-100 text-amber-800 text-[8.5px] font-bold">Aktif</span>
+                        @endif
+                    </div>
+                    @endforeach
+                </div>
+                @endif
 
                 <div class="flex items-center justify-end gap-2 pt-1">
                     <a href="{{ route($routePrefix . 'absensi.show', $absensi->id) }}"
@@ -418,10 +452,35 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                                 {{ $absensi->shift_name }}
                             </span>
                         </td>
-                        <td class="py-3 px-3 text-gray-600 whitespace-nowrap">{{ $absensi->tanggal_absen }}</td>
+                        <td class="py-3 px-3 text-gray-600 whitespace-nowrap">
+                            <div>
+                                {{ $absensi->tanggal_absen }}
+                                @if(($absensi->session_count ?? 0) > 1)
+                                <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9.5px] font-extrabold">{{ $absensi->session_count }} Sesi</span>
+                                @endif
+                                @if($absensi->is_cross_day ?? false)
+                                <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9.5px] font-extrabold">Lintas Hari</span>
+                                @endif
+                            </div>
+                            @if(($absensi->session_count ?? 0) > 1)
+                            <div class="mt-1 space-y-0.5">
+                                @foreach($absensi->sessions as $sesiRow)
+                                <div class="text-[10px] text-gray-500 flex items-center gap-1">
+                                    <span class="font-bold text-gray-700">S{{ $sesiRow['sesi_ke'] }}:</span>
+                                    <span>{{ $sesiRow['jam_masuk_short'] }}–{{ $sesiRow['jam_keluar_short'] }}</span>
+                                    @if($sesiRow['is_auto_closed'])
+                                        <span class="px-1 rounded bg-rose-100 text-rose-700 text-[8.5px] font-bold">Auto</span>
+                                    @elseif($sesiRow['is_active'])
+                                        <span class="px-1 rounded bg-amber-100 text-amber-800 text-[8.5px] font-bold">Aktif</span>
+                                    @endif
+                                </div>
+                                @endforeach
+                            </div>
+                            @endif
+                        </td>
                         <td class="py-3 px-3 text-gray-700 font-medium whitespace-nowrap">{{ $absensi->waktu_masuk }}
                         </td>
-                        <td class="py-3 px-3 text-gray-700 font-medium whitespace-nowrap">{{ $absensi->waktu_keluar }}
+                        <td class="py-3 px-3 font-medium whitespace-nowrap {{ ($absensi->is_active_session ?? false) ? 'text-amber-700 font-bold' : (($absensi->is_keluar_auto_closed ?? false) ? 'text-rose-600 font-bold' : 'text-gray-700') }}">{{ $absensi->waktu_keluar }}
                         </td>
                         <td class="py-3 px-3 text-gray-600 whitespace-nowrap hidden lg:table-cell">{{
                             $absensi->durasi_kerja }}</td>
@@ -433,6 +492,16 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                                     {{ $absensi->status_tipe === 'time_off' ? 'event_busy' : 'schedule' }}
                                 </span>
                                 {{ $absensi->status_ringkas }}
+                            </span>
+                            @elseif($absensi->status_tipe === 'sedang_bekerja')
+                            <span
+                                class="inline-flex items-center px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-md border border-amber-200">
+                                Sedang Bekerja
+                            </span>
+                            @elseif($absensi->status_tipe === 'auto_close')
+                            <span
+                                class="inline-flex items-center px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-md border border-rose-200">
+                                Auto-Close
                             </span>
                             @elseif($absensi->status_tipe === 'terlambat')
                             <span
@@ -614,6 +683,7 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                     'cabang' => 'Cabang',
                     'shift' => 'Shift Kerja',
                     'tanggal' => 'Tanggal Absen',
+                    'jumlah_sesi' => 'Jumlah Sesi',
                     'waktu_masuk' => 'Waktu Masuk',
                     'is_terlambat' => 'Keterlambatan',
                     'waktu_keluar' => 'Waktu Pulang',
@@ -621,6 +691,7 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                     'foto_masuk' => 'Foto Masuk',
                     'foto_keluar' => 'Foto Pulang',
                     'durasi' => 'Durasi Kerja',
+                    'rincian_sesi' => 'Rincian Sesi',
                     'keterangan_masuk' => 'Keterangan Masuk',
                     'keterangan_keluar' => 'Keterangan Pulang',
                     'nama_jalan_masuk' => 'Alamat Masuk',
@@ -629,10 +700,10 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                     'approve_by' => 'Di Approve Oleh',
                     ];
                     $defaultColumns = [
-                    'nip', 'nama', 'jabatan', 'divisi', 'cabang', 'shift', 'tanggal',
+                    'nip', 'nama', 'jabatan', 'divisi', 'cabang', 'shift', 'tanggal', 'jumlah_sesi',
                     'waktu_masuk', 'is_terlambat', 'waktu_keluar', 'is_pulang_cepat',
-                    'durasi', 'keterangan_masuk', 'keterangan_keluar', 'nama_jalan_masuk',
-                    'nama_jalan_keluar',
+                    'durasi', 'rincian_sesi', 'keterangan_masuk', 'keterangan_keluar', 'nama_jalan_masuk',
+                    'nama_jalan_keluar', 'status',
                     ];
                     @endphp
                     @foreach($availableColumns as $key => $label)
@@ -646,10 +717,10 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                     @endforeach
                 </div>
                 <p class="text-xs text-emerald-700 mt-2 font-semibold">
-                    Tips: Kolom Foto akan otomatis di-resize jadi thumbnail. Semakin banyak foto = file semakin besar.
+                    Format 2 Sheet Otomatis: Sheet 1 "Rekap Harian" + Sheet 2 "Detail Sesi" (setiap sesi masuk–pulang, Auto-Close, Lintas Hari, & status ACC Luar Radius).
                 </p>
                 <p class="text-xs text-gray-500 mt-1">
-                    Kolom Alamat bisa diklik ke Google Maps.
+                    Kolom Foto akan otomatis di-resize jadi thumbnail. Kolom Alamat bisa diklik langsung ke Google Maps.
                 </p>
             </div>
 

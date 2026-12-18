@@ -36,8 +36,9 @@ class LocationService
 
     /**
      * Evaluasi posisi GPS terhadap radius cabang.
-     * Karyawan lapangan (is_lapangan = true) atau non-office-bound (is_office_bound = false)
-     * selalu dianggap dalam radius (tidak butuh approval).
+     * Pengaturan radius GPS murni mengikuti employes.is_office_bound:
+     * - is_office_bound = true  (On Lokasi / Kantor): wajib cek jarak ke radius cabang (meskipun Divisi Lapangan / multi-sesi).
+     * - is_office_bound = false (Off Lokasi): selalu dianggap dalam radius (langsung approved).
      *
      * @return array{is_out_of_radius: bool, distance_meters: ?float, max_radius: ?float}
      */
@@ -47,9 +48,8 @@ class LocationService
         float|string $longitude
     ): array {
         $employe = $user->employe;
-        $isLapangan = (bool) ($employe?->division?->is_lapangan ?? false);
 
-        if (!$employe || $isLapangan || !$employe->is_office_bound) {
+        if (!$employe || !$employe->is_office_bound) {
             return [
                 'is_out_of_radius' => false,
                 'distance_meters'  => null,

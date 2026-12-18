@@ -198,59 +198,82 @@ class AttendanceServiceTest extends TestCase
         $this->assertNotNull($sessionBefore['active_in']);
         $this->assertFalse($sessionBefore['auto_closed']);
 
-        // 11 jam 1 menit setelah jam pulang 17:00 (04:01 esoknya) -> auto-close
+        // 11 jam 1 menit setelah jam pulang 17:00 (04:01 esoknya) -> auto-close dengan AbsenKeluar timestamp = deadline (04:00)
         $afterDeadline = Carbon::parse('2026-12-11 04:01:00', $this->tz);
         $sessionAfter = $this->service->resolveActiveSession($user, $afterDeadline, $this->tz);
         $this->assertNull($sessionAfter['active_in']);
         $this->assertTrue($sessionAfter['auto_closed']);
         $this->assertFalse($sessionAfter['daily']->status);
-        $this->assertNull($sessionAfter['daily']->id_attendance_out);
+        $this->assertNotNull($sessionAfter['daily']->id_attendance_out);
+        $this->assertSame('00:00:00', $sessionAfter['daily']->work_time);
+
+        $autoOut = AbsenKeluar::find($sessionAfter['daily']->id_attendance_out);
+        $this->assertNotNull($autoOut);
+        $this->assertTrue((bool) $autoOut->is_auto_closed);
+        $this->assertSame('Auto-Close (Melewati Batas Waktu Pulang)', $autoOut->desc);
+        $this->assertSame(
+            '2026-12-11 04:00:00',
+            Carbon::parse($autoOut->time_attendance)->timezone($this->tz)->format('Y-m-d H:i:s'),
+            'Timestamp auto-close harus menggunakan $deadline (04:00:00), bukan $now (04:01:00).'
+        );
     }
 
-    public function test_overnight_reset_field_employee_after_18_hours_from_check_in(): void
+    public function test_overnight_reset_field_employee_after_16_hours_from_check_in(): void
     {
         $user = $this->createTestUser(true, null);
 
         $checkInTime = Carbon::parse('2026-12-10 21:00:00', $this->tz);
         $this->service->recordCheckIn($user, ['foto' => 'in.jpg'], $checkInTime, $this->tz);
 
-        // 17 jam 59 menit sejak masuk (14:59 esoknya) -> masih aktif
-        $beforeDeadline = Carbon::parse('2026-12-11 14:59:00', $this->tz);
+        // 15 jam 59 menit sejak masuk (12:59 esoknya) -> masih aktif
+        $beforeDeadline = Carbon::parse('2026-12-11 12:59:00', $this->tz);
         $sessionBefore = $this->service->resolveActiveSession($user, $beforeDeadline, $this->tz);
         $this->assertNotNull($sessionBefore['active_in']);
         $this->assertFalse($sessionBefore['auto_closed']);
 
-        // 18 jam 1 menit sejak masuk (15:01 esoknya) -> auto-close
-        $afterDeadline = Carbon::parse('2026-12-11 15:01:00', $this->tz);
+        // 16 jam 1 menit sejak masuk (13:01 esoknya) -> auto-close pada deadline 13:00:00
+        $afterDeadline = Carbon::parse('2026-12-11 13:01:00', $this->tz);
         $sessionAfter = $this->service->resolveActiveSession($user, $afterDeadline, $this->tz);
         $this->assertNull($sessionAfter['active_in']);
         $this->assertTrue($sessionAfter['auto_closed']);
         $this->assertFalse($sessionAfter['daily']->status);
+        $this->assertSame('00:00:00', $sessionAfter['daily']->work_time);
+
+        $autoOut = AbsenKeluar::find($sessionAfter['daily']->id_attendance_out);
+        $this->assertNotNull($autoOut);
+        $this->assertTrue((bool) $autoOut->is_auto_closed);
+        $this->assertSame(
+            '2026-12-11 13:00:00',
+            Carbon::parse($autoOut->time_attendance)->timezone($this->tz)->format('Y-m-d H:i:s')
+        );
     }
 
-    // ---------------------------------------------------------------- 5. Multi-Sesi Dalam Sehari & Require Check-In to Check-Out
+    // ---------------------------------------------------------------- 5. Multi-Sesi Dalam Sehari & Single-Mode Block
 
-    public function test_multiple_sessions_same_day_require_checkout_and_accumulate_single_daily_row(): void
+    public function test_multiple_sessions_same_day_accumulate_single_daily_row_and_single_mode_blocks_open_checkin(): void
     {
-        $user = $this->createTestUser(true, null);
+        // A. Mode single: mencoba Check-In kedua saat sesi masih aktif HARUS ditolak
+        $shift = $this->createShift('08:00:00', '17:00:00', 15, '12:00:00', '13:00:00');
+        $singleUser = $this->createTestUser(false, $shift);
+        $this->service->recordCheckIn($singleUser, ['foto' => 's_in1.jpg'], Carbon::parse('2026-12-10 08:00:00', $this->tz), $this->tz);
 
-        // Sesi 1: Masuk 08:00
-        $in1 = $this->service->recordCheckIn($user, ['foto' => 'in1.jpg'], Carbon::parse('2026-12-10 08:00:00', $this->tz), $this->tz);
-
-        // Mencoba Check-In lagi sebelum Check-Out -> harus ditolak (Require Check-In to Check-Out)
         $blocked = false;
         try {
-            $this->service->recordCheckIn($user, ['foto' => 'in_dup.jpg'], Carbon::parse('2026-12-10 09:00:00', $this->tz), $this->tz);
+            $this->service->recordCheckIn($singleUser, ['foto' => 's_in2.jpg'], Carbon::parse('2026-12-10 09:00:00', $this->tz), $this->tz);
         } catch (\DomainException $e) {
             $blocked = true;
         }
-        $this->assertTrue($blocked, 'Check-in kedua saat sesi masih aktif harus ditolak.');
+        $this->assertTrue($blocked, 'Mode single: check-in kedua saat sesi masih aktif harus ditolak.');
 
-        // Sesi 1: Pulang 10:00 (2 jam)
+        // B. Mode multi: 2 sesi normal dalam sehari terakumulasi dalam 1 baris daily_attendance & terikat daily_attendance_id
+        $user = $this->createTestUser(true, null);
+
+        // Sesi 1: Masuk 08:00 -> Pulang 10:00 (2 jam)
+        $in1 = $this->service->recordCheckIn($user, ['foto' => 'in1.jpg'], Carbon::parse('2026-12-10 08:00:00', $this->tz), $this->tz);
         $this->service->recordCheckOut($user, ['foto' => 'out1.jpg'], Carbon::parse('2026-12-10 10:00:00', $this->tz), $this->tz);
 
         // Sesi 2: Masuk 13:00 -> Pulang 16:30 (3 jam 30 menit)
-        $this->service->recordCheckIn($user, ['foto' => 'in2.jpg'], Carbon::parse('2026-12-10 13:00:00', $this->tz), $this->tz);
+        $in2 = $this->service->recordCheckIn($user, ['foto' => 'in2.jpg'], Carbon::parse('2026-12-10 13:00:00', $this->tz), $this->tz);
         $out2 = $this->service->recordCheckOut($user, ['foto' => 'out2.jpg'], Carbon::parse('2026-12-10 16:30:00', $this->tz), $this->tz);
 
         // Pastikan hanya 1 baris di daily_attendance untuk (user_id, 2026-12-10)
@@ -263,9 +286,12 @@ class AttendanceServiceTest extends TestCase
         $this->assertSame('05:30:00', $daily->work_time, 'work_time harus terakumulasi 02:00:00 + 03:30:00');
         $this->assertFalse($daily->status);
 
-        // Pastikan tetap ada 2 record di attendance_in dan 2 record di attendance_out
-        $this->assertSame(2, AbsenMasuk::where('user_id', $user->id)->count());
-        $this->assertSame(2, AbsenKeluar::where('user_id', $user->id)->count());
+        // Pastikan relasi daily_attendance_id terisi untuk seluruh sesi
+        $this->assertSame($daily->id, $in1['absen_masuk']->daily_attendance_id);
+        $this->assertSame($daily->id, $in2['absen_masuk']->daily_attendance_id);
+        $this->assertSame($daily->id, $out2['absen_keluar']->daily_attendance_id);
+        $this->assertCount(2, $daily->absenMasuks);
+        $this->assertCount(2, $daily->absenKeluars);
     }
 
     // ---------------------------------------------------------------- 6. Kesiapan Finger Spot (Nullable GPS/Foto pada attendance_out)

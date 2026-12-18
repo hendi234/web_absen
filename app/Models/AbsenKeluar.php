@@ -13,6 +13,7 @@ class AbsenKeluar extends Model
 
     protected $casts = [
         'is_out_of_radius' => 'boolean',
+        'is_auto_closed'   => 'boolean',
     ];
 
     public $timestamps = false;
@@ -26,5 +27,10 @@ class AbsenKeluar extends Model
     public function branch()
     {
         return $this->belongsTo(Branch::class, 'branch_id');
+    }
+
+    public function dailyAttendance()
+    {
+        return $this->belongsTo(AbsensiHarian::class, 'daily_attendance_id');
     }
 }

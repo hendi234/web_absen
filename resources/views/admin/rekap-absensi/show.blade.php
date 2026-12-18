@@ -238,7 +238,12 @@ $routePrefix = 'admin.';
                     <div class="p-4 bg-gray-50/80 rounded-xl border border-gray-200/70">
                         <p class="text-xs text-gray-500 font-semibold">Jam Pulang</p>
                         <div class="flex flex-col gap-2 mt-1.5">
-                            <p class="text-sm font-bold text-gray-800">{{ $absensi->waktu_keluar }}</p>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <p class="text-sm font-bold {{ ($absensi->is_active_session ?? false) ? 'text-amber-700' : (($absensi->is_keluar_auto_closed ?? false) ? 'text-rose-600' : 'text-gray-800') }}">{{ $absensi->waktu_keluar }}</p>
+                                @if($absensi->is_cross_day ?? false)
+                                <span class="px-2 py-0.5 bg-indigo-100 text-indigo-800 text-[10px] font-bold rounded-md">Lintas Hari</span>
+                                @endif
+                            </div>
                             @if($absensi->status_pulang_cepat !== 'Normal' && $absensi->status_pulang_cepat !== '-')
                             <span
                                 class="px-2.5 py-1 bg-amber-100 text-amber-800 text-[11px] font-bold rounded-md w-max">
@@ -279,6 +284,67 @@ $routePrefix = 'admin.';
                     @endif
                 </div>
             </div>
+
+            {{-- Rincian Seluruh Sesi (Multi-Sesi & Auto-Close) --}}
+            @if(!empty($absensi->sessions) && count($absensi->sessions) > 0)
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200/80">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-base font-extrabold text-gray-800 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-emerald-700">view_timeline</span>
+                        Rincian Sesi Absensi
+                    </h3>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">
+                        {{ count($absensi->sessions) }} Sesi
+                    </span>
+                </div>
+                <div class="space-y-3">
+                    @foreach($absensi->sessions as $sesi)
+                    <div class="p-4 rounded-xl border {{ $sesi['is_auto_closed'] ? 'border-rose-200 bg-rose-50/40' : ($sesi['is_active'] ? 'border-amber-200 bg-amber-50/40' : 'border-gray-200/80 bg-gray-50/60') }} text-xs space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-700 text-white font-bold">Sesi {{ $sesi['sesi_ke'] }}</span>
+                                <span class="font-bold text-gray-800">Masuk {{ $sesi['jam_masuk'] }} – Pulang {{ $sesi['jam_keluar'] }}</span>
+                                @if(!empty($sesi['is_cross_day']))
+                                <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold text-[10px]">Lintas Hari</span>
+                                @endif
+                                @if($sesi['is_auto_closed'])
+                                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">Auto-Close (Lupa Pulang)</span>
+                                @elseif($sesi['is_active'])
+                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">Sedang Bekerja</span>
+                                @endif
+                            </div>
+                            <div class="flex items-center gap-2">
+                                @if($sesi['is_out_of_radius'])
+                                <span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[10px]">Luar Radius</span>
+                                @else
+                                <span class="px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-700 font-bold text-[10px]">Dalam Radius</span>
+                                @endif
+                                <span class="font-extrabold text-emerald-700">{{ $sesi['duration_formatted'] }}</span>
+                            </div>
+                        </div>
+                        @if($sesi['in_desc'] || $sesi['out_desc'])
+                        <div class="text-gray-600 space-y-0.5">
+                            @if($sesi['in_desc'])<p><strong>Ket. Masuk:</strong> {{ $sesi['in_desc'] }}</p>@endif
+                            @if($sesi['out_desc'])<p><strong>Ket. Pulang:</strong> {{ $sesi['out_desc'] }}</p>@endif
+                        </div>
+                        @endif
+                        <div class="flex flex-wrap items-center gap-3">
+                            @if($sesi['in_maps_url'])
+                            <a href="{{ $sesi['in_maps_url'] }}" target="_blank" rel="noopener noreferrer" class="font-bold text-emerald-700 hover:underline inline-flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">map</span> Maps Masuk
+                            </a>
+                            @endif
+                            @if($sesi['out_maps_url'])
+                            <a href="{{ $sesi['out_maps_url'] }}" target="_blank" rel="noopener noreferrer" class="font-bold text-teal-700 hover:underline inline-flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">map</span> Maps Pulang
+                            </a>
+                            @endif
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+            @endif
             @endif
 
         </div>

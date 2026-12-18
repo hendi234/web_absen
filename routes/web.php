@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 
@@ -91,7 +92,8 @@ Route::get('/logout', function () {
 
 Route::middleware('auth')->get('/dashboard', function () {
     // Satu sumber kebenaran: User::dashboardRouteName() (sama dengan redirect pasca-login)
-    $dashboardRoute = Auth::user()->dashboardRouteName();
+    $user = Auth::user();
+    $dashboardRoute = $user instanceof User ? $user->dashboardRouteName() : null;
 
     if ($dashboardRoute === null) {
         Auth::logout();
@@ -246,8 +248,11 @@ Route::middleware(['auth', 'role:3'])->prefix('atasan')->name('atasan.')->group(
     // Persetujuan Absen Luar Radius GPS (Tim/Divisi Atasan)
     Route::prefix('out-of-radius-approval')->name('out-of-radius-approval.')->controller(OutOfRadiusApprovalController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/{id}', 'show')->name('show');
         Route::post('/{id}/approve', 'approve')->name('approve');
         Route::post('/{id}/reject', 'reject')->name('reject');
+        Route::post('/{id}/sessions/{inId}/approve', 'approveSession')->name('session.approve');
+        Route::post('/{id}/sessions/{inId}/reject', 'rejectSession')->name('session.reject');
     });
 
     // Persetujuan Level 1 (Fallback / Alias)
@@ -329,11 +334,14 @@ Route::middleware(['auth', 'role:5,105,management,owner'])->prefix('management')
     Route::get('/absensi/{id}', [RekapAbsensiController::class, 'show'])->name('absensi.show');
     Route::delete('/absensi/{id}', [RekapAbsensiController::class, 'destroy'])->name('absensi.destroy');
 
-    // Approval Absen Luar Radius GPS (SuperAdmin)
+    // Approval Absen Luar Radius GPS (Management)
     Route::prefix('out-of-radius-approval')->name('out-of-radius-approval.')->controller(OutOfRadiusApprovalController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/{id}', 'show')->name('show');
         Route::post('/{id}/approve', 'approve')->name('approve');
         Route::post('/{id}/reject', 'reject')->name('reject');
+        Route::post('/{id}/sessions/{inId}/approve', 'approveSession')->name('session.approve');
+        Route::post('/{id}/sessions/{inId}/reject', 'rejectSession')->name('session.reject');
     });
     Route::post('/absensi/export', [RekapAbsensiController::class, 'export'])->name('absensi.export');
 });
@@ -367,8 +375,11 @@ Route::middleware(['auth', 'role:2,1,101'])->prefix('admin')->name('admin.')->gr
         // Approval Absen Luar Radius GPS (Admin HRD)
         Route::prefix('out-of-radius-approval')->name('out-of-radius-approval.')->controller(OutOfRadiusApprovalController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('/{id}', 'show')->name('show');
             Route::post('/{id}/approve', 'approve')->name('approve');
             Route::post('/{id}/reject', 'reject')->name('reject');
+            Route::post('/{id}/sessions/{inId}/approve', 'approveSession')->name('session.approve');
+            Route::post('/{id}/sessions/{inId}/reject', 'rejectSession')->name('session.reject');
         });
     });
 
@@ -484,8 +495,11 @@ Route::middleware(['auth', 'role:1,101'])->prefix('superadmin')->name('superadmi
     // Approval Absen Luar Radius GPS (SuperAdmin)
     Route::prefix('out-of-radius-approval')->name('out-of-radius-approval.')->controller(OutOfRadiusApprovalController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/{id}', 'show')->name('show');
         Route::post('/{id}/approve', 'approve')->name('approve');
         Route::post('/{id}/reject', 'reject')->name('reject');
+        Route::post('/{id}/sessions/{inId}/approve', 'approveSession')->name('session.approve');
+        Route::post('/{id}/sessions/{inId}/reject', 'rejectSession')->name('session.reject');
     });
 
     // Monitoring Time Off & Lembur Superadmin (Read-Only)

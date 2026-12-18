@@ -9,6 +9,10 @@ class Shift extends Model
 {
     use HasFactory;
 
+    public const SESSION_MODE_FOLLOW_DIVISION = Employe::SESSION_MODE_FOLLOW_DIVISION;
+    public const SESSION_MODE_SINGLE = Employe::SESSION_MODE_SINGLE;
+    public const SESSION_MODE_MULTI = Employe::SESSION_MODE_MULTI;
+
     protected $table = 'shifts';
 
     protected $fillable = [
@@ -20,6 +24,7 @@ class Shift extends Model
         'pola_kerja',
         'toleransi_menit',
         'is_auto_overtime',
+        'session_mode',
     ];
 
     // INI PENTING: Agar JSON hari kerja otomatis jadi array PHP
@@ -28,4 +33,10 @@ class Shift extends Model
         'is_auto_overtime' => 'boolean',
         'toleransi_menit' => 'integer',
     ];
+
+    public function getSessionModeLabelAttribute(): string
+    {
+        return Employe::sessionModeOptions()[$this->session_mode ?? Employe::SESSION_MODE_FOLLOW_DIVISION]
+            ?? 'Ikuti Aturan Divisi';
+    }
 }

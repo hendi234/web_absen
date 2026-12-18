@@ -198,7 +198,21 @@ $routePrefix = auth()->user()->id_roles == 1 ? 'superadmin.' : 'admin.';
                     </span>
                 </div>
 
-                <div class="p-4 bg-gray-50/80 rounded-xl border border-gray-100 md:col-span-2">
+                <div class="p-4 bg-gray-50/80 rounded-xl border border-gray-100">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Mode Sesi Absen</p>
+                    @php
+                        $effectiveMulti = app(\App\Services\AttendanceService::class)->isMultiSessionAllowed($employee);
+                    @endphp
+                    <span
+                        class="inline-block mt-1.5 px-2.5 py-1 {{ $effectiveMulti ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-700 border border-slate-200' }} text-xs font-bold rounded-full">
+                        {{ $employee->session_mode_label }}
+                    </span>
+                    <p class="text-[11px] text-gray-400 mt-1">
+                        Efektif: {{ $effectiveMulti ? 'Multi-Sesi (Berkali-kali)' : '1x Masuk - Pulang (Reguler)' }}
+                    </p>
+                </div>
+
+                <div class="p-4 bg-gray-50/80 rounded-xl border border-gray-100">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Verifikasi Wajah</p>
                     @if(!empty($employee->face_descriptor))
                     <span

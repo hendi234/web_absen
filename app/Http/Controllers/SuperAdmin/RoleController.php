@@ -15,7 +15,7 @@ class RoleController extends Controller
      */
     public function index()
     {
-        $roles = Role::with('users')->orderBy('id', 'asc')->paginate(10);
+        $roles = Role::withCount('users')->orderBy('id', 'asc')->paginate(10);
         return view('superadmin.role.index', compact('roles'));
     }
 

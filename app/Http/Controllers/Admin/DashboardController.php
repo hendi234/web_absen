@@ -85,12 +85,14 @@ class DashboardController extends Controller
     protected function getEarlyReturnData($record, $user, $timezone): array
     {
         $hasShift = (bool) $user?->employe?->shift;
-        $isLapangan = (bool) ($user?->employe?->division?->is_lapangan ?? false);
 
         if (
             !$hasShift ||
-            $isLapangan ||
+            (bool) ($record->status ?? false) ||
             !$record->absenKeluar?->time_attendance ||
+            (bool) ($record->absenKeluar->is_auto_closed ?? false) ||
+            str_contains((string) ($record->absenKeluar->foto ?? ''), 'auto_closed') ||
+            str_contains((string) ($record->absenKeluar->desc ?? ''), 'Auto-Close') ||
             !$record->tanggal
         ) {
             return [

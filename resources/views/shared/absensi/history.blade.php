@@ -227,21 +227,21 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
 {{-- Modal Detail --}}
 <div id="detailModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 transition-colors duration-200">
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 transition-colors duration-200 p-3 sm:p-4">
     <div
-        class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden animate-modal-pop border border-emerald-100">
+        class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-emerald-100 dark:border-slate-700">
         <div
             class="bg-gradient-to-r from-[#0F6A3A] via-emerald-700 to-teal-700 px-5 py-3.5 flex justify-between items-center">
             <h3 class="text-white font-bold flex items-center gap-2 text-sm">
                 <span class="material-symbols-outlined text-base">info</span>
                 Detail Absensi
             </h3>
-            <button onclick="closeDetailModal()"
-                class="text-white/80 hover:text-white hover:rotate-90 transition-transform duration-300 cursor-pointer">
+            <button type="button" onclick="closeDetailModal()"
+                class="text-white/80 hover:text-white transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-base">close</span>
             </button>
         </div>
-        <div class="p-5 max-h-[80vh] overflow-y-auto custom-scrollbar" id="detailContent">
+        <div class="p-4 sm:p-5 max-h-[82vh] overflow-y-auto custom-scrollbar" id="detailContent">
             <div class="text-center py-4">
                 <span class="material-symbols-outlined animate-spin text-emerald-600">progress_activity</span>
                 <p class="text-sm text-slate-500 mt-2">Loading...</p>
@@ -466,7 +466,46 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
     function formatTime(timeString) { if (!timeString) return '-'; const date = new Date(timeString); return date.toLocaleTimeString('id-ID', { timeZone: timezone, hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':'); }
     function truncateText(text, maxLength = 30) { if (!text || text === '-') return text; if (text.length <= maxLength) return text; return text.substring(0, maxLength) + '...'; }
     function escapeHtml(text) { if (!text) return text; const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
-    function isAutoClosed(item) { if (!item.absen_keluar) return false; const foto = item.absen_keluar.foto || ''; const descKeluar = item.absen_keluar.desc || ''; const descHarian = item.desc || ''; return (foto === 'auto_closed_atasan.jpg' || descKeluar === 'Belum absen pulang' || descHarian.toLowerCase().includes('otomatis')); }
+    function isAutoClosed(item) {
+        if (!item.absen_keluar) return false;
+        const hasWorkedDuration = item.work_time && String(item.work_time).trim() !== '' && String(item.work_time).trim() !== '00:00:00';
+        if (hasWorkedDuration) return false;
+        const foto = item.absen_keluar.foto || '';
+        const descKeluar = item.absen_keluar.desc || '';
+        const descHarian = item.desc || '';
+        return Boolean(item.absen_keluar.is_auto_closed)
+            || foto === 'auto_closed_atasan.jpg'
+            || descKeluar === 'Belum absen pulang'
+            || descKeluar.toLowerCase().includes('auto-close')
+            || descHarian.toLowerCase().includes('otomatis');
+    }
+
+    function renderSessionsSubList(item) {
+        const sessions = Array.isArray(item.sessions) ? item.sessions : [];
+        if (sessions.length === 0) return '';
+        const hasAutoClose = sessions.some(s => Boolean(s.is_auto_closed));
+        if (sessions.length <= 1 && !hasAutoClose) return '';
+
+        const rows = sessions.map(s => {
+            let badge = '';
+            if (s.is_auto_closed) {
+                badge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">Auto-Close (Lupa Pulang)</span>`;
+            } else if (s.is_active) {
+                badge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Sedang Bekerja</span>`;
+            }
+            const crossDayBadge = s.is_cross_day
+                ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-bold">Lintas Hari</span>`
+                : '';
+            return `<div class="flex flex-wrap items-center gap-1 text-[10px] text-slate-500 leading-tight">
+                <span class="font-bold text-slate-600">Sesi ${s.sesi_ke}:</span>
+                <span>${escapeHtml(s.jam_masuk_short || '-')} – ${escapeHtml(s.jam_keluar_short || '-')}</span>
+                ${crossDayBadge}
+                ${badge}
+            </div>`;
+        }).join('');
+
+        return `<div class="mt-1.5 space-y-1">${rows}</div>`;
+    }
 
     function parseTimeOffItem(item) {
         const rawDesc = String(item.desc || '').trim();
@@ -501,9 +540,9 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             perPage = result.per_page || 10;
 
             if (result.data && result.data.length > 0) {
+                renderPagination(result);
                 renderTableDesktop(result.data);
                 renderCardsMobile(result.data);
-                renderPagination(result);
             } else {
                 const emptyHtml = `<tr><td colspan="10" class="text-center py-14"><div class="flex flex-col items-center justify-center max-w-sm mx-auto space-y-2"><div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100"><span class="material-symbols-outlined text-2xl">history</span></div><p class="text-sm font-bold text-slate-600">Tidak ada data absensi</p><p class="text-xs text-slate-400">Belum ada catatan absensi pada rentang tanggal yang dipilih.</p></div></td></tr>`;
                 if (desktopBody) desktopBody.innerHTML = emptyHtml;
@@ -536,28 +575,49 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             const tanggal = item.tanggal;
             const dayName = getDayName(tanggal);
             const auto = isAutoClosed(item);
+            const isRowActive = Boolean(item.status);
+            const hasShift = item.has_shift !== false;
+            const sessionCount = Number(item.session_count || (Array.isArray(item.sessions) ? item.sessions.length : 0));
+            const sessionBadge = sessionCount > 1
+                ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold bg-sky-100 text-sky-800">${sessionCount} Sesi</span>`
+                : '';
+            const sessionsHtml = renderSessionsSubList(item);
 
             let jamMasuk = item.absen_masuk
                 ? formatTime(item.absen_masuk.time_attendance)
                 : (timeOff.isTimeOff ? '--:--' : 'Belum absen masuk');
+            if (isRowActive && item.active_session_jam_masuk) {
+                jamMasuk = `${escapeHtml(item.active_session_jam_masuk)} <span class="block text-[9px] text-amber-700 font-bold">Sesi Aktif</span>`;
+            }
 
             let fullKeteranganMasuk = timeOff.isTimeOff
                 ? timeOff.formatted
                 : (item.absen_masuk?.desc || 'Tidak ada keterangan');
             let keteranganMasuk = truncateText(fullKeteranganMasuk, 28);
 
-            let jamKeluar = item.absen_keluar
-                ? (auto ? 'Belum absen pulang' : formatTime(item.absen_keluar.time_attendance))
-                : (timeOff.isTimeOff ? '--:--' : 'Belum absen pulang');
+            const crossDayLabel = (!isRowActive && item.is_cross_day_out && item.keluar_date_label)
+                ? ` <span class="text-[10px] font-bold text-indigo-600">(${escapeHtml(item.keluar_date_label)})</span>`
+                : '';
+            const crossDayBadgeRow = (!isRowActive && item.is_cross_day_out)
+                ? `<span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold bg-indigo-100 text-indigo-800">Lintas Hari</span>`
+                : '';
 
-            let fullKeteranganKeluar = timeOff.isTimeOff
+            let jamKeluar = isRowActive
+                ? 'Belum absen pulang'
+                : (item.absen_keluar
+                    ? (auto || item.absen_keluar.is_auto_closed ? 'Auto-Close' : (formatTime(item.absen_keluar.time_attendance) + crossDayLabel))
+                    : (timeOff.isTimeOff ? '--:--' : 'Belum absen pulang'));
+
+            let fullKeteranganKeluar = (timeOff.isTimeOff || isRowActive)
                 ? '-'
                 : (item.absen_keluar?.desc || 'Tidak ada keterangan');
-            if (!timeOff.isTimeOff && auto) fullKeteranganKeluar = 'Tidak absen pulang';
+            if (!timeOff.isTimeOff && !isRowActive && auto) fullKeteranganKeluar = 'Auto-Close (Lupa Absen Pulang)';
             let keteranganKeluar = truncateText(fullKeteranganKeluar, 25);
 
-            let durasi = item.durasi_kerja_teks || (timeOff.isTimeOff ? '-' : 'Belum Selesai');
-            if (!timeOff.isTimeOff && auto) durasi = 'Tidak tersedia';
+            let durasi = isRowActive
+                ? (item.durasi_kerja_teks || (item.work_time ? `${item.work_time} (Sesi aktif)` : 'Sedang Bekerja'))
+                : (item.durasi_kerja_teks || (timeOff.isTimeOff ? '-' : 'Belum Selesai'));
+            if (!timeOff.isTimeOff && !isRowActive && auto && !item.work_time) durasi = '00:00:00';
 
             const isToday = (tanggal === todayStr);
             const hasManualKeluar = item.absen_keluar && !auto;
@@ -566,9 +626,15 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             if (timeOff.isTimeOff) {
                 status = timeOff.label;
                 statusColor = 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-2xs';
+            } else if (isRowActive) {
+                status = 'Sedang Bekerja';
+                statusColor = 'bg-amber-100 text-amber-800 border border-amber-200/70';
             } else if (hasManualKeluar) {
                 status = 'Selesai';
                 statusColor = 'bg-emerald-100 text-emerald-800 border border-emerald-200/70';
+            } else if (auto) {
+                status = 'Auto-Close (Lupa Pulang)';
+                statusColor = 'bg-rose-100 text-rose-700 border border-rose-200/70';
             } else {
                 status = isToday ? 'Sedang Bekerja' : 'Selesai';
                 statusColor = isToday
@@ -584,12 +650,12 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             let masukColor = item.absen_masuk
                 ? 'text-emerald-700'
                 : (timeOff.isTimeOff ? 'text-indigo-700' : 'text-slate-400');
-            let keluarColor = (item.absen_keluar && !auto)
+            let keluarColor = (!isRowActive && item.absen_keluar && !auto && !item.absen_keluar.is_auto_closed)
                 ? 'text-emerald-700'
                 : (timeOff.isTimeOff ? 'text-indigo-700' : 'text-slate-400');
 
             let statusTerlambat = '';
-            if (!timeOff.isTimeOff) {
+            if (!timeOff.isTimeOff && hasShift) {
                 if (item.status_terlambat_boolean && item.absen_masuk) {
                     statusTerlambat = `<span class="block text-[10px] text-rose-600 font-bold mt-1">${item.status_terlambat_teks}</span>`;
                 } else if (item.absen_masuk) {
@@ -598,7 +664,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             }
 
             let statusPulangCepat = '';
-            if (!timeOff.isTimeOff && item.status_pulang_cepat_boolean && item.absen_keluar && !auto) {
+            if (!timeOff.isTimeOff && hasShift && !isRowActive && item.status_pulang_cepat_boolean && item.absen_keluar && !auto) {
                 statusPulangCepat = `<span class="block text-[10px] text-amber-600 font-bold mt-1">${item.status_pulang_cepat_teks}</span>`;
             }
 
@@ -607,16 +673,16 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
                 : `<button onclick="showDetail(${item.id})" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 transition-colors duration-200 cursor-pointer" title="Lihat Detail"><span class="material-symbols-outlined text-[18px]">visibility</span></button>`;
 
             row.innerHTML = `
-            <td class="px-4 py-3.5 text-xs font-semibold text-slate-400">${no}</td>
-            <td class="px-4 py-3.5 text-xs font-extrabold text-slate-800 whitespace-nowrap">${formatDateDisplay(tanggal)}</td>
-            <td class="px-4 py-3.5 text-xs font-medium text-slate-500 whitespace-nowrap">${dayName}</td>
-            <td class="px-4 py-3.5 text-xs ${masukColor} font-bold whitespace-nowrap">${jamMasuk}${statusTerlambat}</td>
-            <td class="px-4 py-3.5 text-xs ${keluarColor} font-bold whitespace-nowrap">${jamKeluar}${statusPulangCepat}</td>
-            <td class="px-4 py-3.5 text-xs font-semibold ${durasi === 'Tidak tersedia' || durasi === '-' ? 'text-slate-400' : 'text-slate-700'} whitespace-nowrap">${durasi}</td>
-            <td class="px-4 py-3.5 text-xs ${timeOff.isTimeOff ? 'text-indigo-900 font-semibold' : 'text-slate-600'} max-w-[170px]"><span class="${showTooltipMasuk ? 'tooltip cursor-help' : ''}" ${masukTooltip}>${escapeHtml(keteranganMasuk)}</span></td>
-            <td class="px-4 py-3.5 text-xs text-slate-600 max-w-[150px]"><span class="${showTooltipKeluar ? 'tooltip cursor-help' : ''}" ${keluarTooltip}>${escapeHtml(keteranganKeluar)}</span></td>
-            <td class="px-4 py-3.5 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold ${statusColor}">${escapeHtml(status)}</span></td>
-            <td class="px-4 py-3.5 whitespace-nowrap">${actionCell}</td>`;
+            <td class="px-4 py-3.5 text-xs font-semibold text-slate-400 align-top">${no}</td>
+            <td class="px-4 py-3.5 text-xs font-extrabold text-slate-800 whitespace-nowrap align-top">${formatDateDisplay(tanggal)}${sessionBadge}${crossDayBadgeRow}${sessionsHtml}</td>
+            <td class="px-4 py-3.5 text-xs font-medium text-slate-500 whitespace-nowrap align-top">${dayName}</td>
+            <td class="px-4 py-3.5 text-xs ${masukColor} font-bold whitespace-nowrap align-top">${jamMasuk}${statusTerlambat}</td>
+            <td class="px-4 py-3.5 text-xs ${keluarColor} font-bold whitespace-nowrap align-top">${jamKeluar}${statusPulangCepat}</td>
+            <td class="px-4 py-3.5 text-xs font-semibold ${durasi === 'Tidak tersedia' || durasi === '-' ? 'text-slate-400' : 'text-slate-700'} whitespace-nowrap align-top">${durasi}</td>
+            <td class="px-4 py-3.5 text-xs ${timeOff.isTimeOff ? 'text-indigo-900 font-semibold' : 'text-slate-600'} max-w-[170px] align-top"><span class="${showTooltipMasuk ? 'tooltip cursor-help' : ''}" ${masukTooltip}>${escapeHtml(keteranganMasuk)}</span></td>
+            <td class="px-4 py-3.5 text-xs text-slate-600 max-w-[150px] align-top"><span class="${showTooltipKeluar ? 'tooltip cursor-help' : ''}" ${keluarTooltip}>${escapeHtml(keteranganKeluar)}</span></td>
+            <td class="px-4 py-3.5 whitespace-nowrap align-top"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold ${statusColor}">${escapeHtml(status)}</span></td>
+            <td class="px-4 py-3.5 whitespace-nowrap align-top">${actionCell}</td>`;
         });
         document.getElementById('totalRecordDesktop').innerText = totalRecords + ' records';
     }
@@ -629,25 +695,45 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             const tanggal = item.tanggal;
             const timeOff = parseTimeOffItem(item);
             const auto = isAutoClosed(item);
+            const isRowActive = Boolean(item.status);
+            const hasShift = item.has_shift !== false;
+            const sessionCount = Number(item.session_count || (Array.isArray(item.sessions) ? item.sessions.length : 0));
+            const sessionBadge = sessionCount > 1
+                ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold bg-sky-100 text-sky-800">${sessionCount} Sesi</span>`
+                : '';
+            const sessionsHtml = renderSessionsSubList(item);
 
-            let jamMasuk = item.absen_masuk
-                ? formatTime(item.absen_masuk.time_attendance)
-                : (timeOff.isTimeOff ? '--:--' : '-');
-            let jamKeluar = item.absen_keluar
-                ? (auto ? '-' : formatTime(item.absen_keluar.time_attendance))
-                : (timeOff.isTimeOff ? '--:--' : '-');
-            let durasi = item.durasi_kerja_teks || '-';
-            if (!timeOff.isTimeOff && auto) durasi = '-';
+            const crossDayBadgeMobile = (!isRowActive && item.is_cross_day_out)
+                ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold bg-indigo-100 text-indigo-800">Lintas Hari</span>`
+                : '';
+            const crossDayOutSuffixMobile = (!isRowActive && item.is_cross_day_out && item.keluar_date_label)
+                ? `<div class="text-[9px] font-bold text-indigo-600 mt-0.5">(${escapeHtml(item.keluar_date_label)})</div>`
+                : '';
+
+            let jamMasuk = isRowActive && item.active_session_jam_masuk
+                ? item.active_session_jam_masuk
+                : (item.absen_masuk
+                    ? formatTime(item.absen_masuk.time_attendance)
+                    : (timeOff.isTimeOff ? '--:--' : '-'));
+            let jamKeluar = isRowActive
+                ? 'Aktif'
+                : (item.absen_keluar
+                    ? (auto || item.absen_keluar.is_auto_closed ? 'Auto-Close' : formatTime(item.absen_keluar.time_attendance))
+                    : (timeOff.isTimeOff ? '--:--' : '-'));
+            let durasi = isRowActive
+                ? (item.durasi_kerja_teks || (item.work_time ? `${item.work_time} (Aktif)` : 'Sedang Bekerja'))
+                : (item.durasi_kerja_teks || '-');
+            if (!timeOff.isTimeOff && !isRowActive && auto && !item.work_time) durasi = '00:00:00';
 
             let masukColor = item.absen_masuk
                 ? 'text-emerald-700'
                 : (timeOff.isTimeOff ? 'text-indigo-700' : 'text-slate-400');
-            let keluarColor = (item.absen_keluar && !auto)
+            let keluarColor = (!isRowActive && item.absen_keluar && !auto && !item.absen_keluar.is_auto_closed)
                 ? 'text-slate-800'
-                : (timeOff.isTimeOff ? 'text-indigo-700' : 'text-slate-400');
+                : (isRowActive ? 'text-amber-600' : (timeOff.isTimeOff ? 'text-indigo-700' : 'text-slate-400'));
 
             let statusTerlambatMobile = '';
-            if (!timeOff.isTimeOff) {
+            if (!timeOff.isTimeOff && hasShift) {
                 if (item.status_terlambat_boolean && item.absen_masuk) {
                     statusTerlambatMobile = `<div class="text-[9px] text-rose-600 font-bold mt-0.5 leading-tight">${item.status_terlambat_teks}</div>`;
                 } else if (item.absen_masuk) {
@@ -656,7 +742,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
             }
 
             let statusPulangCepatMobile = '';
-            if (!timeOff.isTimeOff && item.status_pulang_cepat_boolean && item.absen_keluar && !auto) {
+            if (!timeOff.isTimeOff && hasShift && !isRowActive && item.status_pulang_cepat_boolean && item.absen_keluar && !auto) {
                 statusPulangCepatMobile = `<div class="text-[9px] text-amber-600 font-bold mt-0.5 leading-tight">${item.status_pulang_cepat_teks}</div>`;
             }
 
@@ -665,7 +751,7 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
             const stripeClass = timeOff.isTimeOff
                 ? 'from-indigo-600 to-violet-600'
-                : 'from-[#0F6A3A] to-emerald-500';
+                : (isRowActive ? 'from-amber-500 to-orange-500' : 'from-[#0F6A3A] to-emerald-500');
 
             const rightBadgeOrButton = timeOff.isTimeOff
                 ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[10px] font-extrabold shadow-2xs">${escapeHtml(timeOff.label)}</span>`
@@ -676,17 +762,21 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 
             const timeOffFooter = timeOff.isTimeOff
                 ? `<div class="mt-2.5 pl-2 text-[11px] text-indigo-900 font-medium truncate"><span class="font-bold text-indigo-700">Keterangan:</span> ${escapeHtml(timeOff.formatted)}</div>`
-                : '';
+                : (sessionsHtml ? `<div class="mt-2.5 pl-2 border-t border-slate-100 pt-2">${sessionsHtml}</div>` : '');
 
             card.innerHTML = `
             <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b ${stripeClass} rounded-l-2xl"></div>
             <div class="flex justify-between items-center mb-3.5 pl-2 gap-2">
-                <span class="text-sm font-extrabold text-slate-800">${formatDateDisplayIndo(tanggal)}</span>
+                <div class="flex items-center flex-wrap gap-1">
+                    <span class="text-sm font-extrabold text-slate-800">${formatDateDisplayIndo(tanggal)}</span>
+                    ${sessionBadge}
+                    ${crossDayBadgeMobile}
+                </div>
                 ${rightBadgeOrButton}
             </div>
             <div class="grid grid-cols-3 gap-2 pl-2 bg-slate-50/80 rounded-xl p-2.5 border border-slate-100">
                 <div><div class="text-[10px] font-bold text-slate-400 mb-1">Check In</div><div class="text-[13px] font-extrabold ${masukColor}">${jamMasuk}</div>${statusTerlambatMobile}</div>
-                <div><div class="text-[10px] font-bold text-slate-400 mb-1">Check Out</div><div class="text-[13px] font-extrabold ${keluarColor}">${jamKeluar}</div>${statusPulangCepatMobile}</div>
+                <div><div class="text-[10px] font-bold text-slate-400 mb-1">Check Out</div><div class="text-[13px] font-extrabold ${keluarColor}">${jamKeluar}</div>${crossDayOutSuffixMobile}${statusPulangCepatMobile}</div>
                 <div><div class="text-[10px] font-bold text-slate-400 mb-1">Jam kerja</div><div class="text-[13px] font-extrabold ${durasi === '-' ? 'text-slate-400' : 'text-slate-800'}">${durasi}</div></div>
             </div>
             ${timeOffFooter}`;
@@ -732,17 +822,16 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
         const modal = document.getElementById('detailModal');
         const detailContent = document.getElementById('detailContent');
         modal.style.display = 'flex';
-        detailContent.innerHTML = '<div class="text-center py-4"><span class="material-symbols-outlined animate-spin text-emerald-600">progress_activity</span><p class="text-sm text-slate-500 mt-2">Loading...</p></div>';
+        detailContent.innerHTML = '<div class="text-center py-6"><span class="material-symbols-outlined animate-spin text-emerald-600 text-2xl">progress_activity</span><p class="text-sm text-slate-500 mt-2">Memuat detail...</p></div>';
         try {
-            const response = await fetch(`/absensi/detail/${id}`);
-            const text = await response.text();
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(text, 'text/html');
-            const content = doc.querySelector('.modal-content') || doc.querySelector('main');
-            if (content) {
-                detailContent.innerHTML = content.innerHTML;
-            } else { detailContent.innerHTML = text; }
-        } catch (error) { detailContent.innerHTML = '<div class="text-center py-4 text-rose-500 font-semibold">Gagal memuat detail</div>'; }
+            const response = await fetch(`/absensi/detail/${id}?modal=1`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            detailContent.innerHTML = await response.text();
+        } catch (error) {
+            detailContent.innerHTML = '<div class="text-center py-6 text-rose-500 font-semibold">Gagal memuat detail absensi.</div>';
+        }
     }
 
     function closeDetailModal() { document.getElementById('detailModal').style.display = 'none'; }

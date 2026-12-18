@@ -11,9 +11,19 @@ class Employe extends Model
 {
     use HasFactory, AuditedBy, SoftDeletes;
 
+    public const SESSION_MODE_FOLLOW_DIVISION = 'follow_division';
+    public const SESSION_MODE_SINGLE = 'single';
+    public const SESSION_MODE_MULTI = 'multi';
+
+    public const SESSION_MODES = [
+        self::SESSION_MODE_FOLLOW_DIVISION,
+        self::SESSION_MODE_SINGLE,
+        self::SESSION_MODE_MULTI,
+    ];
+
     protected $table = 'employes';
 
-    // Karena pakai guarded id, semua kolom lain (termasuk shift_id & face_descriptor) 
+    // Karena pakai guarded id, semua kolom lain (termasuk shift_id, session_mode & face_descriptor)
     // otomatis bisa diisi (mass assignable) tanpa perlu $fillable.
     protected $guarded = ['id'];
 
@@ -21,6 +31,21 @@ class Employe extends Model
     protected $casts = [
         'is_office_bound' => 'boolean',
     ];
+
+    public static function sessionModeOptions(): array
+    {
+        return [
+            self::SESSION_MODE_FOLLOW_DIVISION => 'Ikuti Aturan Divisi',
+            self::SESSION_MODE_SINGLE          => '1x Masuk - Pulang (Reguler)',
+            self::SESSION_MODE_MULTI           => 'Multi-Sesi / Berkali-kali',
+        ];
+    }
+
+    public function getSessionModeLabelAttribute(): string
+    {
+        return self::sessionModeOptions()[$this->session_mode ?? self::SESSION_MODE_FOLLOW_DIVISION]
+            ?? 'Ikuti Aturan Divisi';
+    }
 
     public function user()
     {

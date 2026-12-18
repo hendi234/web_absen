@@ -3,108 +3,161 @@
 @section('title', 'Detail Role')
 
 @section('content')
+<div class="w-full space-y-6">
 
-<div class="space-y-4 lg:space-y-6">
+    {{-- HERO BANNER --}}
+    <div
+        class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 p-5 sm:p-6 md:p-7 text-white shadow-md">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-start md:items-center gap-4">
+                <a href="{{ route('superadmin.roles.index') }}"
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white hover:bg-white/25 transition-colors"
+                    title="Kembali ke daftar role">
+                    <span class="material-symbols-outlined text-xl">arrow_back</span>
+                </a>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h1 class="text-xl md:text-2xl font-bold tracking-tight">Detail Role</h1>
+                        <span
+                            class="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-50">
+                            #{{ $role->id }}
+                        </span>
+                    </div>
+                    <p class="mt-1 text-sm text-emerald-100">
+                        Informasi lengkap dan daftar pengguna untuk role <span class="font-bold text-white">"{{ $role->name }}"</span>.
+                    </p>
+                </div>
+            </div>
 
-    {{-- Header --}}
-    <div class="transition-all">
-        <div class="flex items-center gap-3">
-            <a href="{{ route('superadmin.roles.index') }}" class="p-1.5 rounded-lg hover:bg-slate-100 transition-all duration-300 hover:rotate-12">
-                <span class="material-symbols-outlined text-xl">arrow_back</span>
-            </a>
-            <div>
-                <h1 class="text-2xl lg:text-3xl font-black text-slate-800">Detail Role</h1>
-                <p class="text-slate-500 text-sm mt-0.5">Informasi lengkap role <span class="font-semibold text-slate-700">"{{ $role->name }}"</span></p>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <a href="{{ route('superadmin.roles.edit', $role->id) }}"
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-emerald-800 shadow-sm hover:bg-emerald-50 transition-colors">
+                    <span class="material-symbols-outlined text-base">edit</span>
+                    Edit Role
+                </a>
+                <a href="{{ route('superadmin.roles.index') }}"
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/25 transition-colors">
+                    <span class="material-symbols-outlined text-base">list</span>
+                    Daftar Role
+                </a>
             </div>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        {{-- Sidebar Info --}}
-        <div class="transition-all lg:col-span-1">
-            <div class="bg-white rounded-2xl lg:rounded-3xl p-5 lg:p-6 shadow-sm hover:shadow-xl transition-all duration-300">
-                <div class="text-center">
-                    <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg">
+        {{-- KARTU RINGKASAN ROLE --}}
+        <div class="lg:col-span-4">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 p-5 sm:p-6 shadow-sm">
+                <div class="text-center pb-5 border-b border-slate-100 dark:border-slate-700">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 flex items-center justify-center shadow-sm">
                         <span class="material-symbols-outlined text-3xl text-white">admin_panel_settings</span>
                     </div>
-                    <h2 class="text-xl font-bold text-slate-800 mt-4">{{ $role->name }}</h2>
-                    <p class="text-sm text-slate-500">Guard: {{ $role->guard_name ?? 'web' }}</p>
-                    <div class="mt-3 inline-block px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-medium">
-                        {{ $role->users()->count() }} User
+                    <h2 class="text-lg font-extrabold text-slate-800 dark:text-slate-100 mt-3.5">{{ $role->name }}</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Guard: {{ $role->guard_name ?? 'web' }}</p>
+                    <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800 rounded-full text-xs font-bold">
+                        <span class="material-symbols-outlined text-sm">group</span>
+                        {{ $role->users->count() }} User
                     </div>
                 </div>
 
-                <div class="mt-5 space-y-2 text-sm">
-                    <div class="flex justify-between py-2 border-b border-slate-100">
-                        <span class="text-slate-500">ID</span>
-                        <span class="font-medium text-slate-700">#{{ $role->id }}</span>
+                @if($role->desc)
+                <div class="py-3.5 border-b border-slate-100 dark:border-slate-700">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400 mb-1">Deskripsi</p>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{{ $role->desc }}</p>
+                </div>
+                @endif
+
+                <div class="mt-3 space-y-1 text-xs">
+                    <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-700">
+                        <span class="text-slate-500 dark:text-slate-400">ID Role</span>
+                        <span class="font-bold text-slate-700 dark:text-slate-200">#{{ $role->id }}</span>
                     </div>
-                    <div class="flex justify-between py-2 border-b border-slate-100">
-                        <span class="text-slate-500">Dibuat</span>
-                        <span class="font-medium text-slate-700">{{ $role->created_at ? $role->created_at->translatedFormat('d M Y, H:i') : '-' }}</span>
+                    <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-700">
+                        <span class="text-slate-500 dark:text-slate-400">Dibuat</span>
+                        <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $role->created_at ? $role->created_at->translatedFormat('d M Y, H:i') : '-' }}</span>
                     </div>
-                    <div class="flex justify-between py-2 border-b border-slate-100">
-                        <span class="text-slate-500">Diperbarui</span>
-                        <span class="font-medium text-slate-700">{{ $role->updated_at ? $role->updated_at->translatedFormat('d M Y, H:i') : '-' }}</span>
+                    <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-700">
+                        <span class="text-slate-500 dark:text-slate-400">Diperbarui</span>
+                        <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $role->updated_at ? $role->updated_at->translatedFormat('d M Y, H:i') : '-' }}</span>
                     </div>
                     @if($role->created_by)
                     <div class="flex justify-between py-2">
-                        <span class="text-slate-500">Dibuat oleh</span>
-                        <span class="font-medium text-slate-700">User ID #{{ $role->created_by }}</span>
+                        <span class="text-slate-500 dark:text-slate-400">Dibuat oleh</span>
+                        <span class="font-semibold text-slate-700 dark:text-slate-200">User ID #{{ $role->created_by }}</span>
                     </div>
                     @endif
                 </div>
 
-                <div class="mt-5 flex gap-2">
-                    <a href="{{ route('superadmin.roles.edit', $role->id) }}" class="flex-1 text-center px-4 py-2.5 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold rounded-xl hover:shadow-lg transition-all duration-300 text-sm">
-                        <span class="material-symbols-outlined text-sm align-middle mr-1">edit</span>
+                <div class="mt-5 flex gap-2.5">
+                    <a href="{{ route('superadmin.roles.edit', $role->id) }}"
+                        class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl transition-colors text-xs sm:text-sm">
+                        <span class="material-symbols-outlined text-base">edit</span>
                         Edit
                     </a>
-                    <a href="{{ route('superadmin.roles.index') }}" class="flex-1 text-center px-4 py-2.5 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-all duration-300 text-sm">
-                        <span class="material-symbols-outlined text-sm align-middle mr-1">arrow_back</span>
+                    <a href="{{ route('superadmin.roles.index') }}"
+                        class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors text-xs sm:text-sm">
+                        <span class="material-symbols-outlined text-base">arrow_back</span>
                         Kembali
                     </a>
                 </div>
             </div>
         </div>
 
-        {{-- List User dengan Role Ini --}}
-        <div class="lg:col-span-2 transition-all">
-            <div class="bg-white rounded-2xl lg:rounded-3xl p-5 lg:p-6 shadow-sm hover:shadow-xl transition-all duration-300">
-                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-blue-500">people</span>
-                    User dengan Role "{{ $role->name }}"
-                    <span class="ml-auto text-sm font-normal text-slate-400 bg-slate-100 px-3 py-0.5 rounded-full">
-                        {{ $role->users()->count() }} user
+        {{-- DAFTAR USER DENGAN ROLE INI --}}
+        <div class="lg:col-span-8">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-lg text-emerald-700 dark:text-emerald-400">people</span>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+                            User dengan Role "{{ $role->name }}"
+                        </h3>
+                    </div>
+                    <span class="rounded-full bg-slate-100 dark:bg-slate-700 px-3 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        {{ $role->users->count() }} user
                     </span>
-                </h3>
+                </div>
 
-                @if($role->users()->count() > 0)
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
+                @if($role->users->count() > 0)
+                {{-- Mobile Card List --}}
+                <div class="block md:hidden p-3 space-y-2.5">
+                    @foreach($role->users as $user)
+                    <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/50 p-3">
+                        <div class="font-bold text-sm text-slate-800 dark:text-slate-100">{{ $user->name }}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-all">{{ $user->email }}</div>
+                        <div class="mt-1.5 inline-flex items-center px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                            NIP: {{ $user->nip ?? '-' }}
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+
+                {{-- Desktop Table --}}
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-sm text-left">
                         <thead>
-                            <tr class="border-b border-slate-200">
-                                <th class="text-left py-2 px-3 font-semibold text-slate-600 text-xs uppercase">Nama</th>
-                                <th class="text-left py-2 px-3 font-semibold text-slate-600 text-xs uppercase">Email</th>
-                                <th class="text-left py-2 px-3 font-semibold text-slate-600 text-xs uppercase">NIP</th>
+                            <tr class="bg-emerald-800 text-white">
+                                <th class="py-3 px-4 font-bold text-[11px] uppercase tracking-wider">Nama</th>
+                                <th class="py-3 px-4 font-bold text-[11px] uppercase tracking-wider">Email</th>
+                                <th class="py-3 px-4 font-bold text-[11px] uppercase tracking-wider">NIP</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700 bg-white dark:bg-slate-800">
                             @foreach($role->users as $user)
-                            <tr class="border-b border-slate-100 hover:bg-slate-50 transition-colors duration-200">
-                                <td class="py-2 px-3 font-medium text-slate-800">{{ $user->name }}</td>
-                                <td class="py-2 px-3 text-slate-600">{{ $user->email }}</td>
-                                <td class="py-2 px-3 text-slate-500">{{ $user->nip ?? '-' }}</td>
+                            <tr class="hover:bg-emerald-50/40 dark:hover:bg-slate-700/40 transition-colors">
+                                <td class="py-3 px-4 font-bold text-slate-800 dark:text-slate-100">{{ $user->name }}</td>
+                                <td class="py-3 px-4 text-slate-600 dark:text-slate-300">{{ $user->email }}</td>
+                                <td class="py-3 px-4 text-slate-500 dark:text-slate-400 font-mono text-xs">{{ $user->nip ?? '-' }}</td>
                             </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
                 @else
-                <div class="text-center py-8 text-slate-400">
-                    <span class="material-symbols-outlined text-3xl block mb-2">person_off</span>
-                    Belum ada user dengan role ini
+                <div class="text-center py-10 text-slate-400 dark:text-slate-500">
+                    <span class="material-symbols-outlined text-4xl block mb-2">person_off</span>
+                    <p class="text-sm font-medium">Belum ada user dengan role ini</p>
                 </div>
                 @endif
             </div>
@@ -113,33 +166,4 @@
     </div>
 
 </div>
-
-@push('scripts')
-<script>
-</script>
-@endpush
-
-@push('styles')
-<style>
-    .translate-y-8 { transform: translateY(2rem); }
-    .-translate-x-8 { transform: translateX(-2rem); }
-    .translate-y-0 { transform: translateY(0); }
-    .translate-x-0 { transform: translateX(0); }
-    .opacity-0 { opacity: 0; }
-    .opacity-100 { opacity: 1; }
-    .hover\:scale-105:hover { transform: scale(1.05); }
-    .hover\:-translate-y-2:hover { transform: translateY(-0.5rem); }
-    body::before {
-        content: '';
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 3px;
-        background: linear-gradient(90deg, transparent, #3b82f6, #06b6d4, transparent);
-        z-index: 9999;
-        pointer-events: none;
-    }
-</style>
-@endpush
 @endsection

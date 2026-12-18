@@ -7,8 +7,8 @@ $employe = Auth::user()->employe;
 $cabang = $employe?->cabang;
 $timezone = $cabang?->timezone ?? config('app.timezone');
 $shift = $employe?->shift;
-$isLapangan = (bool) ($employe?->division?->is_lapangan ?? false);
-$isOfficeBound = (bool) ($employe?->is_office_bound ?? true);
+$isLapangan = app(\App\Services\AttendanceService::class)->isMultiSessionAllowed($employe);
+$isOfficeBound = (bool) ($employe?->is_office_bound ?? false);
 $branchLat = $cabang?->latitude !== null ? (float) $cabang->latitude : null;
 $branchLng = $cabang?->longitude !== null ? (float) $cabang->longitude : null;
 $branchRadius = (int) ($cabang?->radius_meter ?? 100);
@@ -111,12 +111,15 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
     </div>
 
     <div class="bg-white rounded-2xl p-5 w-full max-w-xs text-center border border-slate-100 shadow-sm mb-6">
-        <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-1">Jadwal Anda</p>
-        <p class="text-sm font-bold text-slate-700">{{ now()->timezone($timezone)->translatedFormat('d F Y') }}</p>
+        <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-1">Tanggal Kerja &amp; Jadwal</p>
+        <p class="text-sm font-bold text-slate-700">{{ $effectiveDateFormatted ?? now()->timezone($timezone)->translatedFormat('d F Y') }}</p>
         <p class="text-xs text-slate-500 mt-1">
-            {{ $shift->nama_shift ?? 'Office Hour' }}
-            ({{ $shift ? \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i') : '08:00' }} - {{ $shift ?
-            \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i') : '17:00' }})
+            @if($shift)
+                {{ $shift->nama_shift }}
+                ({{ \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i') }} - {{ \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i') }})
+            @else
+                Jadwal Fleksibel (Tanpa Shift)
+            @endif
         </p>
     </div>
 
@@ -224,6 +227,15 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                             <span class="material-symbols-outlined text-[14px]">refresh</span> Ganti Foto
                         </button>
                     </div>
+                    @if(!empty($isEffectiveYesterday))
+                    <div class="mb-3 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-[11px] text-indigo-900 flex items-start gap-2">
+                        <span class="material-symbols-outlined text-base text-indigo-600 shrink-0 mt-0.5">dark_mode</span>
+                        <div>
+                            <p class="font-bold">Dicatat untuk Tanggal Kerja: {{ $effectiveDateFormatted ?? '-' }}</p>
+                            <p class="text-[10px] text-indigo-700 mt-0.5">Absen masuk dini hari ini dihitung sebagai bagian dari shift/sesi malam tanggal tersebut.</p>
+                        </div>
+                    </div>
+                    @endif
                     @if($shift)
                     <div
                         class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 mb-3 text-xs text-blue-800 flex justify-between items-center gap-2 shadow-sm">
@@ -237,6 +249,12 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                             <span class="text-[10px] text-orange-500">{{ $shift->toleransi_menit }} Menit</span>
                         </div>
                     </div>
+                    @else
+                    <div
+                        class="bg-sky-50 border border-sky-200 rounded-xl p-2.5 mb-3 text-xs text-sky-800 flex items-center gap-2 shadow-sm">
+                        <span class="material-symbols-outlined text-base text-sky-600 shrink-0">all_inclusive</span>
+                        <span class="font-bold">Jadwal Fleksibel (Tanpa Shift)</span>
+                    </div>
                     @endif
                     <div class="text-center mb-3">
                         <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Waktu Absen</p>
@@ -245,6 +263,12 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                         </p>
                         <p id="date-display-mobile" class="text-[11px] text-slate-500 font-medium mt-1">---</p>
                     </div>
+                    @if(!empty($hasOpenPreviousSession))
+                    <div class="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-800 flex items-start gap-2">
+                        <span class="material-symbols-outlined text-base text-amber-600 shrink-0 mt-0.5">info</span>
+                        <span>Sesi sebelumnya (masuk <strong>{{ $openPreviousCheckInTime ?? '-' }}</strong>) belum di-absen pulang dan akan ditutup otomatis sebagai <strong>Auto-Close (Lupa Pulang)</strong> saat Anda mengirim absen masuk baru.</span>
+                    </div>
+                    @endif
                     <div class="bg-slate-50 rounded-xl p-3 mb-3 border border-slate-100">
                         <div class="flex items-start gap-2.5">
                             <span class="material-symbols-outlined text-slate-400 text-lg mt-0.5">location_on</span>
@@ -299,12 +323,34 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                     lokasi</p>
             </div>
 
+            @if(!empty($hasOpenPreviousSession))
+            <div
+                class="mb-4 bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs sm:text-sm text-amber-800 shadow-sm">
+                <span class="material-symbols-outlined text-amber-600 text-lg shrink-0 mt-0.5">info</span>
+                <span>Sesi sebelumnya (masuk <strong>{{ $openPreviousCheckInTime ?? '-' }}</strong>) belum di-absen pulang dan akan otomatis ditutup sebagai <strong>Auto-Close (Lupa Pulang)</strong> (durasi 0 detik) saat Anda mengirim absen masuk baru.</span>
+            </div>
+            @endif
+
+            @if(!empty($isEffectiveYesterday))
+            <div
+                class="mb-4 bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs sm:text-sm text-indigo-900 shadow-sm">
+                <span class="material-symbols-outlined text-indigo-600 text-lg shrink-0 mt-0.5">dark_mode</span>
+                <span><strong>Dicatat untuk Tanggal Kerja: {{ $effectiveDateFormatted ?? '-' }}</strong> — Absen masuk dini hari ini dihitung mengikuti tanggal shift/sesi malam sebelumnya.</span>
+            </div>
+            @endif
+
             @if($shift)
             <div
                 class="mb-4 bg-blue-50 border border-blue-200 rounded-xl p-3 flex flex-col sm:flex-row justify-between text-sm text-blue-800 shadow-sm gap-2">
                 <span><strong>Shift Anda:</strong> {{ $shift->nama_shift }}</span>
                 <span><strong>Jam Masuk:</strong> {{ \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i') }}</span>
                 <span><strong>Toleransi:</strong> {{ $shift->toleransi_menit }} Menit</span>
+            </div>
+            @else
+            <div
+                class="mb-4 bg-sky-50 border border-sky-200 rounded-xl p-3 flex items-center gap-2 text-sm text-sky-800 shadow-sm">
+                <span class="material-symbols-outlined text-sky-600 text-lg">all_inclusive</span>
+                <span><strong>Jadwal Anda:</strong> Jadwal Fleksibel (Tanpa Shift)</span>
             </div>
             @endif
 
@@ -727,7 +773,7 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
         }
 
         function checkOutOfRadius(lat, lng) {
-            if (OOR_CFG.isLapangan || !OOR_CFG.isOfficeBound) return { isOut: false, distance: 0 };
+            if (!OOR_CFG.isOfficeBound) return { isOut: false, distance: 0 };
             if (OOR_CFG.branchLat === null || OOR_CFG.branchLng === null) return { isOut: false, distance: 0 };
             const latNum = parseFloat(lat);
             const lngNum = parseFloat(lng);

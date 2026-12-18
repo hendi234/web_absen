@@ -115,8 +115,8 @@ BLADE);
     public function test_navigation_smoothing_and_lightweight_assets_are_configured(): void
     {
         $appCss = file_get_contents(base_path('resources/css/app.css'));
-        $this->assertStringContainsString('@view-transition', $appCss);
-        $this->assertStringContainsString('navigation: auto;', $appCss);
+        $this->assertStringNotContainsString('@view-transition', $appCss);
+        $this->assertStringNotContainsString('navigation: auto;', $appCss);
 
         $logoPath = public_path('images/LOGO_A.png');
         $this->assertFileExists($logoPath);

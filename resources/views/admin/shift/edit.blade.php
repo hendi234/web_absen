@@ -96,7 +96,7 @@ $polaKerjaSaatIni = old('hari_kerja', is_array($shift->pola_kerja) ? $shift->pol
                     <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
                         Jam Masuk <span class="text-rose-500">*</span>
                     </label>
-                    <input type="time" name="jam_masuk"
+                    <input type="time" id="jam_masuk" name="jam_masuk"
                         value="{{ old('jam_masuk', \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i')) }}"
                         class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('jam_masuk') border-red-500 @enderror">
                     @error('jam_masuk') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
@@ -107,10 +107,26 @@ $polaKerjaSaatIni = old('hari_kerja', is_array($shift->pola_kerja) ? $shift->pol
                     <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
                         Jam Pulang <span class="text-rose-500">*</span>
                     </label>
-                    <input type="time" name="jam_pulang"
+                    <input type="time" id="jam_pulang" name="jam_pulang"
                         value="{{ old('jam_pulang', \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i')) }}"
                         class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all outline-none text-sm text-gray-800 @error('jam_pulang') border-red-500 @enderror">
                     @error('jam_pulang') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                </div>
+
+                {{-- Auto-Deteksi Shift Lintas Hari --}}
+                <div id="cross-day-shift-alert"
+                    class="hidden md:col-span-2 rounded-2xl border border-indigo-200 bg-indigo-50/90 p-4 text-xs text-indigo-900">
+                    <div class="flex items-start gap-2.5">
+                        <span class="material-symbols-outlined text-indigo-600 text-lg shrink-0 mt-0.5">dark_mode</span>
+                        <div class="space-y-1">
+                            <p class="font-bold text-indigo-900">
+                                Shift Lintas Hari (+1 Hari <span id="cross-day-duration-label"></span>) Terdeteksi
+                            </p>
+                            <p class="text-indigo-800 leading-relaxed">
+                                Jam pulang berada di hari berikutnya. Pilih <strong>Pola Kerja</strong> berdasarkan hari <strong>MULAI masuk shift</strong> (misalnya shift Jumat 17:00 – Sabtu 07:00 cukup centang hari Jumat). Sistem otomatis mengaitkan pulang pagi &amp; absen dini hari ke tanggal kerja mulai shift, serta membuka absen masuk mulai 3 jam sebelum jam masuk.
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 {{-- Istirahat Mulai --}}
@@ -191,6 +207,31 @@ $polaKerjaSaatIni = old('hari_kerja', is_array($shift->pola_kerja) ? $shift->pol
                         </div>
                     </label>
                 </div>
+
+                {{-- Mode Sesi Absen (Opsional) --}}
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
+                        Mode Sesi Absen Shift
+                    </label>
+                    @php
+                    $currentShiftSessionMode = old('session_mode', $shift->session_mode ?? 'follow_division');
+                    @endphp
+                    <select name="session_mode"
+                        class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-colors outline-none text-sm text-gray-800">
+                        <option value="follow_division" {{ $currentShiftSessionMode === 'follow_division' ? 'selected' : '' }}>
+                            Ikuti Aturan Divisi (Default)
+                        </option>
+                        <option value="single" {{ $currentShiftSessionMode === 'single' ? 'selected' : '' }}>
+                            1x Masuk - Pulang (Reguler)
+                        </option>
+                        <option value="multi" {{ $currentShiftSessionMode === 'multi' ? 'selected' : '' }}>
+                            Multi-Sesi / Berkali-kali
+                        </option>
+                    </select>
+                    <p class="text-[11px] text-gray-500 mt-1.5">
+                        Berlaku untuk karyawan pada shift ini jika pengaturan <strong>Mode Sesi</strong> di data karyawan disetel ke "Ikuti Aturan Divisi".
+                    </p>
+                </div>
             </div>
 
             {{-- Action Buttons --}}
@@ -217,6 +258,52 @@ $polaKerjaSaatIni = old('hari_kerja', is_array($shift->pola_kerja) ? $shift->pol
             cb.checked = checked;
         });
     }
+
+    function updateCrossDayShiftNotice() {
+        const masukEl = document.getElementById('jam_masuk');
+        const pulangEl = document.getElementById('jam_pulang');
+        const alertEl = document.getElementById('cross-day-shift-alert');
+        const durationEl = document.getElementById('cross-day-duration-label');
+        if (!masukEl || !pulangEl || !alertEl) return;
+
+        const masukVal = (masukEl.value || '').trim();
+        const pulangVal = (pulangEl.value || '').trim();
+        if (!masukVal || !pulangVal) {
+            alertEl.classList.add('hidden');
+            return;
+        }
+
+        const [mH, mM] = masukVal.split(':').map(Number);
+        const [pH, pM] = pulangVal.split(':').map(Number);
+        const startMin = (mH * 60) + (mM || 0);
+        const endMin = (pH * 60) + (pM || 0);
+
+        if (endMin < startMin) {
+            const totalMinutes = (endMin + 1440) - startMin;
+            const hours = Math.floor(totalMinutes / 60);
+            const mins = totalMinutes % 60;
+            if (durationEl) {
+                durationEl.textContent = mins > 0 ? `• ${hours} Jam ${mins} Menit` : `• ${hours} Jam`;
+            }
+            alertEl.classList.remove('hidden');
+        } else {
+            alertEl.classList.add('hidden');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const masukEl = document.getElementById('jam_masuk');
+        const pulangEl = document.getElementById('jam_pulang');
+        if (masukEl) {
+            masukEl.addEventListener('input', updateCrossDayShiftNotice);
+            masukEl.addEventListener('change', updateCrossDayShiftNotice);
+        }
+        if (pulangEl) {
+            pulangEl.addEventListener('input', updateCrossDayShiftNotice);
+            pulangEl.addEventListener('change', updateCrossDayShiftNotice);
+        }
+        updateCrossDayShiftNotice();
+    });
 </script>
 @endpush
 @endsection

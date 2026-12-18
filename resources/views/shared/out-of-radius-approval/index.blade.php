@@ -105,11 +105,17 @@
 
                 <div class="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-700/80 p-2.5 space-y-1.5 text-[11px]">
                     <div class="flex flex-wrap items-center justify-between gap-1">
-                        <span class="font-bold text-slate-800 dark:text-slate-100">{{ \Illuminate\Support\Carbon::parse($item->tanggal)->translatedFormat('d M Y') }}</span>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="font-bold text-slate-800 dark:text-slate-100">{{ \Illuminate\Support\Carbon::parse($item->tanggal)->translatedFormat('d M Y') }}</span>
+                            @if(($item->session_count ?? 0) > 1)
+                            <span class="inline-flex items-center rounded-md bg-sky-100 dark:bg-sky-900/50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-sky-800 dark:text-sky-200">{{ $item->session_count }} Sesi</span>
+                            @endif
+                            @if($item->has_cross_day ?? false)
+                            <span class="inline-flex items-center rounded-md bg-indigo-100 dark:bg-indigo-900/50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-indigo-800 dark:text-indigo-200">Lintas Hari</span>
+                            @endif
+                        </div>
                         <span class="text-slate-600 dark:text-slate-300 font-semibold">
-                            {{ $item->absenMasuk?->time_attendance ? \Illuminate\Support\Carbon::parse($item->absenMasuk->time_attendance)->format('H:i') : '-' }}
-                            –
-                            {{ $item->absenKeluar?->time_attendance ? \Illuminate\Support\Carbon::parse($item->absenKeluar->time_attendance)->format('H:i') : '-' }}
+                            {{ $item->display_jam_masuk ?? '-' }} – {{ $item->display_jam_keluar ?? '-' }}
                         </span>
                     </div>
                     <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px]">
@@ -150,22 +156,28 @@
                     </div>
                 </div>
 
-                @if($item->approval_status === 'pending')
-                <div class="flex items-center justify-end gap-2 pt-0.5">
-                    <form method="POST" action="{{ route($routePrefix . 'out-of-radius-approval.approve', $item->id) }}" onsubmit="return confirm('Setujui absensi luar radius ini?')">
-                        @csrf
-                        <button type="submit" class="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition cursor-pointer">
-                            <span class="material-symbols-outlined text-[15px]">check</span> Approve
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <a href="{{ route($routePrefix . 'out-of-radius-approval.show', $item->id) }}"
+                        class="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100">
+                        <span class="material-symbols-outlined text-[14px]">view_timeline</span> Detail Sesi
+                    </a>
+                    @if($item->approval_status === 'pending')
+                    <div class="flex items-center gap-2">
+                        <form method="POST" action="{{ route($routePrefix . 'out-of-radius-approval.approve', $item->id) }}" onsubmit="return confirm('Setujui semua sesi luar radius pada tanggal ini?')">
+                            @csrf
+                            <button type="submit" class="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition cursor-pointer">
+                                <span class="material-symbols-outlined text-[15px]">check</span> {{ ($item->session_count ?? 0) > 1 ? 'Approve Semua' : 'Approve' }}
+                            </button>
+                        </form>
+                        <button type="button" onclick="openRejectModal('{{ route($routePrefix . 'out-of-radius-approval.reject', $item->id) }}', '{{ addslashes($item->user?->name ?? '') }}')"
+                            class="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer">
+                            <span class="material-symbols-outlined text-[15px]">close</span> {{ ($item->session_count ?? 0) > 1 ? 'Reject Semua' : 'Reject' }}
                         </button>
-                    </form>
-                    <button type="button" onclick="openRejectModal('{{ route($routePrefix . 'out-of-radius-approval.reject', $item->id) }}', '{{ addslashes($item->user?->name ?? '') }}')"
-                        class="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer">
-                        <span class="material-symbols-outlined text-[15px]">close</span> Reject
-                    </button>
+                    </div>
+                    @elseif($item->approvedBy)
+                    <p class="text-[10px] text-right text-slate-400">Diproses oleh: {{ $item->approvedBy->name }}</p>
+                    @endif
                 </div>
-                @elseif($item->approvedBy)
-                <p class="text-[10px] text-right text-slate-400">Diproses oleh: {{ $item->approvedBy->name }}</p>
-                @endif
             </div>
             @empty
             <div class="px-4 py-10 text-center text-gray-400 dark:text-slate-500">
@@ -200,34 +212,85 @@
                             </p>
                         </td>
                         <td class="px-4 py-3 align-top whitespace-nowrap">
-                            <p class="font-bold text-gray-800">{{ \Illuminate\Support\Carbon::parse($item->tanggal)->translatedFormat('d M Y') }}</p>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <p class="font-bold text-gray-800">{{ \Illuminate\Support\Carbon::parse($item->tanggal)->translatedFormat('d M Y') }}</p>
+                                @if(($item->session_count ?? 0) > 1)
+                                <span class="inline-flex items-center rounded-md bg-sky-100 px-1.5 py-0.5 text-[10px] font-extrabold text-sky-800">{{ $item->session_count }} Sesi</span>
+                                @endif
+                                @if($item->has_cross_day ?? false)
+                                <span class="inline-flex items-center rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800">Lintas Hari</span>
+                                @endif
+                            </div>
                             <p class="text-[11px] text-gray-600 mt-0.5">
-                                Masuk: <span class="font-semibold">{{ $item->absenMasuk?->time_attendance ? \Illuminate\Support\Carbon::parse($item->absenMasuk->time_attendance)->format('H:i') : '-' }}</span>
+                                Masuk: <span class="font-semibold">{{ $item->display_jam_masuk ?? '-' }}</span>
                             </p>
                             <p class="text-[11px] text-gray-600">
-                                Pulang: <span class="font-semibold">{{ $item->absenKeluar?->time_attendance ? \Illuminate\Support\Carbon::parse($item->absenKeluar->time_attendance)->format('H:i') : '-' }}</span>
+                                Pulang: <span class="font-semibold {{ ($item->display_jam_keluar ?? '') === 'Sedang Bekerja' ? 'text-amber-700' : '' }}">{{ $item->display_jam_keluar ?? '-' }}</span>
                             </p>
+                            @if(($item->session_count ?? 0) > 1)
+                            <div class="mt-1.5 space-y-0.5 text-[10px] text-slate-500">
+                                @foreach($item->sessions_list as $sesi)
+                                <div class="flex items-center gap-1 flex-wrap">
+                                    <span class="font-bold">S{{ $sesi['sesi_ke'] }}:</span>
+                                    <span>{{ $sesi['jam_masuk_short'] }}–{{ $sesi['jam_keluar_short'] }}</span>
+                                    @if($sesi['is_out_of_radius'])
+                                    <span class="font-bold {{ $sesi['approval_status'] === 'approved' ? 'text-emerald-600' : ($sesi['approval_status'] === 'rejected' ? 'text-rose-700 line-through' : 'text-amber-700') }}">({{ $sesi['approval_status'] === 'approved' ? 'ACC' : ($sesi['approval_status'] === 'rejected' ? 'Tolak' : 'Pending') }})</span>
+                                    @endif
+                                    @if($sesi['is_auto_closed'])
+                                    <span class="text-rose-600 font-bold">(Auto)</span>
+                                    @endif
+                                </div>
+                                @endforeach
+                            </div>
+                            @endif
                         </td>
                         <td class="px-4 py-3 align-top">
-                            <div class="flex items-center gap-2">
-                                @if($item->foto_in_url)
-                                <button type="button" onclick="openPhotoModal('{{ $item->foto_in_url }}', 'Foto Masuk - {{ addslashes($item->user?->name ?? '') }}')" class="group relative cursor-pointer">
-                                    <img src="{{ $item->foto_in_url }}" alt="Foto Masuk" class="h-11 w-11 rounded-lg object-cover border border-gray-200 group-hover:ring-2 group-hover:ring-emerald-500">
-                                    <span class="block text-[9px] text-center text-gray-500 mt-0.5">Masuk</span>
+                            @php
+                                $oorPhotoList = [];
+                                foreach (($item->oor_sessions ?? []) as $sOor) {
+                                    if (!empty($sOor['in_foto_url']) && $sOor['in_is_out_of_radius']) {
+                                        $oorPhotoList[] = ['url' => $sOor['in_foto_url'], 'label' => ($item->session_count > 1 ? 'S' . $sOor['sesi_ke'] . ' ' : '') . 'Masuk'];
+                                    }
+                                    if (!empty($sOor['out_foto_url']) && $sOor['out_is_out_of_radius']) {
+                                        $oorPhotoList[] = ['url' => $sOor['out_foto_url'], 'label' => ($item->session_count > 1 ? 'S' . $sOor['sesi_ke'] . ' ' : '') . 'Pulang'];
+                                    }
+                                }
+                                if (empty($oorPhotoList)) {
+                                    if ($item->foto_in_url) $oorPhotoList[] = ['url' => $item->foto_in_url, 'label' => 'Masuk'];
+                                    if ($item->foto_out_url) $oorPhotoList[] = ['url' => $item->foto_out_url, 'label' => 'Pulang'];
+                                }
+                            @endphp
+                            <div class="flex flex-wrap items-center gap-2">
+                                @forelse(array_slice($oorPhotoList, 0, 4) as $ph)
+                                <button type="button" onclick="openPhotoModal('{{ $ph['url'] }}', 'Foto {{ $ph['label'] }} - {{ addslashes($item->user?->name ?? '') }}')" class="group relative cursor-pointer">
+                                    <img src="{{ $ph['url'] }}" alt="Foto {{ $ph['label'] }}" class="h-11 w-11 rounded-lg object-cover border border-gray-200 group-hover:ring-2 group-hover:ring-emerald-500">
+                                    <span class="block text-[9px] text-center text-gray-500 mt-0.5">{{ $ph['label'] }}</span>
                                 </button>
-                                @endif
-                                @if($item->foto_out_url)
-                                <button type="button" onclick="openPhotoModal('{{ $item->foto_out_url }}', 'Foto Pulang - {{ addslashes($item->user?->name ?? '') }}')" class="group relative cursor-pointer">
-                                    <img src="{{ $item->foto_out_url }}" alt="Foto Pulang" class="h-11 w-11 rounded-lg object-cover border border-gray-200 group-hover:ring-2 group-hover:ring-emerald-500">
-                                    <span class="block text-[9px] text-center text-gray-500 mt-0.5">Pulang</span>
-                                </button>
-                                @endif
-                                @if(!$item->foto_in_url && !$item->foto_out_url)
+                                @empty
                                 <span class="text-gray-400">-</span>
+                                @endforelse
+                                @if(count($oorPhotoList) > 4)
+                                <a href="{{ route($routePrefix . 'out-of-radius-approval.show', $item->id) }}" class="text-[10px] font-bold text-emerald-700 hover:underline">+{{ count($oorPhotoList) - 4 }} lagi</a>
                                 @endif
                             </div>
                         </td>
                         <td class="px-4 py-3 align-top max-w-[230px]">
+                            @if(($item->out_of_radius_sessions_count ?? 0) > 1)
+                            <div class="space-y-1 text-[10.5px]">
+                                @foreach($item->oor_sessions as $sOor)
+                                <div>
+                                    <span class="font-bold text-slate-700">S{{ $sOor['sesi_ke'] }}:</span>
+                                    @if($sOor['in_is_out_of_radius'] && $sOor['in_distance_meters'] !== null)
+                                    <span class="font-bold text-rose-600">M {{ number_format($sOor['in_distance_meters']) }}m</span>
+                                    @endif
+                                    @if($sOor['out_is_out_of_radius'] && $sOor['out_distance_meters'] !== null)
+                                    <span class="font-bold text-amber-600">P {{ number_format($sOor['out_distance_meters']) }}m</span>
+                                    @endif
+                                </div>
+                                @endforeach
+                                <p class="text-[10px] text-gray-400">(maks {{ $item->max_radius }}m)</p>
+                            </div>
+                            @else
                             @if($item->distance_in_meters !== null)
                             <p class="text-[11px] font-bold text-rose-600">
                                 Masuk: {{ number_format($item->distance_in_meters) }} m <span class="font-normal text-gray-500">(maks {{ $item->max_radius }}m)</span>
@@ -237,6 +300,7 @@
                             <p class="text-[11px] font-bold text-amber-600">
                                 Pulang: {{ number_format($item->distance_out_meters) }} m
                             </p>
+                            @endif
                             @endif
                             <p class="text-[11px] text-gray-600 mt-0.5 line-clamp-2">{{ $item->absenMasuk?->location_name ?? $item->absenKeluar?->location_name ?? '-' }}</p>
                             <div class="flex flex-wrap gap-2 mt-1">
@@ -253,7 +317,15 @@
                             </div>
                         </td>
                         <td class="px-4 py-3 align-top max-w-[220px]">
+                            @if(($item->out_of_radius_sessions_count ?? 0) > 1)
+                            <div class="space-y-1 text-[11px] text-gray-700">
+                                @foreach($item->oor_sessions as $sOor)
+                                <p class="line-clamp-1"><strong class="text-slate-600">S{{ $sOor['sesi_ke'] }}:</strong> {{ $sOor['in_desc'] ?: ($sOor['out_desc'] ?: '-') }}</p>
+                                @endforeach
+                            </div>
+                            @else
                             <p class="text-gray-700">{{ $item->desc ?: ($item->absenMasuk?->desc ?? '-') }}</p>
+                            @endif
                             @if($item->rejection_reason)
                             <p class="text-[11px] text-rose-600 mt-1"><strong>Alasan tolak:</strong> {{ $item->rejection_reason }}</p>
                             @endif
@@ -271,22 +343,24 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 align-top text-right whitespace-nowrap">
-                            @if($item->approval_status === 'pending')
                             <div class="inline-flex items-center gap-1.5">
-                                <form method="POST" action="{{ route($routePrefix . 'out-of-radius-approval.approve', $item->id) }}" onsubmit="return confirm('Setujui absensi luar radius ini?')">
+                                <a href="{{ route($routePrefix . 'out-of-radius-approval.show', $item->id) }}"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100">
+                                    <span class="material-symbols-outlined text-xs">view_timeline</span> Detail
+                                </a>
+                                @if($item->approval_status === 'pending')
+                                <form method="POST" action="{{ route($routePrefix . 'out-of-radius-approval.approve', $item->id) }}" onsubmit="return confirm('Setujui semua sesi luar radius pada tanggal ini?')">
                                     @csrf
                                     <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-800 transition cursor-pointer">
-                                        <span class="material-symbols-outlined text-xs">check</span> Approve
+                                        <span class="material-symbols-outlined text-xs">check</span> {{ ($item->session_count ?? 0) > 1 ? 'Approve Semua' : 'Approve' }}
                                     </button>
                                 </form>
                                 <button type="button" onclick="openRejectModal('{{ route($routePrefix . 'out-of-radius-approval.reject', $item->id) }}', '{{ addslashes($item->user?->name ?? '') }}')"
                                     class="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700 transition cursor-pointer">
-                                    <span class="material-symbols-outlined text-xs">close</span> Reject
+                                    <span class="material-symbols-outlined text-xs">close</span> {{ ($item->session_count ?? 0) > 1 ? 'Reject Semua' : 'Reject' }}
                                 </button>
+                                @endif
                             </div>
-                            @else
-                            <span class="text-[11px] text-gray-400">Selesai</span>
-                            @endif
                         </td>
                     </tr>
                     @empty

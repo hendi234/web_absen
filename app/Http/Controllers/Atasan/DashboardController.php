@@ -505,13 +505,59 @@ class DashboardController extends Controller
         })->values();
     }
 
+    private function enrichAttendanceRowForDashboard($row, string $fallbackTimezone)
+    {
+        if (!($row instanceof AbsensiHarian)) {
+            return $row;
+        }
+
+        $rowUser = $row->user;
+        $rowShift = $rowUser?->employe?->shift ?? null;
+        $rowTz = $rowUser?->employe?->cabang?->timezone ?? $fallbackTimezone;
+        $hasShift = $rowShift !== null;
+
+        $sessions = $this->attendanceService->buildSessionsForDaily($row, $rowTz, $rowShift);
+        $activeSession = collect($sessions)->firstWhere('is_active', true);
+
+        $row->sessions = $sessions;
+        $row->session_count = count($sessions);
+        $row->has_shift = $hasShift;
+        $row->is_active_session = (bool) $row->status;
+        $row->active_session_jam_masuk = $activeSession['jam_masuk_short'] ?? null;
+        $row->is_auto_closed_last = (bool) ($row->absenKeluar?->is_auto_closed ?? false);
+
+        $rowDateStr = $row->tanggal ? Carbon::parse($row->tanggal)->format('Y-m-d') : null;
+        $row->is_cross_day_out = false;
+        $row->keluar_date_label = null;
+        if (!$row->is_active_session && !$row->is_auto_closed_last && $row->absenKeluar?->time_attendance && $rowDateStr) {
+            $outCarbon = Carbon::parse($row->absenKeluar->time_attendance)->timezone($rowTz);
+            if ($outCarbon->format('Y-m-d') !== $rowDateStr) {
+                $row->is_cross_day_out = true;
+                $row->keluar_date_label = $outCarbon->copy()->locale('id')->translatedFormat('d M');
+            }
+        } elseif (collect($sessions)->contains('is_cross_day', true)) {
+            $row->is_cross_day_out = true;
+            $crossSesi = collect($sessions)->last(fn ($s) => !empty($s['is_cross_day']));
+            $row->keluar_date_label = $crossSesi['out_date_label'] ?? null;
+        }
+
+        if (!$hasShift) {
+            $row->is_terlambat = false;
+            $row->menit_terlambat = 0;
+            $row->is_pulang_cepat = false;
+            $row->menit_pulang_cepat = 0;
+        }
+
+        return $row;
+    }
+
     private function getSelfRecentAttendances($user, ?Employe $employe, string $timezone, int $limit = 25)
     {
         $employeId = $employe?->id ?? $user?->id_employes;
         $today = Carbon::today($timezone);
 
         try {
-            $rows = AbsensiHarian::with(['absenMasuk', 'absenKeluar'])
+            $rows = AbsensiHarian::with(['user.employe.shift', 'user.employe.cabang', 'absenMasuk', 'absenKeluar', 'absenMasuks', 'absenKeluars'])
                 ->where('user_id', $user->id)
                 ->orderByDesc('tanggal')
                 ->orderByDesc('id')
@@ -520,14 +566,14 @@ class DashboardController extends Controller
 
             if ($rows->isNotEmpty()) {
                 $selfName = $employe?->name ?? $user?->name ?? 'Saya';
-                $mapped = $rows->map(function ($r) use ($selfName, $employeId) {
+                $mapped = $rows->map(function ($r) use ($selfName, $employeId, $timezone) {
                     if (empty($r->pegawai_nama)) {
                         $r->pegawai_nama = $selfName;
                     }
                     if (empty($r->employes_id) && $employeId) {
                         $r->employes_id = (int) $employeId;
                     }
-                    return $r;
+                    return $this->enrichAttendanceRowForDashboard($r, $timezone);
                 })->values();
 
                 return $this->attachApprovedLeaveLabels(
@@ -597,7 +643,7 @@ class DashboardController extends Controller
                 return $this->attachApprovedLeaveLabels(collect(), $validEmployeIds, $timezone, true, $today);
             }
 
-            $rows = AbsensiHarian::with(['user.employe', 'absenMasuk', 'absenKeluar'])
+            $rows = AbsensiHarian::with(['user.employe.shift', 'user.employe.cabang', 'absenMasuk', 'absenKeluar', 'absenMasuks', 'absenKeluars'])
                 ->whereIn('user_id', $validUserIds)
                 ->orderByDesc('tanggal')
                 ->orderByDesc('id')
@@ -605,6 +651,7 @@ class DashboardController extends Controller
                 ->get();
 
             if ($rows->isNotEmpty()) {
+                $rows->transform(fn ($r) => $this->enrichAttendanceRowForDashboard($r, $timezone));
                 return $this->attachApprovedLeaveLabels($rows, $validEmployeIds, $timezone, true, $today);
             }
 
@@ -706,7 +753,7 @@ class DashboardController extends Controller
         $shift = $employe?->shift ?? null;
 
         $timezone = $employe?->cabang?->timezone ?? config('app.timezone');
-        $isLapangan = $this->attendanceService->isFieldEmployee($user);
+        $isLapangan = $this->attendanceService->isMultiSessionAllowed($employe);
 
         $isOperational = true;
         $atasanDivisionId = $this->getAtasanDivisionId($user);
@@ -760,6 +807,7 @@ class DashboardController extends Controller
 
         $session = $this->attendanceService->resolveActiveSession($user, $nowTz, $timezone);
         $isSedangBekerja = $session['active_in'] !== null;
+        $checkInWindowStatus = $this->attendanceService->getCheckInWindowStatus($nowTz, $shift, $isLapangan, $timezone, $user);
 
         if ($isSedangBekerja) {
             $absenMasukToday = $session['active_in'];
@@ -778,15 +826,36 @@ class DashboardController extends Controller
                 $todayAbsensi->loadMissing(['absenMasuk', 'absenKeluar']);
             }
         } else {
-            $absenMasukToday = AbsenMasuk::where('user_id', $user->id)
-                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
-                ->latest('time_attendance')
+            $targetDateStr = $checkInWindowStatus['effective_date'] ?? $today->toDateString();
+            $targetStart = Carbon::parse($targetDateStr, $timezone)->startOfDay();
+
+            $todayDailyRow = AbsensiHarian::where('user_id', $user->id)
+                ->with(['absenMasuk', 'absenKeluar'])
+                ->whereDate('tanggal', $targetDateStr)
                 ->first();
 
-            $absenKeluarToday = AbsenKeluar::where('user_id', $user->id)
-                ->whereBetween('time_attendance', [$todayStart, $todayEnd])
-                ->latest('time_attendance')
-                ->first();
+            if ($todayDailyRow) {
+                $todayAbsensi = $todayDailyRow;
+                $absenMasukToday = $todayDailyRow->absenMasuk;
+                $absenKeluarToday = ($todayDailyRow->absenKeluar && !($todayDailyRow->absenKeluar->is_auto_closed ?? false))
+                    ? $todayDailyRow->absenKeluar
+                    : null;
+            } else {
+                // Jangan baca AbsenKeluar mentah tanpa AbsenMasuk pada tanggal kerja efektif
+                $absenMasukToday = AbsenMasuk::where('user_id', $user->id)
+                    ->whereBetween('time_attendance', [$targetStart, $todayEnd])
+                    ->latest('time_attendance')
+                    ->first();
+
+                $absenKeluarToday = $absenMasukToday
+                    ? AbsenKeluar::where('user_id', $user->id)
+                        ->where('is_auto_closed', false)
+                        ->where('time_attendance', '>=', $absenMasukToday->time_attendance)
+                        ->where('time_attendance', '<=', $todayEnd)
+                        ->latest('time_attendance')
+                        ->first()
+                    : null;
+            }
 
             if ($absenMasukToday && $absenKeluarToday) {
                 $lastSessionMasuk = $absenMasukToday;
@@ -840,12 +909,12 @@ class DashboardController extends Controller
 
             $firstInForCalc = $todayAbsensi?->absenMasuk ?? $absenMasukToday;
             $outForCalc = $isSedangBekerja ? null : ($absenKeluarToday ?? $todayAbsensi?->absenKeluar);
-            if ($shift && !$isLapangan) {
+            if ($shift) {
                 if ($firstInForCalc?->time_attendance) {
                     $lateCalc = $this->attendanceService->calculateLateness(
                         Carbon::parse($firstInForCalc->time_attendance)->timezone($timezone),
                         $shift,
-                        $isLapangan,
+                        false,
                         $timezone
                     );
                     $isTerlambatHariIni = $lateCalc['is_terlambat'];
@@ -856,17 +925,30 @@ class DashboardController extends Controller
                         Carbon::parse($firstInForCalc->time_attendance)->timezone($timezone),
                         Carbon::parse($outForCalc->time_attendance)->timezone($timezone),
                         $shift,
-                        $isLapangan,
+                        false,
                         $timezone
                     );
                     $isPulangCepatHariIni = $earlyCalc['is_pulang_cepat'];
                     $menitPulangCepatHariIni = $earlyCalc['menit_pulang_cepat'];
                 }
-            } elseif (!$isLapangan && $todayAbsensi) {
-                $isTerlambatHariIni = (bool) ($todayAbsensi->is_terlambat ?? false) || ((int) ($todayAbsensi->menit_terlambat ?? 0) > 0);
-                $menitTerlambatHariIni = (int) ($todayAbsensi->menit_terlambat ?? 0);
-                $isPulangCepatHariIni = (bool) ($todayAbsensi->is_pulang_cepat ?? false) || ((int) ($todayAbsensi->menit_pulang_cepat ?? 0) > 0);
-                $menitPulangCepatHariIni = (int) ($todayAbsensi->menit_pulang_cepat ?? 0);
+            } elseif ($todayAbsensi) {
+                if ($todayAbsensi instanceof AbsensiHarian && (
+                    $todayAbsensi->is_terlambat
+                    || (int) ($todayAbsensi->menit_terlambat ?? 0) > 0
+                    || $todayAbsensi->is_pulang_cepat
+                    || (int) ($todayAbsensi->menit_pulang_cepat ?? 0) > 0
+                )) {
+                    $todayAbsensi->update([
+                        'is_terlambat'       => false,
+                        'menit_terlambat'    => 0,
+                        'is_pulang_cepat'    => false,
+                        'menit_pulang_cepat' => 0,
+                    ]);
+                }
+                $isTerlambatHariIni = false;
+                $menitTerlambatHariIni = 0;
+                $isPulangCepatHariIni = false;
+                $menitPulangCepatHariIni = 0;
             }
 
             if ($todayAbsensi) {
@@ -1018,6 +1100,11 @@ class DashboardController extends Controller
 
         // ==================== STATISTICS PRIBADI ATASAN ====================
         $totalHadirBulanIni = $this->hitungTotalHadirBulanIni($user, $currentMonth, $currentYear, $timezone, $isLapangan);
+        $totalHadirPendingBulanIni = AbsensiHarian::where('user_id', $user->id)
+            ->where('approval_status', AttendanceService::APPROVAL_PENDING)
+            ->whereBetween('tanggal', [$monthStart, $monthEnd])
+            ->distinct('tanggal')
+            ->count('tanggal');
         $hadirHariIni = $absenMasukToday ? 1 : 0;
         $totalKaryawan = 1;
 
@@ -1047,7 +1134,10 @@ class DashboardController extends Controller
                 'bg' => 'bg-emerald-100',
                 'text' => 'text-[#0F6A3A]',
                 'hover' => 'hover:ring-emerald-300',
-                'subtitle' => 'Total kehadiran (' . $nowTz->locale('id')->translatedFormat('F Y') . ')'
+                'subtitle' => $totalHadirPendingBulanIni > 0
+                    ? $totalHadirPendingBulanIni . ' hari menunggu ACC'
+                    : 'Total kehadiran (' . $nowTz->locale('id')->translatedFormat('F Y') . ')',
+                'subtitle_class' => $totalHadirPendingBulanIni > 0 ? 'font-bold text-amber-600' : 'text-slate-400',
             ],
             [
                 'icon' => 'assignment_late',
@@ -1135,6 +1225,7 @@ class DashboardController extends Controller
             'isLapangan',
             'isSedangBekerja',
             'isCrossDay',
+            'checkInWindowStatus',
             'todayAbsensi',
             'isTerlambatHariIni',
             'menitTerlambatHariIni',

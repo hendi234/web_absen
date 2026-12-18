@@ -19,10 +19,17 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
 class AbsensiExportService
 {
     protected AbsensiReportService $reportService;
+    protected AttendanceService $attendanceService;
+    protected LocationService $locationService;
 
-    public function __construct(AbsensiReportService $reportService)
-    {
+    public function __construct(
+        AbsensiReportService $reportService,
+        ?AttendanceService $attendanceService = null,
+        ?LocationService $locationService = null
+    ) {
         $this->reportService = $reportService;
+        $this->attendanceService = $attendanceService ?? app(AttendanceService::class);
+        $this->locationService = $locationService ?? app(LocationService::class);
     }
 
     protected function resolveDivisionNamesLabel(array $divisionIds): string
@@ -84,6 +91,8 @@ class AbsensiExportService
             'absenMasuk.user.employe.shift',
             'absenKeluar.user.employe.cabang',
             'absenKeluar.user.employe.division',
+            'absenMasuks',
+            'absenKeluars',
             'updatedBy'
         ])
             ->where(function ($q) {
@@ -92,8 +101,25 @@ class AbsensiExportService
                     ->orWhereHas('absenKeluar.user');
             });
 
-        if ($fromDate) $query->whereDate('daily_attendance.tanggal', '>=', $fromDate);
-        if ($toDate)   $query->whereDate('daily_attendance.tanggal', '<=', $toDate);
+        if ($fromDate || $toDate) {
+            $fromStart = $fromDate ? Carbon::parse($fromDate)->startOfDay()->format('Y-m-d H:i:s') : null;
+            $toEnd     = $toDate ? Carbon::parse($toDate)->endOfDay()->format('Y-m-d H:i:s') : null;
+
+            $query->where(function ($dateQuery) use ($fromDate, $toDate, $fromStart, $toEnd) {
+                $dateQuery->where(function ($qTanggal) use ($fromDate, $toDate) {
+                    if ($fromDate) $qTanggal->whereDate('daily_attendance.tanggal', '>=', $fromDate);
+                    if ($toDate)   $qTanggal->whereDate('daily_attendance.tanggal', '<=', $toDate);
+                })->orWhereHas('absenKeluars', function ($qOut) use ($fromStart, $toEnd) {
+                    $qOut->where('is_auto_closed', false);
+                    if ($fromStart) $qOut->where('time_attendance', '>=', $fromStart);
+                    if ($toEnd)     $qOut->where('time_attendance', '<=', $toEnd);
+                })->orWhereHas('absenKeluar', function ($qOutSingle) use ($fromStart, $toEnd) {
+                    $qOutSingle->where('is_auto_closed', false);
+                    if ($fromStart) $qOutSingle->where('time_attendance', '>=', $fromStart);
+                    if ($toEnd)     $qOutSingle->where('time_attendance', '<=', $toEnd);
+                });
+            });
+        }
 
         if ($jenis === 'hadir') {
             $query->whereNotNull('daily_attendance.id_attendance_in');
@@ -144,7 +170,7 @@ class AbsensiExportService
 
         $spreadsheet = new Spreadsheet();
         $sheet       = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Data Absensi');
+        $sheet->setTitle('Rekap Harian');
 
         $totalColumns = count($headers);
         $lastColumn   = $this->getColumnLetter($totalColumns);
@@ -225,6 +251,7 @@ class AbsensiExportService
 
         $hasPhoto = !empty($photoColumns);
         $rowIndex = $headerRow + 1;
+        $detailSessionRows = [];
 
         foreach ($records as $record) {
             $user     = $record->user ?? $record->absenMasuk?->user ?? $record->absenKeluar?->user;
@@ -235,18 +262,49 @@ class AbsensiExportService
             $tanggalStr  = $record->tanggal ? Carbon::parse($record->tanggal)->timezone($timezone)->format('Y-m-d') : null;
             $timeOffMeta = $this->resolveTimeOffMeta($record, $user, $tanggalStr);
             $isFullDay   = $timeOffMeta['is_full_day_time_off'];
+            $isActive    = !$isFullDay && (bool) $record->status;
+            $isKeluarAutoClosed = !$isFullDay && !$isActive && (bool) ($record->absenKeluar?->is_auto_closed ?? false);
+
+            $sessions = $isFullDay
+                ? []
+                : $this->attendanceService->buildSessionsForDaily(
+                    $record,
+                    $timezone,
+                    $user?->employe?->shift,
+                    $user?->employe?->cabang,
+                    $this->locationService
+                );
+
+            foreach ($sessions as $sesi) {
+                $detailSessionRows[] = [
+                    'record'   => $record,
+                    'user'     => $user,
+                    'timezone' => $timezone,
+                    'sesi'     => $sesi,
+                ];
+            }
 
             $latenessData       = $this->reportService->getLatenessData($record, $user);
-            $isTerlambat        = !$isFullDay && $latenessData['is_terlambat'];
+            $isTerlambat        = !$isFullDay && $hasShift && $latenessData['is_terlambat'];
             $earlyReturnData    = $this->reportService->getEarlyReturnData($record, $user, $timezone);
-            $isPulangCepatColor = !$isFullDay && $earlyReturnData['is_pulang_cepat'];
-            $statusSummary      = $this->resolveStatusSummary($record, $timeOffMeta, $latenessData, $earlyReturnData, $hasShift);
+            $isPulangCepatColor = !$isFullDay && !$isActive && !$isKeluarAutoClosed && $hasShift && $earlyReturnData['is_pulang_cepat'];
+            $statusSummary      = $this->resolveStatusSummary(
+                $record,
+                $timeOffMeta,
+                $latenessData,
+                $earlyReturnData,
+                $hasShift,
+                $isActive,
+                $isKeluarAutoClosed
+            );
 
             // Ukuran font dasar lebih besar dan nyaman dibaca
             $sheet->getStyle("A{$rowIndex}:{$lastColumn}{$rowIndex}")->getFont()->setSize(11);
 
             if ($isFullDay) {
                 $sheet->getStyle("A{$rowIndex}:{$lastColumn}{$rowIndex}")->applyFromArray(['fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FFFBEB']]]);
+            } elseif ($isActive) {
+                $sheet->getStyle("A{$rowIndex}:{$lastColumn}{$rowIndex}")->applyFromArray(['fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FEF3C7']]]);
             } elseif ($isTerlambat && $isPulangCepatColor && $hasShift) {
                 $sheet->getStyle("A{$rowIndex}:{$lastColumn}{$rowIndex}")->applyFromArray(['fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FFC000']]]);
             } elseif ($isTerlambat) {
@@ -256,7 +314,7 @@ class AbsensiExportService
             }
 
             foreach ($selectedColumns as $col) {
-                $value = $this->getColumnValue($col, $record, $user, $timeOffMeta, $statusSummary);
+                $value = $this->getColumnValue($col, $record, $user, $timeOffMeta, $statusSummary, $sessions);
 
                 if (!isset($photoColumns[$colIndex])) {
                     $sheet->setCellValue($colIndex . $rowIndex, $value);
@@ -269,9 +327,9 @@ class AbsensiExportService
                     $sheet->getStyle($colIndex . $rowIndex)->applyFromArray(['font' => ['size' => 11, 'color' => ['rgb' => '9C6500'], 'bold' => true]]);
                 }
                 if ($col === 'status') {
-                    if ($timeOffMeta['is_time_off']) {
+                    if ($timeOffMeta['is_time_off'] || $isActive) {
                         $sheet->getStyle($colIndex . $rowIndex)->applyFromArray(['font' => ['size' => 11.5, 'color' => ['rgb' => '92400E'], 'bold' => true]]);
-                    } elseif ($isTerlambat) {
+                    } elseif ($isTerlambat || $isKeluarAutoClosed || ($record->approval_status ?? null) === 'rejected') {
                         $sheet->getStyle($colIndex . $rowIndex)->applyFromArray(['font' => ['size' => 11.5, 'color' => ['rgb' => '9C0006'], 'bold' => true]]);
                     } elseif ($isPulangCepatColor && $hasShift) {
                         $sheet->getStyle($colIndex . $rowIndex)->applyFromArray(['font' => ['size' => 11.5, 'color' => ['rgb' => '9C6500'], 'bold' => true]]);
@@ -289,7 +347,7 @@ class AbsensiExportService
                         if ($addressColumns[$colIndex] === 'masuk') {
                             $lat = $record->absenMasuk?->latitude;
                             $lng = $record->absenMasuk?->longitude;
-                        } else {
+                        } elseif (!$isActive && !$isKeluarAutoClosed) {
                             $lat = $record->absenKeluar?->latitude;
                             $lng = $record->absenKeluar?->longitude;
                         }
@@ -303,7 +361,9 @@ class AbsensiExportService
                 }
 
                 if (isset($photoColumns[$colIndex])) {
-                    $fotoName = $photoColumns[$colIndex] === 'masuk' ? $record->absenMasuk?->foto : $record->absenKeluar?->foto;
+                    $fotoName = $photoColumns[$colIndex] === 'masuk'
+                        ? $record->absenMasuk?->foto
+                        : ((!$isActive && !$isKeluarAutoClosed) ? $record->absenKeluar?->foto : null);
                     if ($fotoName) {
                         $fotoPath = storage_path('app/public/' . $fotoName);
                         if (file_exists($fotoPath)) {
@@ -339,13 +399,16 @@ class AbsensiExportService
             }
 
             $maxLines = 1;
-            $alamatMasuk  = $this->getColumnValue('nama_jalan_masuk', $record, $user, $timeOffMeta, $statusSummary);
-            $alamatKeluar = $this->getColumnValue('nama_jalan_keluar', $record, $user, $timeOffMeta, $statusSummary);
+            $alamatMasuk  = $this->getColumnValue('nama_jalan_masuk', $record, $user, $timeOffMeta, $statusSummary, $sessions);
+            $alamatKeluar = $this->getColumnValue('nama_jalan_keluar', $record, $user, $timeOffMeta, $statusSummary, $sessions);
             $maxLines = max($maxLines, ceil(strlen($alamatMasuk) / 36), ceil(strlen($alamatKeluar) / 36));
-            $ketMasuk  = $this->getColumnValue('keterangan_masuk', $record, $user, $timeOffMeta, $statusSummary);
-            $ketKeluar = $this->getColumnValue('keterangan_keluar', $record, $user, $timeOffMeta, $statusSummary);
+            $ketMasuk  = $this->getColumnValue('keterangan_masuk', $record, $user, $timeOffMeta, $statusSummary, $sessions);
+            $ketKeluar = $this->getColumnValue('keterangan_keluar', $record, $user, $timeOffMeta, $statusSummary, $sessions);
             $maxLines = max($maxLines, ceil(strlen($ketMasuk) / 24), ceil(strlen($ketKeluar) / 24));
-            $pulangCepatTeks = $this->getColumnValue('is_pulang_cepat', $record, $user, $timeOffMeta, $statusSummary);
+            if (in_array('rincian_sesi', $selectedColumns, true) && count($sessions) > 1) {
+                $maxLines = max($maxLines, count($sessions));
+            }
+            $pulangCepatTeks = $this->getColumnValue('is_pulang_cepat', $record, $user, $timeOffMeta, $statusSummary, $sessions);
             if ($isPulangCepatColor && $hasShift) {
                 $maxLines = max($maxLines, ceil(strlen($pulangCepatTeks) / 32));
             }
@@ -387,19 +450,24 @@ class AbsensiExportService
             $spreadsheet->getSecurity()->setLockStructure(true);
         }
 
+        // SHEET 2: DETAIL SESI (1 baris per sesi AbsenMasuk–AbsenKeluar)
+        $this->buildDetailSesiSheet($spreadsheet, $detailSessionRows, $periodeText, (bool) $protectSheet);
+
         $infoSheet = $spreadsheet->createSheet();
         $infoSheet->setTitle('Info');
-        $infoSheet->setCellValue('A1', 'LAPORAN ABSENSI HARIAN');
+        $infoSheet->setCellValue('A1', 'LAPORAN ABSENSI HARIAN & DETAIL SESI');
         $infoSheet->setCellValue('A3', 'Tanggal Export: ' . Carbon::now(config('app.timezone'))->translatedFormat('d M Y H:i:s'));
-        $infoSheet->setCellValue('A4', 'Total Data: ' . $records->count() . ' records');
-        $infoSheet->setCellValue('A5', 'Diexport oleh: ' . $authUser->name);
-        $infoSheet->setCellValue('A6', 'Filter Jenis: ' . $jenisLabel);
-        $infoSheet->setCellValue('A7', 'Filter Divisi: ' . $divisiLabel);
-        $infoSheet->setCellValue('A8', 'Status: READ-ONLY - Tidak dapat diedit');
-        $infoSheet->setCellValue('A10', 'Info: Kolom "Alamat Masuk" & "Alamat Pulang" bisa DIKLIK untuk membuka Google Maps.');
-        $infoSheet->setCellValue('A11', 'Info: Foto absensi dan data terkunci - tidak dapat dihapus atau diedit.');
+        $infoSheet->setCellValue('A4', 'Total Data Harian (Sheet Rekap Harian): ' . $records->count() . ' records');
+        $infoSheet->setCellValue('A5', 'Total Baris Sesi (Sheet Detail Sesi): ' . count($detailSessionRows) . ' sesi');
+        $infoSheet->setCellValue('A6', 'Diexport oleh: ' . $authUser->name);
+        $infoSheet->setCellValue('A7', 'Filter Jenis: ' . $jenisLabel);
+        $infoSheet->setCellValue('A8', 'Filter Divisi: ' . $divisiLabel);
+        $infoSheet->setCellValue('A9', 'Status: READ-ONLY - Tidak dapat diedit');
+        $infoSheet->setCellValue('A11', 'Info: Sheet "Rekap Harian" berisi ringkasan 1 baris/karyawan/hari + total akumulasi durasi & rincian sesi.');
+        $infoSheet->setCellValue('A12', 'Info: Sheet "Detail Sesi" berisi log rinci setiap sesi masuk–pulang, Auto-Close, Lintas Hari, & status ACC Luar Radius.');
+        $infoSheet->setCellValue('A13', 'Info: Kolom "Alamat Masuk" & "Alamat Pulang" bisa DIKLIK untuk membuka Google Maps.');
         $infoSheet->getStyle('A1')->applyFromArray(['font' => ['bold' => true, 'size' => 16]]);
-        $infoSheet->getStyle('A10:A11')->applyFromArray(['font' => ['italic' => true, 'size' => 10.5, 'color' => ['rgb' => '666666']]]);
+        $infoSheet->getStyle('A11:A13')->applyFromArray(['font' => ['italic' => true, 'size' => 10.5, 'color' => ['rgb' => '666666']]]);
         $infoSheet->getColumnDimension('A')->setAutoSize(true);
 
         if ($protectSheet) $infoSheet->getProtection()->setSheet(true);
@@ -412,26 +480,255 @@ class AbsensiExportService
         return $tempFile;
     }
 
+    protected function buildDetailSesiSheet(
+        Spreadsheet $spreadsheet,
+        array $detailSessionRows,
+        string $periodeText,
+        bool $protectSheet
+    ): void {
+        $detailSheet = $spreadsheet->createSheet();
+        $detailSheet->setTitle('Detail Sesi');
+
+        $detailHeaders = [
+            'No',
+            'NIP',
+            'Nama Karyawan',
+            'Divisi',
+            'Cabang',
+            'Tanggal Shift',
+            'Sesi Ke',
+            'Jam Masuk',
+            'Jam Pulang',
+            'Status Sesi',
+            'Durasi Sesi',
+            'Status Radius',
+            'Status ACC',
+            'Keterangan Masuk',
+            'Keterangan Pulang',
+            'Alamat Masuk',
+            'Alamat Pulang',
+            'Foto Masuk',
+            'Foto Pulang',
+        ];
+        $detailWidths = [6, 15, 25, 18, 20, 16, 10, 14, 20, 24, 15, 16, 22, 30, 30, 40, 40, 18, 18];
+        $lastCol = $this->getColumnLetter(count($detailHeaders));
+
+        $detailSheet->mergeCells("A1:{$lastCol}1");
+        $detailSheet->setCellValue('A1', 'PT ARTHUR TEKNIK INDO PRIMA');
+        $detailSheet->getStyle('A1')->getFont()->setBold(true)->setSize(16)->getColor()->setRGB('0F6A3A');
+        $detailSheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $detailSheet->getRowDimension(1)->setRowHeight(24);
+
+        $detailSheet->mergeCells("A2:{$lastCol}2");
+        $detailSheet->setCellValue('A2', 'DETAIL SESI ABSENSI KARYAWAN');
+        $detailSheet->getStyle('A2')->getFont()->setBold(true)->setSize(13)->getColor()->setRGB('000000');
+        $detailSheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $detailSheet->getRowDimension(2)->setRowHeight(20);
+
+        $detailSheet->mergeCells("A3:{$lastCol}3");
+        $detailSheet->setCellValue('A3', $periodeText);
+        $detailSheet->getStyle('A3')->getFont()->setItalic(true)->setSize(10)->getColor()->setRGB('666666');
+        $detailSheet->getStyle('A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $detailSheet->getRowDimension(3)->setRowHeight(18);
+        $detailSheet->getRowDimension(4)->setRowHeight(8);
+
+        $headerRow = 5;
+        $colIdx = 'A';
+        foreach ($detailHeaders as $i => $title) {
+            $detailSheet->setCellValue($colIdx . $headerRow, $title);
+            $detailSheet->getColumnDimension($colIdx)->setWidth($detailWidths[$i] ?? 18);
+            $detailSheet->getColumnDimension($colIdx)->setAutoSize(false);
+            $colIdx++;
+        }
+
+        $detailSheet->getStyle("A{$headerRow}:{$lastCol}{$headerRow}")->applyFromArray([
+            'font'      => ['bold' => true, 'size' => 11, 'color' => ['rgb' => 'FFFFFF']],
+            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '0F6A3A']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+        ]);
+        $detailSheet->getRowDimension($headerRow)->setRowHeight(30);
+
+        $row = $headerRow + 1;
+
+        if (empty($detailSessionRows)) {
+            $detailSheet->mergeCells("A{$row}:{$lastCol}{$row}");
+            $detailSheet->setCellValue("A{$row}", 'Tidak ada data sesi absensi pada filter ini.');
+            $detailSheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $row++;
+        } else {
+            $no = 1;
+            foreach ($detailSessionRows as $entry) {
+                $record   = $entry['record'];
+                $user     = $entry['user'];
+                $timezone = $entry['timezone'];
+                $sesi     = $entry['sesi'];
+
+                $tanggalLabel = $record->tanggal
+                    ? Carbon::parse($record->tanggal)->timezone($timezone)->translatedFormat('d M Y')
+                    : '-';
+
+                if ($sesi['is_auto_closed']) {
+                    $statusSesi = 'Auto-Close (Lupa Pulang)';
+                } elseif ($sesi['is_active']) {
+                    $statusSesi = 'Sedang Bekerja';
+                } elseif (!empty($sesi['is_cross_day'])) {
+                    $statusSesi = 'Selesai (Lintas Hari)';
+                } else {
+                    $statusSesi = 'Selesai';
+                }
+
+                $statusRadius = !empty($sesi['is_out_of_radius']) ? 'Luar Radius' : 'Dalam Radius';
+                $statusAcc = '-';
+                if (!empty($sesi['is_out_of_radius'])) {
+                    $statusAcc = match ($sesi['approval_status'] ?? 'pending') {
+                        'approved' => 'Disetujui',
+                        'rejected' => 'Ditolak',
+                        default    => 'Menunggu ACC',
+                    };
+                }
+
+                $alamatMasuk = $sesi['in_location_name']
+                    ?: (($sesi['in_lat'] && $sesi['in_lng']) ? "Lat: {$sesi['in_lat']}, Long: {$sesi['in_lng']}" : '-');
+                $alamatPulang = ($sesi['is_active'] || $sesi['is_auto_closed'])
+                    ? '-'
+                    : ($sesi['out_location_name']
+                        ?: (($sesi['out_lat'] && $sesi['out_lng']) ? "Lat: {$sesi['out_lat']}, Long: {$sesi['out_lng']}" : '-'));
+
+                $fotoMasukText = !empty($sesi['in_foto'])
+                    ? (!empty($sesi['in_foto_exists']) ? 'Lihat Foto Masuk' : 'Foto Diarsipkan')
+                    : '-';
+                $fotoPulangText = (!$sesi['is_active'] && !$sesi['is_auto_closed'] && !empty($sesi['out_foto']))
+                    ? (!empty($sesi['out_foto_exists']) ? 'Lihat Foto Pulang' : 'Foto Diarsipkan')
+                    : '-';
+
+                $values = [
+                    $no++,
+                    $user?->nip ?? '-',
+                    $user?->name ?? '-',
+                    $user?->employe?->division?->name ?? '-',
+                    $user?->employe?->cabang?->name ?? '-',
+                    $tanggalLabel,
+                    'Sesi ' . $sesi['sesi_ke'],
+                    $sesi['jam_masuk'] ?? '-',
+                    $sesi['jam_keluar'] ?? '-',
+                    $statusSesi,
+                    $sesi['duration_formatted'] ?? '-',
+                    $statusRadius,
+                    $statusAcc,
+                    $sesi['in_desc'] ?: '-',
+                    $sesi['out_desc'] ?: '-',
+                    $alamatMasuk,
+                    $alamatPulang,
+                    $fotoMasukText,
+                    $fotoPulangText,
+                ];
+
+                $c = 'A';
+                foreach ($values as $v) {
+                    $detailSheet->setCellValue($c . $row, $v);
+                    $c++;
+                }
+
+                $detailSheet->getStyle("A{$row}:{$lastCol}{$row}")->getFont()->setSize(10.5);
+
+                if ($sesi['is_auto_closed']) {
+                    $detailSheet->getStyle("A{$row}:{$lastCol}{$row}")->applyFromArray(['fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FFE4E6']]]);
+                } elseif ($sesi['is_active']) {
+                    $detailSheet->getStyle("A{$row}:{$lastCol}{$row}")->applyFromArray(['fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FEF3C7']]]);
+                } elseif (!empty($sesi['is_cross_day'])) {
+                    $detailSheet->getStyle("A{$row}:{$lastCol}{$row}")->applyFromArray(['fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'EEF2FF']]]);
+                }
+
+                // Hyperlink Google Maps pada kolom P (Alamat Masuk) & Q (Alamat Pulang)
+                if (!empty($sesi['in_maps_url']) && $alamatMasuk !== '-') {
+                    $detailSheet->getCell("P{$row}")->getHyperlink()->setUrl($sesi['in_maps_url']);
+                }
+                if (!$sesi['is_active'] && !$sesi['is_auto_closed'] && !empty($sesi['out_maps_url']) && $alamatPulang !== '-') {
+                    $detailSheet->getCell("Q{$row}")->getHyperlink()->setUrl($sesi['out_maps_url']);
+                }
+                // Hyperlink Foto pada kolom R (Foto Masuk) & S (Foto Pulang)
+                if (!empty($sesi['in_foto_exists']) && !empty($sesi['in_foto'])) {
+                    $detailSheet->getCell("R{$row}")->getHyperlink()->setUrl(asset('storage/' . $sesi['in_foto']));
+                    $detailSheet->getStyle("R{$row}")->getFont()->getColor()->setRGB('0F6A3A');
+                }
+                if (!$sesi['is_active'] && !$sesi['is_auto_closed'] && !empty($sesi['out_foto_exists']) && !empty($sesi['out_foto'])) {
+                    $detailSheet->getCell("S{$row}")->getHyperlink()->setUrl(asset('storage/' . $sesi['out_foto']));
+                    $detailSheet->getStyle("S{$row}")->getFont()->getColor()->setRGB('0F6A3A');
+                }
+
+                $maxLines = max(
+                    1,
+                    (int) ceil(strlen((string) $alamatMasuk) / 36),
+                    (int) ceil(strlen((string) $alamatPulang) / 36),
+                    (int) ceil(strlen((string) ($sesi['in_desc'] ?? '')) / 28),
+                    (int) ceil(strlen((string) ($sesi['out_desc'] ?? '')) / 28)
+                );
+                $detailSheet->getRowDimension($row)->setRowHeight(($maxLines * 18) + 10);
+                $row++;
+            }
+        }
+
+        $lastDataRow = max($headerRow + 1, $row - 1);
+        $detailSheet->getStyle("A{$headerRow}:{$lastCol}{$lastDataRow}")->applyFromArray([
+            'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']]],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        foreach (['J', 'N', 'O', 'P', 'Q'] as $wrapCol) {
+            $detailSheet->getStyle("{$wrapCol}" . ($headerRow + 1) . ":{$wrapCol}{$lastDataRow}")
+                ->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_CENTER)->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        }
+
+        $detailSheet->freezePane('A' . ($headerRow + 1));
+        $detailSheet->setAutoFilter("A{$headerRow}:{$lastCol}{$lastDataRow}");
+
+        if ($protectSheet) {
+            $detailSheet->getProtection()->setSheet(true);
+            $detailSheet->getProtection()->setSelectLockedCells(false)->setSelectUnlockedCells(false)
+                ->setFormatCells(true)->setFormatColumns(true)->setFormatRows(true)
+                ->setSort(false)->setAutoFilter(false)->setObjects(true);
+        }
+    }
+
     protected function resolveStatusSummary(
         AbsensiHarian $record,
         array $timeOffMeta,
         array $latenessData,
         array $earlyReturnData,
-        bool $hasShift
+        bool $hasShift,
+        bool $isActive = false,
+        bool $isKeluarAutoClosed = false
     ): string {
         if (!empty($timeOffMeta['is_full_day_time_off']) || !empty($timeOffMeta['is_partial_izin'])) {
             return (string) ($timeOffMeta['label'] ?? 'Time Off');
         }
-        if (!empty($latenessData['is_terlambat'])) {
-            return (string) ($latenessData['teks'] ?? 'Terlambat');
+
+        if ($isActive) {
+            $base = 'Sedang Bekerja';
+        } elseif ($isKeluarAutoClosed && (empty($record->work_time) || $record->work_time === '00:00:00')) {
+            $base = 'Auto-Close (Lupa Pulang)';
+        } elseif (!empty($latenessData['is_terlambat']) && $hasShift) {
+            $base = (string) ($latenessData['teks'] ?? 'Terlambat');
+        } elseif (!empty($earlyReturnData['is_pulang_cepat']) && $hasShift) {
+            $base = 'Pulang Cepat';
+        } elseif ($record->absenMasuk?->time_attendance) {
+            $base = 'Tepat Waktu';
+        } else {
+            $base = 'Belum Absen';
         }
-        if (!empty($earlyReturnData['is_pulang_cepat']) && $hasShift) {
-            return 'Pulang Cepat';
+
+        if ((bool) ($record->is_out_of_radius ?? false)) {
+            $oorSuffix = match ($record->approval_status ?? 'pending') {
+                'pending'  => 'Menunggu ACC Luar Radius',
+                'rejected' => 'Ditolak Luar Radius',
+                'approved' => 'Luar Radius Disetujui',
+                default    => null,
+            };
+            if ($oorSuffix) {
+                $base .= ' | ' . $oorSuffix;
+            }
         }
-        if ($record->absenMasuk?->time_attendance) {
-            return 'Tepat Waktu';
-        }
-        return 'Belum Absen';
+
+        return $base;
     }
 
     protected function resolveTimeOffMeta(AbsensiHarian $record, ?object $user, ?string $tanggalStr): array
@@ -523,6 +820,7 @@ class AbsensiExportService
             'cabang' => 'Cabang',
             'shift' => 'Shift',
             'tanggal' => 'Tanggal Absen',
+            'jumlah_sesi' => 'Jumlah Sesi',
             'waktu_masuk' => 'Waktu Masuk',
             'is_terlambat' => 'Keterlambatan',
             'waktu_keluar' => 'Waktu Pulang',
@@ -530,6 +828,7 @@ class AbsensiExportService
             'foto_masuk' => 'Foto Masuk',
             'foto_keluar' => 'Foto Pulang',
             'durasi' => 'Durasi Kerja',
+            'rincian_sesi' => 'Rincian Sesi',
             'status' => 'Status',
             'keterangan_masuk' => 'Keterangan Masuk',
             'keterangan_keluar' => 'Keterangan Pulang',
@@ -548,15 +847,17 @@ class AbsensiExportService
             'divisi' => 19,
             'cabang' => 21,
             'tanggal' => 16,
+            'jumlah_sesi' => 13,
             'shift' => 18,
             'waktu_masuk' => 15,
             'is_terlambat' => 24,
-            'waktu_keluar' => 15,
+            'waktu_keluar' => 22,
             'is_pulang_cepat' => 38,
             'foto_masuk' => 17,
             'foto_keluar' => 17,
-            'durasi' => 16,
-            'status' => 25,
+            'durasi' => 20,
+            'rincian_sesi' => 42,
+            'status' => 32,
             'keterangan_masuk' => 32,
             'keterangan_keluar' => 32,
             'nama_jalan_masuk' => 45,
@@ -567,12 +868,12 @@ class AbsensiExportService
 
     protected function getWrapColumns(): array
     {
-        return ['waktu_masuk', 'waktu_keluar', 'keterangan_masuk', 'keterangan_keluar', 'nama_jalan_masuk', 'nama_jalan_keluar', 'is_terlambat', 'is_pulang_cepat', 'status'];
+        return ['waktu_masuk', 'waktu_keluar', 'rincian_sesi', 'keterangan_masuk', 'keterangan_keluar', 'nama_jalan_masuk', 'nama_jalan_keluar', 'is_terlambat', 'is_pulang_cepat', 'status'];
     }
 
     protected function getDefaultColumns(): array
     {
-        return ['nip', 'nama', 'jabatan', 'divisi', 'cabang', 'tanggal', 'shift', 'waktu_masuk', 'is_terlambat', 'waktu_keluar', 'is_pulang_cepat', 'durasi', 'status', 'keterangan_masuk', 'keterangan_keluar', 'nama_jalan_masuk', 'nama_jalan_keluar'];
+        return ['nip', 'nama', 'jabatan', 'divisi', 'cabang', 'tanggal', 'jumlah_sesi', 'shift', 'waktu_masuk', 'is_terlambat', 'waktu_keluar', 'is_pulang_cepat', 'durasi', 'rincian_sesi', 'status', 'keterangan_masuk', 'keterangan_keluar', 'nama_jalan_masuk', 'nama_jalan_keluar'];
     }
 
     protected function getColumnValue(
@@ -580,10 +881,14 @@ class AbsensiExportService
         object $record,
         ?object $user,
         array $timeOffMeta = [],
-        string $statusSummary = '-'
+        string $statusSummary = '-',
+        array $sessions = []
     ): string {
         $timezone  = $user?->employe?->cabang?->timezone ?? config('app.timezone');
         $isFullDay = $timeOffMeta['is_full_day_time_off'] ?? false;
+        $isActive  = !$isFullDay && (bool) ($record->status ?? false);
+        $isKeluarAutoClosed = !$isFullDay && !$isActive && (bool) ($record->absenKeluar?->is_auto_closed ?? false);
+        $hasShift  = $user?->employe?->shift !== null;
 
         switch ($column) {
             case 'nip':
@@ -600,35 +905,80 @@ class AbsensiExportService
                 return $user?->employe?->shift?->nama_shift ?? '-';
             case 'tanggal':
                 return $record->tanggal ? Carbon::parse($record->tanggal)->timezone($timezone)->translatedFormat('d M Y') : '-';
+            case 'jumlah_sesi':
+                if ($isFullDay) return '-';
+                $cnt = count($sessions);
+                return (string) ($cnt > 0 ? $cnt : ($record->absenMasuk ? 1 : 0));
+            case 'rincian_sesi':
+                if ($isFullDay || empty($sessions)) return '-';
+                $lines = [];
+                foreach ($sessions as $s) {
+                    $label = "Sesi {$s['sesi_ke']}: {$s['jam_masuk_short']}–{$s['jam_keluar_short']}";
+                    if (!empty($s['is_cross_day'])) {
+                        $label .= ' [Lintas Hari]';
+                    }
+                    if (!empty($s['is_auto_closed'])) {
+                        $label .= ' (Auto-Close)';
+                    } elseif (!empty($s['is_active'])) {
+                        $label .= ' (Sedang Bekerja)';
+                    } else {
+                        $label .= " ({$s['duration_formatted']})";
+                    }
+                    $lines[] = $label;
+                }
+                return implode("\n", $lines);
             case 'waktu_masuk':
                 if ($record->absenMasuk?->time_attendance) {
                     return Carbon::parse($record->absenMasuk->time_attendance)->timezone($timezone)->format('H:i:s');
                 }
                 return $isFullDay ? '-' : 'Belum Absen Masuk';
             case 'is_terlambat':
-                return $isFullDay ? '-' : $this->reportService->getLatenessData($record, $user)['teks'];
+                return ($isFullDay || !$hasShift) ? '-' : $this->reportService->getLatenessData($record, $user)['teks'];
             case 'waktu_keluar':
-                if ($record->absenKeluar?->time_attendance) {
-                    return Carbon::parse($record->absenKeluar->time_attendance)->timezone($timezone)->format('H:i:s');
+                if ($isFullDay) return '-';
+                if ($isActive) return 'Sedang Bekerja';
+                if ($isKeluarAutoClosed) {
+                    $hasPriorCompleted = count($sessions) > 1
+                        && (!empty($record->work_time) && trim((string) $record->work_time) !== '00:00:00');
+                    return $hasPriorCompleted ? 'Auto-Close (Sesi Terakhir)' : 'Auto-Close (Lupa Pulang)';
                 }
-                return $isFullDay ? '-' : 'Belum Absen Pulang';
+                if ($record->absenKeluar?->time_attendance) {
+                    $outCarbon = Carbon::parse($record->absenKeluar->time_attendance)->timezone($timezone);
+                    $shiftDate = $record->tanggal ? Carbon::parse($record->tanggal)->timezone($timezone)->format('Y-m-d') : null;
+                    $outStr = $outCarbon->format('H:i:s');
+                    if ($shiftDate && $outCarbon->format('Y-m-d') !== $shiftDate) {
+                        $outStr .= ' (' . $outCarbon->locale('id')->translatedFormat('d M') . ')';
+                    }
+                    return $outStr;
+                }
+                return 'Belum Absen Pulang';
             case 'is_pulang_cepat':
-                return $isFullDay ? '-' : $this->reportService->getEarlyReturnData($record, $user, $timezone)['teks'];
+                if ($isFullDay || $isActive || $isKeluarAutoClosed || !$hasShift) return '-';
+                return $this->reportService->getEarlyReturnData($record, $user, $timezone)['teks'];
             case 'durasi':
-                return $isFullDay ? '-' : $this->reportService->calculateWorkDuration($record, $user, $timezone);
+                if ($isFullDay) return '-';
+                if ($isActive) {
+                    return $record->work_time ? "{$record->work_time} (Sesi aktif)" : 'Sedang Bekerja';
+                }
+                if ($isKeluarAutoClosed && empty($record->work_time)) {
+                    return '00:00:00';
+                }
+                return $this->reportService->calculateWorkDuration($record, $user, $timezone);
             case 'status':
                 return $statusSummary;
             case 'keterangan_masuk':
                 if ($record->absenMasuk?->desc) return $record->absenMasuk->desc;
                 return $isFullDay ? ($timeOffMeta['reason'] ?? '-') : 'Belum Absen Masuk';
             case 'keterangan_keluar':
+                if ($isFullDay || $isActive) return '-';
+                if ($isKeluarAutoClosed) return 'Auto-Close (Lupa Absen Pulang)';
                 if ($record->absenKeluar?->desc) return $record->absenKeluar->desc;
-                return $isFullDay ? '-' : 'Belum Absen Pulang';
+                return 'Belum Absen Pulang';
             case 'foto_masuk':
                 if ($isFullDay) return '-';
                 return $record->absenMasuk?->foto ? '' : '-';
             case 'foto_keluar':
-                if ($isFullDay) return '-';
+                if ($isFullDay || $isActive || $isKeluarAutoClosed) return '-';
                 return $record->absenKeluar?->foto ? '' : '-';
             case 'nama_jalan_masuk':
                 if ($isFullDay) return '-';
@@ -643,7 +993,7 @@ class AbsensiExportService
                 if ($lat && $lng) return "Lat: {$lat}, Long: {$lng}";
                 return 'Belum Absen Masuk';
             case 'nama_jalan_keluar':
-                if ($isFullDay) return '-';
+                if ($isFullDay || $isActive || $isKeluarAutoClosed) return '-';
                 $cabang = $user?->employe?->cabang;
                 $lat = $record->absenKeluar?->latitude;
                 $lng = $record->absenKeluar?->longitude;

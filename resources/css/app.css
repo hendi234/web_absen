@@ -5,27 +5,6 @@
 @tailwind utilities;
 
 /* --------------------------------------------------------------------------
- * Cross-Document View Transitions (Chrome/Edge/Android WebView modern)
- * Menghilangkan kilatan layar putih kasar saat berpindah halaman (terutama Home Mobile).
- * -------------------------------------------------------------------------- */
-@view-transition {
-    navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation-duration: 110ms;
-    animation-timing-function: ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
-        animation-duration: 1ms;
-    }
-}
-
-/* --------------------------------------------------------------------------
  * Dark Mode 24 Jam (class="dark" pada <html>)
  * Menjaga seluruh halaman & komponen nyaman dipakai siang/malam tanpa glare.
  * -------------------------------------------------------------------------- */

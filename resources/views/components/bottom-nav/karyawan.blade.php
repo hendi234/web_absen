@@ -52,20 +52,26 @@
 </style>
 
 @php
+$employeNav = Auth::user()?->employe;
+$descriptorNav = $employeNav?->face_descriptor;
 // 🔥 Cek status wajah karyawan
-$hasFace = !empty(Auth::user()->employe?->face_descriptor);
+$hasFace = !empty($descriptorNav) && $descriptorNav !== '[]' && $descriptorNav !== 'null';
 
-// 🔥 Cek status shift karyawan
-$hasShift = Auth::user()->employe?->shift_id !== null;
-
-// Tentukan apakah akan menampilkan cekungan & FAB tengah
-$showFAB = !$hasShift;
+// 🔥 Cek status shift & Divisi Lapangan karyawan
+$hasShift = $employeNav?->shift_id !== null;
+$isDivisiLapangan = (bool) ($employeNav?->division?->is_lapangan ?? false);
 
 $isDashboard = request()->routeIs('karyawan.dashboard');
 // 🔥 FIX: Sesuaikan pengecekan routeIs dengan route yang baru
 $isProfile = request()->routeIs('profile.*');
 $isRegisterFace = request()->routeIs('profile.register-face*');
-$isAbsensi = request()->routeIs('shared.absensi.*');
+$isAbsensi = request()->routeIs('shared.absensi.*') && !request()->routeIs('shared.absensi.history*');
+
+// Tentukan apakah akan menampilkan cekungan & FAB tengah:
+// Khusus Divisi Lapangan (atau tanpa shift): tombol tengah ABSEN tampil di halaman lain,
+// namun di halaman absen hanya tombol ABSEN yang disembunyikan (Home & Akun tetap tampil)
+$hideAbsenFabOnAbsensiPage = $isDivisiLapangan && $isAbsensi && $hasFace;
+$showFAB = ($isDivisiLapangan || !$hasShift) && !$hideAbsenFabOnAbsensiPage;
 
 // 🔥 FIX: Rute Absen diganti ke shared
 $routeAbsen = route('shared.absensi.index');
@@ -189,7 +195,7 @@ if (\Illuminate\Support\Facades\Route::has('profile.register-face')) {
             </a>
             @else
             <!-- TOMBOL ABSEN -->
-            <a href="{{ $routeAbsen }}" class="flex flex-col items-center group outline-none">
+            <a href="{{ $routeAbsen }}" data-bottom-nav-absen-btn class="flex flex-col items-center group outline-none">
                 <div
                     class="w-[50px] h-[50px] rounded-full flex flex-col items-center justify-center bg-gradient-to-b from-emerald-500 to-green-700 shadow-md shadow-green-900/25 transition-transform duration-200 ease-out {{ $isAbsensi ? 'fab-active-glow ring-3 ring-green-300' : '' }}">
                     <span

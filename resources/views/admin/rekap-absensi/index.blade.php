@@ -7,7 +7,7 @@
 $authUser = auth()->user();
 if ($authUser->isSuperAdmin()) {
 $routePrefix = 'superadmin.';
-} elseif ($authUser->id_roles == 3) {
+} elseif ($authUser->isManagement()) {
 $routePrefix = 'management.';
 } else {
 $routePrefix = 'admin.';
@@ -86,11 +86,14 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                         <h1 class="text-xl md:text-2xl font-bold tracking-tight">Rekap Absensi Harian</h1>
                         <span
                             class="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-50">
-                            {{ number_format($absensis->total()) }} DATA
+                            {{ number_format($totalSessionRows ?? $absensis->total()) }} SESI
+                            @if(($totalSessionRows ?? $absensis->total()) !== $absensis->total())
+                            &bull; {{ number_format($absensis->total()) }} HARI
+                            @endif
                         </span>
                     </div>
                     <p class="mt-1 text-sm text-emerald-100">
-                        Menampilkan data kehadiran &amp; Time Off (cuti/izin) karyawan beserta export laporan Excel.
+                        Menampilkan rincian setiap sesi kehadiran &amp; Time Off (cuti/izin) karyawan beserta foto &amp; export Excel.
                     </p>
                 </div>
             </div>
@@ -231,76 +234,90 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
     </div>
 
     {{-- Tabel Rekap Absensi --}}
-    <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden w-full">
-        <div class="px-5 py-3.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-700 shadow-sm overflow-hidden w-full">
+        <div class="px-5 py-3.5 border-b border-gray-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
                 <span class="h-2.5 w-2.5 rounded-full bg-emerald-600"></span>
-                <h2 class="text-xs font-extrabold uppercase tracking-wider text-gray-800">Daftar Rekap Kehadiran</h2>
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-gray-800 dark:text-slate-100">Daftar Rekap Kehadiran (Per Sesi)</h2>
             </div>
-            <span class="text-xs text-gray-500 font-medium">Total: {{ $absensis->total() }} data</span>
+            <span class="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                Halaman ini: {{ ($sessionRows ?? collect())->count() }} baris &bull; Total: {{ number_format($totalSessionRows ?? $absensis->total()) }} sesi ({{ number_format($absensis->total()) }} data harian)
+            </span>
         </div>
 
         {{-- MOBILE CARD LIST (< 768px) --}}
         <div class="block md:hidden space-y-3 p-3">
-            @forelse($absensis as $absensi)
+            @forelse($sessionRows ?? [] as $row)
             <div
-                class="rounded-2xl border p-3.5 shadow-sm space-y-2.5 {{ $absensi->is_full_day_time_off ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-800/60' : 'bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700' }} text-slate-800 dark:text-slate-100">
+                class="rounded-2xl border p-3.5 shadow-sm space-y-2.5 {{ $row->is_full_day_time_off ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-800/60' : ($row->is_auto_closed ? 'bg-rose-50/30 dark:bg-rose-950/15 border-rose-200/80 dark:border-rose-800/60' : 'bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700') }} text-slate-800 dark:text-slate-100">
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
-                        <p class="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                            {{ $absensi->nama_karyawan }}
-                        </p>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <p class="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                                {{ $row->nama_karyawan }}
+                            </p>
+                            @if($row->sesi_ke !== null)
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-700 text-white text-[9.5px] font-extrabold">
+                                Sesi {{ $row->sesi_ke }}
+                            </span>
+                            @if($row->is_multi_session_day)
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-200 text-[9.5px] font-extrabold">
+                                {{ $row->session_count }} Sesi
+                            </span>
+                            @endif
+                            @endif
+                        </div>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                            NIP: {{ $absensi->nip }} &bull; {{ $absensi->jabatan }}
+                            NIP: {{ $row->nip }} &bull; {{ $row->jabatan }}
                         </p>
                         <p class="text-[10.5px] text-slate-400 dark:text-slate-400 mt-0.5 truncate">
-                            {{ $absensi->cabang_name }} &bull; {{ $absensi->shift_name }}
+                            {{ $row->cabang_name }} &bull; {{ $row->has_shift ? $row->shift_name : 'Jadwal Fleksibel' }}
                         </p>
                     </div>
                     <div class="flex flex-col items-end gap-1 shrink-0">
-                        @if($absensi->status_tipe === 'time_off' || $absensi->status_tipe === 'izin')
+                        @if($row->status_tipe === 'time_off' || $row->status_tipe === 'izin')
                         <span
                             class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold rounded-md border border-amber-200 dark:border-amber-700">
                             <span class="material-symbols-outlined text-xs">
-                                {{ $absensi->status_tipe === 'time_off' ? 'event_busy' : 'schedule' }}
+                                {{ $row->status_tipe === 'time_off' ? 'event_busy' : 'schedule' }}
                             </span>
-                            {{ $absensi->status_ringkas }}
+                            {{ $row->status_ringkas }}
                         </span>
-                        @elseif($absensi->status_tipe === 'sedang_bekerja')
+                        @elseif($row->status_tipe === 'sedang_bekerja')
                         <span
                             class="inline-flex items-center px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold rounded-md border border-amber-200 dark:border-amber-700">
                             Sedang Bekerja
                         </span>
-                        @elseif($absensi->status_tipe === 'auto_close')
+                        @elseif($row->status_tipe === 'auto_close')
                         <span
                             class="inline-flex items-center px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[10px] font-bold rounded-md border border-rose-200 dark:border-rose-700">
                             Auto-Close
                         </span>
-                        @elseif($absensi->status_tipe === 'terlambat')
+                        @elseif($row->status_tipe === 'terlambat')
                         <span
                             class="inline-flex items-center px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[10px] font-bold rounded-md">
-                            {{ $absensi->status_ringkas }}
+                            {{ $row->status_ringkas }}
                         </span>
-                        @elseif($absensi->status_tipe === 'pulang_cepat')
+                        @elseif($row->status_tipe === 'pulang_cepat')
                         <span
                             class="inline-flex items-center px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold rounded-md">
-                            {{ $absensi->status_ringkas }}
+                            {{ $row->status_ringkas }}
                         </span>
-                        @elseif($absensi->status_tipe === 'tepat_waktu')
+                        @elseif($row->status_tipe === 'tepat_waktu')
                         <span
                             class="inline-flex items-center px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold rounded-md">
-                            Tepat Waktu
+                            {{ $row->status_ringkas }}
                         </span>
                         @else
-                        <span class="text-[11px] text-slate-400">{{ $absensi->status_ringkas }}</span>
+                        <span class="text-[11px] text-slate-400">{{ $row->status_ringkas }}</span>
                         @endif
 
-                        @if($absensi->is_out_of_radius)
-                            @if($absensi->approval_status === 'pending')
+                        @if($row->is_out_of_radius)
+                            @if($row->approval_status === 'pending')
                             <span class="inline-flex items-center px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[9.5px] font-bold rounded-md border border-amber-200 dark:border-amber-700">
                                 Menunggu ACC Luar Radius
                             </span>
-                            @elseif($absensi->approval_status === 'rejected')
+                            @elseif($row->approval_status === 'rejected')
                             <span class="inline-flex items-center px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[9.5px] font-bold rounded-md border border-rose-200 dark:border-rose-700">
                                 Luar Radius Ditolak
                             </span>
@@ -316,53 +333,98 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                 <div class="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-700/80 px-2.5 py-2 text-[11px]">
                     <div>
                         <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Tanggal</p>
-                        <p class="font-bold text-slate-700 dark:text-slate-200 mt-0.5">{{ $absensi->tanggal_absen }}</p>
-                        <div class="flex flex-wrap gap-1 mt-0.5">
-                            @if(($absensi->session_count ?? 0) > 1)
-                            <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-extrabold">{{ $absensi->session_count }} Sesi</span>
-                            @endif
-                            @if($absensi->is_cross_day ?? false)
-                            <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px] font-extrabold">Lintas Hari</span>
-                            @endif
-                        </div>
+                        <p class="font-bold text-slate-700 dark:text-slate-200 mt-0.5">{{ $row->tanggal_absen }}</p>
+                        @if($row->is_cross_day)
+                        <span class="mt-0.5 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 text-[9px] font-extrabold">Lintas Hari</span>
+                        @endif
                     </div>
                     <div>
                         <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Masuk / Pulang</p>
-                        <p class="font-bold text-slate-700 dark:text-slate-200 mt-0.5">{{ $absensi->waktu_masuk }} / {{ $absensi->waktu_keluar }}</p>
+                        <p class="font-bold text-emerald-700 dark:text-emerald-400 mt-0.5">{{ $row->waktu_masuk }}</p>
+                        <p class="font-bold {{ $row->is_active_session ? 'text-amber-600 dark:text-amber-400' : ($row->is_auto_closed ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200') }}">{{ $row->waktu_keluar }}</p>
                     </div>
                     <div>
-                        <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Durasi</p>
-                        <p class="font-bold text-slate-700 dark:text-slate-200 mt-0.5">{{ $absensi->durasi_kerja }}</p>
+                        <p class="text-[9.5px] font-semibold text-slate-400 uppercase">Durasi Sesi</p>
+                        <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $row->durasi_sesi }}</p>
+                        @if($row->is_multi_session_day)
+                        <p class="text-[9.5px] font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">Total Hari: {{ $row->total_durasi_hari }}</p>
+                        @endif
                     </div>
                 </div>
 
-                @if(($absensi->session_count ?? 0) > 1)
-                <div class="space-y-1 pt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                    @foreach($absensi->sessions as $sesiRow)
-                    <div class="flex flex-wrap items-center gap-1">
-                        <span class="font-bold text-slate-700 dark:text-slate-200">Sesi {{ $sesiRow['sesi_ke'] }}:</span>
-                        <span>{{ $sesiRow['jam_masuk_short'] }} – {{ $sesiRow['jam_keluar_short'] }}</span>
-                        @if($sesiRow['is_auto_closed'])
-                            <span class="px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[8.5px] font-bold">Auto-Close</span>
-                        @elseif($sesiRow['is_active'])
-                            <span class="px-1 py-0.5 rounded bg-amber-100 text-amber-800 text-[8.5px] font-bold">Aktif</span>
+                @if(!$row->is_full_day_time_off && $row->sesi_ke !== null)
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700/70 px-2.5 py-2">
+                    <div class="flex items-center gap-2">
+                        {{-- Thumb Masuk --}}
+                        @if($row->in_foto_exists && $row->in_foto_url)
+                        <button type="button"
+                            onclick="openRekapPhotoModal('{{ $row->in_foto_url }}', '{{ addslashes('Foto Masuk • ' . $row->nama_karyawan . ' (Sesi ' . $row->sesi_ke . ' • ' . $row->waktu_masuk . ')') }}')"
+                            class="relative w-12 h-12 rounded-xl overflow-hidden border-2 border-emerald-200 dark:border-emerald-700 shrink-0 cursor-pointer group"
+                            title="Klik untuk perbesar Foto Masuk">
+                            <img src="{{ $row->in_foto_url }}" alt="Foto Masuk Sesi {{ $row->sesi_ke }}" loading="lazy"
+                                class="w-full h-full object-cover">
+                            <span class="absolute bottom-0 inset-x-0 bg-emerald-800/80 text-white text-[8px] font-bold text-center leading-tight py-0.5">Masuk</span>
+                        </button>
+                        @else
+                        <div class="w-12 h-12 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-100/80 dark:bg-slate-800 flex flex-col items-center justify-center text-slate-400 shrink-0"
+                            title="{{ $row->in_foto ? 'Foto masuk diarsipkan' : 'Tidak ada foto masuk' }}">
+                            <span class="material-symbols-outlined text-sm">{{ $row->in_foto ? 'inventory_2' : 'no_photography' }}</span>
+                            <span class="text-[8px] font-bold">{{ $row->in_foto ? 'Arsip' : 'Masuk' }}</span>
+                        </div>
+                        @endif
+
+                        {{-- Thumb Pulang --}}
+                        @if(!$row->is_active_session && !$row->is_auto_closed && $row->out_foto_exists && $row->out_foto_url)
+                        <button type="button"
+                            onclick="openRekapPhotoModal('{{ $row->out_foto_url }}', '{{ addslashes('Foto Pulang • ' . $row->nama_karyawan . ' (Sesi ' . $row->sesi_ke . ' • ' . $row->waktu_keluar . ')') }}')"
+                            class="relative w-12 h-12 rounded-xl overflow-hidden border-2 border-orange-200 dark:border-orange-700 shrink-0 cursor-pointer group"
+                            title="Klik untuk perbesar Foto Pulang">
+                            <img src="{{ $row->out_foto_url }}" alt="Foto Pulang Sesi {{ $row->sesi_ke }}" loading="lazy"
+                                class="w-full h-full object-cover">
+                            <span class="absolute bottom-0 inset-x-0 bg-orange-700/80 text-white text-[8px] font-bold text-center leading-tight py-0.5">Pulang</span>
+                        </button>
+                        @elseif($row->is_auto_closed)
+                        <div class="w-12 h-12 rounded-xl border border-dashed border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/40 flex flex-col items-center justify-center text-rose-500 shrink-0"
+                            title="Auto-Close (tidak ada foto pulang)">
+                            <span class="material-symbols-outlined text-sm">warning</span>
+                            <span class="text-[8px] font-bold">Auto</span>
+                        </div>
+                        @elseif($row->is_active_session)
+                        <div class="w-12 h-12 rounded-xl border border-dashed border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 flex flex-col items-center justify-center text-amber-600 shrink-0"
+                            title="Belum absen pulang">
+                            <span class="material-symbols-outlined text-sm">schedule</span>
+                            <span class="text-[8px] font-bold">Aktif</span>
+                        </div>
+                        @else
+                        <div class="w-12 h-12 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-100/80 dark:bg-slate-800 flex flex-col items-center justify-center text-slate-400 shrink-0"
+                            title="{{ $row->out_foto ? 'Foto pulang diarsipkan' : 'Tidak ada foto pulang' }}">
+                            <span class="material-symbols-outlined text-sm">{{ $row->out_foto ? 'inventory_2' : 'no_photography' }}</span>
+                            <span class="text-[8px] font-bold">{{ $row->out_foto ? 'Arsip' : 'Pulang' }}</span>
+                        </div>
                         @endif
                     </div>
-                    @endforeach
+                    <div class="flex-1 min-w-0 text-right text-[10px] text-slate-500 dark:text-slate-400">
+                        <p class="truncate"><strong>M:</strong> {{ $row->ket_masuk }}</p>
+                        <p class="truncate"><strong>P:</strong> {{ $row->ket_keluar }}</p>
+                    </div>
                 </div>
                 @endif
 
                 <div class="flex items-center justify-end gap-2 pt-1">
-                    <a href="{{ route($routePrefix . 'absensi.show', $absensi->id) }}"
+                    <a href="{{ route($routePrefix . 'absensi.show', $row->daily_id) }}"
                         class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition">
                         <span class="material-symbols-outlined text-[15px]">visibility</span>
                         Detail
                     </a>
                     <button type="button"
                         class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-300 text-xs font-bold hover:bg-red-100 transition cursor-pointer"
-                        data-id="{{ $absensi->id }}" onclick="confirmDelete(this)">
+                        data-id="{{ $row->daily_id }}"
+                        data-sessions="{{ $row->session_count }}"
+                        data-name="{{ $row->nama_karyawan }}"
+                        data-date="{{ $row->tanggal_absen }}"
+                        onclick="confirmDelete(this)">
                         <span class="material-symbols-outlined text-[15px]">delete</span>
-                        Hapus
+                        {{ $row->is_multi_session_day ? 'Hapus Hari (' . $row->session_count . ' Sesi)' : 'Hapus' }}
                     </button>
                 </div>
             </div>
@@ -379,10 +441,8 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
             <table class="w-full text-xs sm:text-sm text-left">
                 <thead>
                     <tr class="bg-emerald-800 text-white">
-                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider hidden sm:table-cell">#
-                        </th>
-                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider hidden md:table-cell">NIP
-                        </th>
+                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider hidden sm:table-cell">#</th>
+                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider hidden xl:table-cell">NIP</th>
                         <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider">
                             <a href="{{ $urlSortNama }}"
                                 class="inline-flex items-center gap-1 hover:text-emerald-200 transition">
@@ -396,12 +456,7 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                                 @endif
                             </a>
                         </th>
-                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider hidden md:table-cell">
-                            Jabatan</th>
-                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider hidden lg:table-cell">
-                            Cabang</th>
-                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider hidden xl:table-cell">
-                            Shift</th>
+                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider hidden lg:table-cell">Cabang / Shift</th>
                         <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider">
                             <a href="{{ $urlSortTanggal }}"
                                 class="inline-flex items-center gap-1 hover:text-emerald-200 transition">
@@ -415,126 +470,182 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                                 @endif
                             </a>
                         </th>
+                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider text-center">Sesi</th>
                         <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider">Masuk</th>
                         <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider">Pulang</th>
-                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider hidden lg:table-cell">
-                            Durasi</th>
+                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider">Durasi</th>
+                        <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider text-center">Foto</th>
                         <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider">Status</th>
                         <th class="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider text-center">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 bg-white">
-                    @forelse($absensis as $index => $absensi)
+                <tbody class="divide-y divide-gray-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                    @forelse($sessionRows ?? [] as $index => $row)
                     <tr
-                        class="{{ $absensi->is_full_day_time_off ? 'bg-amber-50/40 hover:bg-amber-50/80' : 'hover:bg-emerald-50/30' }} transition-colors">
-                        <td class="py-3 px-3 text-gray-500 hidden sm:table-cell">{{ $absensis->firstItem() + $index }}
-                        </td>
-                        <td class="py-3 px-3 font-medium text-gray-800 hidden md:table-cell">{{ $absensi->nip }}</td>
-                        <td class="py-3 px-3 font-bold text-gray-800">
-                            <div class="max-w-[150px] sm:max-w-[200px] lg:max-w-[240px] truncate"
-                                title="{{ $absensi->nama_karyawan }}">
-                                {{ $absensi->nama_karyawan }}
+                        class="{{ $row->is_full_day_time_off ? 'bg-amber-50/40 dark:bg-amber-950/15 hover:bg-amber-50/80' : ($row->is_auto_closed ? 'bg-rose-50/25 dark:bg-rose-950/15 hover:bg-rose-50/50' : 'hover:bg-emerald-50/30 dark:hover:bg-slate-800/70') }} {{ ($row->is_multi_session_day && ($row->sesi_ke ?? 1) > 1) ? 'border-l-2 border-l-emerald-500/70' : '' }} transition-colors">
+                        <td class="py-3 px-3 text-gray-500 dark:text-slate-400 hidden sm:table-cell">{{ $index + 1 }}</td>
+                        <td class="py-3 px-3 font-medium text-gray-800 dark:text-slate-200 hidden xl:table-cell whitespace-nowrap">{{ $row->nip }}</td>
+                        <td class="py-3 px-3">
+                            <div class="font-bold text-gray-800 dark:text-slate-100 max-w-[170px] lg:max-w-[220px] truncate"
+                                title="{{ $row->nama_karyawan }}">
+                                {{ $row->nama_karyawan }}
+                            </div>
+                            <div class="text-[11px] text-gray-500 dark:text-slate-400 truncate max-w-[170px] lg:max-w-[220px]"
+                                title="{{ $row->jabatan }} ({{ $row->nip }})">
+                                <span class="xl:hidden">{{ $row->nip }} &bull; </span>{{ $row->jabatan }}
                             </div>
                         </td>
-                        <td class="py-3 px-3 text-gray-600 hidden md:table-cell">
-                            <div class="max-w-[100px] lg:max-w-[140px] truncate" title="{{ $absensi->jabatan }}">
-                                {{ $absensi->jabatan }}
+                        <td class="py-3 px-3 text-gray-600 dark:text-slate-300 hidden lg:table-cell">
+                            <div class="text-xs font-medium truncate max-w-[140px]" title="{{ $row->cabang_name }}">
+                                {{ $row->cabang_name }}
                             </div>
-                        </td>
-                        <td class="py-3 px-3 text-gray-600 hidden lg:table-cell">
-                            <div class="max-w-[120px] truncate" title="{{ $absensi->cabang_name }}">
-                                {{ $absensi->cabang_name }}
-                            </div>
-                        </td>
-                        <td class="py-3 px-3 text-gray-600 hidden xl:table-cell">
                             <span
-                                class="px-2 py-1 bg-emerald-50 text-emerald-800 text-[10px] font-semibold rounded-lg border border-emerald-200/70 whitespace-nowrap">
-                                {{ $absensi->shift_name }}
+                                class="mt-0.5 inline-block px-2 py-0.5 {{ $row->has_shift ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800' : 'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200/70 dark:border-sky-800' }} text-[10px] font-semibold rounded-md border whitespace-nowrap">
+                                {{ $row->has_shift ? $row->shift_name : 'Jadwal Fleksibel' }}
                             </span>
                         </td>
-                        <td class="py-3 px-3 text-gray-600 whitespace-nowrap">
-                            <div>
-                                {{ $absensi->tanggal_absen }}
-                                @if(($absensi->session_count ?? 0) > 1)
-                                <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9.5px] font-extrabold">{{ $absensi->session_count }} Sesi</span>
-                                @endif
-                                @if($absensi->is_cross_day ?? false)
-                                <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9.5px] font-extrabold">Lintas Hari</span>
-                                @endif
-                            </div>
-                            @if(($absensi->session_count ?? 0) > 1)
-                            <div class="mt-1 space-y-0.5">
-                                @foreach($absensi->sessions as $sesiRow)
-                                <div class="text-[10px] text-gray-500 flex items-center gap-1">
-                                    <span class="font-bold text-gray-700">S{{ $sesiRow['sesi_ke'] }}:</span>
-                                    <span>{{ $sesiRow['jam_masuk_short'] }}–{{ $sesiRow['jam_keluar_short'] }}</span>
-                                    @if($sesiRow['is_auto_closed'])
-                                        <span class="px-1 rounded bg-rose-100 text-rose-700 text-[8.5px] font-bold">Auto</span>
-                                    @elseif($sesiRow['is_active'])
-                                        <span class="px-1 rounded bg-amber-100 text-amber-800 text-[8.5px] font-bold">Aktif</span>
-                                    @endif
-                                </div>
-                                @endforeach
+                        <td class="py-3 px-3 text-gray-700 dark:text-slate-200 whitespace-nowrap">
+                            <div class="font-medium">{{ $row->tanggal_absen }}</div>
+                            @if($row->is_cross_day)
+                            <span class="mt-0.5 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 text-[9.5px] font-extrabold">Lintas Hari</span>
+                            @endif
+                        </td>
+                        <td class="py-3 px-3 text-center whitespace-nowrap">
+                            @if($row->sesi_ke !== null)
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10.5px] font-extrabold">
+                                Sesi {{ $row->sesi_ke }}
+                            </span>
+                            @if($row->is_multi_session_day)
+                            <span class="block mt-0.5 text-[9.5px] font-bold text-sky-700 dark:text-sky-300">
+                                {{ $row->session_count }} Sesi
+                            </span>
+                            @endif
+                            @else
+                            <span class="text-xs text-gray-400">-</span>
+                            @endif
+                        </td>
+                        <td class="py-3 px-3 text-emerald-700 dark:text-emerald-400 font-semibold whitespace-nowrap">{{ $row->waktu_masuk }}</td>
+                        <td class="py-3 px-3 font-medium whitespace-nowrap {{ $row->is_active_session ? 'text-amber-700 dark:text-amber-400 font-bold' : ($row->is_auto_closed ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-gray-700 dark:text-slate-200') }}">
+                            {{ $row->waktu_keluar }}
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <div class="font-bold text-gray-800 dark:text-slate-100">{{ $row->durasi_sesi }}</div>
+                            @if($row->is_multi_session_day)
+                            <div class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
+                                Total Hari: {{ $row->total_durasi_hari }}
                             </div>
                             @endif
                         </td>
-                        <td class="py-3 px-3 text-gray-700 font-medium whitespace-nowrap">{{ $absensi->waktu_masuk }}
-                        </td>
-                        <td class="py-3 px-3 font-medium whitespace-nowrap {{ ($absensi->is_active_session ?? false) ? 'text-amber-700 font-bold' : (($absensi->is_keluar_auto_closed ?? false) ? 'text-rose-600 font-bold' : 'text-gray-700') }}">{{ $absensi->waktu_keluar }}
-                        </td>
-                        <td class="py-3 px-3 text-gray-600 whitespace-nowrap hidden lg:table-cell">{{
-                            $absensi->durasi_kerja }}</td>
                         <td class="py-3 px-3 whitespace-nowrap">
-                            @if($absensi->status_tipe === 'time_off' || $absensi->status_tipe === 'izin')
-                            <span
-                                class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-md border border-amber-200">
-                                <span class="material-symbols-outlined text-xs">
-                                    {{ $absensi->status_tipe === 'time_off' ? 'event_busy' : 'schedule' }}
+                            @if(!$row->is_full_day_time_off && $row->sesi_ke !== null)
+                            <div class="flex items-center justify-center gap-1.5">
+                                {{-- Foto Masuk --}}
+                                @if($row->in_foto_exists && $row->in_foto_url)
+                                <button type="button"
+                                    onclick="openRekapPhotoModal('{{ $row->in_foto_url }}', '{{ addslashes('Foto Masuk • ' . $row->nama_karyawan . ' (Sesi ' . $row->sesi_ke . ' • ' . $row->waktu_masuk . ')') }}')"
+                                    class="relative w-10 h-10 rounded-lg overflow-hidden border border-emerald-300 dark:border-emerald-700 shadow-2xs hover:ring-2 hover:ring-emerald-500 transition cursor-pointer shrink-0"
+                                    title="Lihat Foto Masuk (Sesi {{ $row->sesi_ke }})">
+                                    <img src="{{ $row->in_foto_url }}" alt="Foto Masuk Sesi {{ $row->sesi_ke }}" loading="lazy"
+                                        class="w-full h-full object-cover">
+                                    <span class="absolute bottom-0 inset-x-0 bg-emerald-900/75 text-white text-[8px] font-bold text-center leading-tight">M</span>
+                                </button>
+                                @else
+                                <span
+                                    class="w-10 h-10 rounded-lg border border-dashed border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 flex flex-col items-center justify-center text-gray-400 shrink-0"
+                                    title="{{ $row->in_foto ? 'Foto masuk diarsipkan' : 'Tidak ada foto masuk' }}">
+                                    <span class="material-symbols-outlined text-[14px]">{{ $row->in_foto ? 'inventory_2' : 'no_photography' }}</span>
+                                    <span class="text-[7.5px] font-bold">M</span>
                                 </span>
-                                {{ $absensi->status_ringkas }}
-                            </span>
-                            @elseif($absensi->status_tipe === 'sedang_bekerja')
+                                @endif
+
+                                {{-- Foto Pulang --}}
+                                @if(!$row->is_active_session && !$row->is_auto_closed && $row->out_foto_exists && $row->out_foto_url)
+                                <button type="button"
+                                    onclick="openRekapPhotoModal('{{ $row->out_foto_url }}', '{{ addslashes('Foto Pulang • ' . $row->nama_karyawan . ' (Sesi ' . $row->sesi_ke . ' • ' . $row->waktu_keluar . ')') }}')"
+                                    class="relative w-10 h-10 rounded-lg overflow-hidden border border-orange-300 dark:border-orange-700 shadow-2xs hover:ring-2 hover:ring-orange-500 transition cursor-pointer shrink-0"
+                                    title="Lihat Foto Pulang (Sesi {{ $row->sesi_ke }})">
+                                    <img src="{{ $row->out_foto_url }}" alt="Foto Pulang Sesi {{ $row->sesi_ke }}" loading="lazy"
+                                        class="w-full h-full object-cover">
+                                    <span class="absolute bottom-0 inset-x-0 bg-orange-800/75 text-white text-[8px] font-bold text-center leading-tight">P</span>
+                                </button>
+                                @elseif($row->is_auto_closed)
+                                <span
+                                    class="w-10 h-10 rounded-lg border border-dashed border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/40 flex flex-col items-center justify-center text-rose-500 shrink-0"
+                                    title="Auto-Close (tidak ada foto pulang)">
+                                    <span class="material-symbols-outlined text-[14px]">warning</span>
+                                    <span class="text-[7.5px] font-bold">Auto</span>
+                                </span>
+                                @elseif($row->is_active_session)
+                                <span
+                                    class="w-10 h-10 rounded-lg border border-dashed border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 flex flex-col items-center justify-center text-amber-600 shrink-0"
+                                    title="Belum absen pulang">
+                                    <span class="material-symbols-outlined text-[14px]">schedule</span>
+                                    <span class="text-[7.5px] font-bold">Aktif</span>
+                                </span>
+                                @else
+                                <span
+                                    class="w-10 h-10 rounded-lg border border-dashed border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 flex flex-col items-center justify-center text-gray-400 shrink-0"
+                                    title="{{ $row->out_foto ? 'Foto pulang diarsipkan' : 'Tidak ada foto pulang' }}">
+                                    <span class="material-symbols-outlined text-[14px]">{{ $row->out_foto ? 'inventory_2' : 'no_photography' }}</span>
+                                    <span class="text-[7.5px] font-bold">P</span>
+                                </span>
+                                @endif
+                            </div>
+                            @else
+                            <div class="text-center text-xs text-gray-400">-</div>
+                            @endif
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            @if($row->status_tipe === 'time_off' || $row->status_tipe === 'izin')
                             <span
-                                class="inline-flex items-center px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-md border border-amber-200">
+                                class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold rounded-md border border-amber-200 dark:border-amber-700">
+                                <span class="material-symbols-outlined text-xs">
+                                    {{ $row->status_tipe === 'time_off' ? 'event_busy' : 'schedule' }}
+                                </span>
+                                {{ $row->status_ringkas }}
+                            </span>
+                            @elseif($row->status_tipe === 'sedang_bekerja')
+                            <span
+                                class="inline-flex items-center px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold rounded-md border border-amber-200 dark:border-amber-700">
                                 Sedang Bekerja
                             </span>
-                            @elseif($absensi->status_tipe === 'auto_close')
+                            @elseif($row->status_tipe === 'auto_close')
                             <span
-                                class="inline-flex items-center px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-md border border-rose-200">
+                                class="inline-flex items-center px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[10px] font-bold rounded-md border border-rose-200 dark:border-rose-700">
                                 Auto-Close
                             </span>
-                            @elseif($absensi->status_tipe === 'terlambat')
+                            @elseif($row->status_tipe === 'terlambat')
                             <span
-                                class="inline-flex items-center px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-md">
-                                {{ $absensi->status_ringkas }}
+                                class="inline-flex items-center px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[10px] font-bold rounded-md">
+                                {{ $row->status_ringkas }}
                             </span>
-                            @elseif($absensi->status_tipe === 'pulang_cepat')
+                            @elseif($row->status_tipe === 'pulang_cepat')
                             <span
-                                class="inline-flex items-center px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-md">
-                                {{ $absensi->status_ringkas }}
+                                class="inline-flex items-center px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold rounded-md">
+                                {{ $row->status_ringkas }}
                             </span>
-                            @elseif($absensi->status_tipe === 'tepat_waktu')
+                            @elseif($row->status_tipe === 'tepat_waktu')
                             <span
-                                class="inline-flex items-center px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-md">
-                                Tepat Waktu
+                                class="inline-flex items-center px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold rounded-md">
+                                {{ $row->status_ringkas }}
                             </span>
                             @else
-                            <span class="text-xs text-gray-400">{{ $absensi->status_ringkas }}</span>
+                            <span class="text-xs text-gray-400">{{ $row->status_ringkas }}</span>
                             @endif
 
-                            @if($absensi->is_out_of_radius)
+                            @if($row->is_out_of_radius)
                             <div class="mt-1">
-                                @if($absensi->approval_status === 'pending')
-                                <span class="inline-flex items-center px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-md border border-amber-200">
+                                @if($row->approval_status === 'pending')
+                                <span class="inline-flex items-center px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold rounded-md border border-amber-200 dark:border-amber-700">
                                     Menunggu ACC Luar Radius
                                 </span>
-                                @elseif($absensi->approval_status === 'rejected')
-                                <span class="inline-flex items-center px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-md border border-rose-200"
-                                    title="{{ $absensi->rejection_reason }}">
+                                @elseif($row->approval_status === 'rejected')
+                                <span class="inline-flex items-center px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[10px] font-bold rounded-md border border-rose-200 dark:border-rose-700"
+                                    title="{{ $row->rejection_reason }}">
                                     Luar Radius Ditolak
                                 </span>
                                 @else
-                                <span class="inline-flex items-center px-2 py-0.5 bg-teal-50 text-teal-700 text-[10px] font-bold rounded-md border border-teal-200">
+                                <span class="inline-flex items-center px-2 py-0.5 bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-200 text-[10px] font-bold rounded-md border border-teal-200 dark:border-teal-700">
                                     Luar Radius Disetujui
                                 </span>
                                 @endif
@@ -543,14 +654,19 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                         </td>
                         <td class="py-3 px-3">
                             <div class="flex items-center justify-center gap-1.5">
-                                <a href="{{ route($routePrefix . 'absensi.show', $absensi->id) }}"
-                                    class="p-1.5 rounded-xl border border-gray-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-emerald-700 transition"
-                                    title="Detail">
+                                <a href="{{ route($routePrefix . 'absensi.show', $row->daily_id) }}"
+                                    class="p-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-300 text-emerald-700 dark:text-emerald-400 transition"
+                                    title="Detail Absensi">
                                     <span class="material-symbols-outlined text-base block">visibility</span>
                                 </a>
                                 <button type="button"
-                                    class="p-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer"
-                                    title="Hapus" data-id="{{ $absensi->id }}" onclick="confirmDelete(this)">
+                                    class="p-1.5 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 text-red-600 dark:text-red-300 transition cursor-pointer"
+                                    title="{{ $row->is_multi_session_day ? 'Hapus seluruh data hari ini (' . $row->session_count . ' sesi)' : 'Hapus' }}"
+                                    data-id="{{ $row->daily_id }}"
+                                    data-sessions="{{ $row->session_count }}"
+                                    data-name="{{ $row->nama_karyawan }}"
+                                    data-date="{{ $row->tanggal_absen }}"
+                                    onclick="confirmDelete(this)">
                                     <span class="material-symbols-outlined text-base block">delete</span>
                                 </button>
                             </div>
@@ -717,7 +833,7 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
                     @endforeach
                 </div>
                 <p class="text-xs text-emerald-700 mt-2 font-semibold">
-                    Format 2 Sheet Otomatis: Sheet 1 "Rekap Harian" + Sheet 2 "Detail Sesi" (setiap sesi masuk–pulang, Auto-Close, Lintas Hari, & status ACC Luar Radius).
+                    Format 2 Sheet Otomatis: Sheet 1 "Data Absensi" (1 baris per sesi lengkap dengan Durasi Sesi, Total Hari, Auto-Close, &amp; Link Foto) + Sheet 2 "Rekap Harian" (ringkasan 1 baris/karyawan/hari).
                 </p>
                 <p class="text-xs text-gray-500 mt-1">
                     Kolom Foto akan otomatis di-resize jadi thumbnail. Kolom Alamat bisa diklik langsung ke Google Maps.
@@ -760,15 +876,22 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
 
     function confirmDelete(element) {
         const id = element.getAttribute('data-id');
+        const sessions = parseInt(element.getAttribute('data-sessions') || '0', 10);
+        const empName = element.getAttribute('data-name') || 'karyawan ini';
+        const tanggal = element.getAttribute('data-date') || '';
+
+        const warningText = sessions > 1
+            ? `Baris ini termasuk dalam data harian milik ${empName} (${tanggal}) yang memiliki ${sessions} sesi. Menghapus data ini akan menghapus SELURUH ${sessions} sesi pada tanggal tersebut secara permanen!`
+            : `Data absensi milik ${empName} (${tanggal}) akan dihapus permanen!`;
 
         Swal.fire({
-            title: 'Yakin ingin menghapus?',
-            text: "Data absensi ini akan dihapus permanen!",
+            title: sessions > 1 ? `Hapus Seluruh ${sessions} Sesi Hari Ini?` : 'Yakin ingin menghapus?',
+            text: warningText,
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#dc2626',
             cancelButtonColor: '#64748b',
-            confirmButtonText: 'Ya, hapus!',
+            confirmButtonText: sessions > 1 ? `Ya, hapus ${sessions} sesi!` : 'Ya, hapus!',
             cancelButtonText: 'Batal',
             reverseButtons: true
         }).then((result) => {
@@ -777,6 +900,32 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
             }
         });
     }
+
+    function openRekapPhotoModal(url, caption) {
+        const modal = document.getElementById('rekapPhotoModal');
+        const img = document.getElementById('rekapPhotoModalImg');
+        const title = document.getElementById('rekapPhotoModalTitle');
+        const link = document.getElementById('rekapPhotoModalLink');
+        if (!modal || !img) return;
+        img.src = url;
+        if (title) title.textContent = caption || 'Foto Absensi';
+        if (link) link.href = url;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeRekapPhotoModal() {
+        const modal = document.getElementById('rekapPhotoModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeRekapPhotoModal();
+    });
 
     if (sessionSuccess) {
         Swal.fire({
@@ -945,6 +1094,32 @@ $urlSortTanggal = route($routePrefix . 'absensi.index', array_merge($currentQuer
     }
 </script>
 @endpush
+
+{{-- LIGHTBOX PREVIEW FOTO REKAP --}}
+<div id="rekapPhotoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4"
+    onclick="closeRekapPhotoModal()">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700"
+        onclick="event.stopPropagation()">
+        <div class="px-4 py-3 bg-emerald-900 text-white flex items-center justify-between gap-3">
+            <h3 id="rekapPhotoModalTitle" class="text-xs sm:text-sm font-bold truncate">Foto Absensi</h3>
+            <div class="flex items-center gap-2 shrink-0">
+                <a id="rekapPhotoModalLink" href="#" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white/25">
+                    <span class="material-symbols-outlined text-xs">open_in_new</span>
+                    Tab Baru
+                </a>
+                <button type="button" onclick="closeRekapPhotoModal()"
+                    class="text-white/80 hover:text-white cursor-pointer" aria-label="Tutup">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+        </div>
+        <div class="p-3 bg-slate-100 dark:bg-slate-950 flex justify-center items-center">
+            <img id="rekapPhotoModalImg" src="" alt="Preview Foto Absensi"
+                class="max-h-[75vh] w-auto rounded-xl object-contain">
+        </div>
+    </div>
+</div>
 
 {{-- MODAL IMPORT FINGER SPOT --}}
 @if(\Illuminate\Support\Facades\Route::has($routePrefix . 'absensi.import-fingerspot'))

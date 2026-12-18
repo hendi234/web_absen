@@ -666,9 +666,25 @@ class MultiSessionAttendanceTest extends TestCase
         try {
             $spreadsheet = IOFactory::load($tempFile);
             $sheetNames = $spreadsheet->getSheetNames();
-            $this->assertSame(['Rekap Harian', 'Detail Sesi', 'Info'], $sheetNames);
+            $this->assertSame(['Data Absensi', 'Rekap Harian', 'Info'], $sheetNames);
 
-            // Sheet 1: Rekap Harian
+            // Sheet 1: Data Absensi (1 baris per sesi: Sesi 1 Auto-Close & Sesi 2 Lintas Hari)
+            $dataAbsensiSheet = $spreadsheet->getSheetByName('Data Absensi');
+            $this->assertSame('Data Absensi', $spreadsheet->getActiveSheet()->getTitle());
+            $detailRows = $dataAbsensiSheet->toArray();
+            $detailJson = (string) json_encode($detailRows);
+            $this->assertStringContainsString('Sesi 1', $detailJson);
+            $this->assertStringContainsString('Sesi 2', $detailJson);
+            $this->assertStringContainsString('Total Durasi Hari', $detailJson);
+            $this->assertStringContainsString('Auto-Close (Lupa Pulang)', $detailJson);
+            $this->assertStringContainsString('Selesai (Lintas Hari)', $detailJson);
+            $this->assertStringContainsString('07:00:00 (16 Des)', $detailJson);
+            $this->assertStringContainsString('10:00:00', $detailJson);
+            $this->assertStringContainsString('Tugas klien pagi', $detailJson);
+            $this->assertStringContainsString('Shift malam pabrik', $detailJson);
+            $this->assertStringContainsString('Luar Radius (Menunggu ACC)', $detailJson);
+
+            // Sheet 2: Rekap Harian (ringkasan 1 baris/karyawan/hari)
             $rekapRows = $spreadsheet->getSheetByName('Rekap Harian')->toArray();
             $rekapJson = (string) json_encode($rekapRows);
             $this->assertStringContainsString('Jumlah Sesi', $rekapJson);
@@ -676,17 +692,6 @@ class MultiSessionAttendanceTest extends TestCase
             $this->assertStringContainsString('10:00:00', $rekapJson);
             $this->assertStringContainsString('07:00:00 (16 Des)', $rekapJson);
             $this->assertStringContainsString('Menunggu ACC Luar Radius', $rekapJson);
-
-            // Sheet 2: Detail Sesi (harus berisi 2 baris sesi terpisah: Sesi 1 Auto-Close & Sesi 2 Lintas Hari)
-            $detailRows = $spreadsheet->getSheetByName('Detail Sesi')->toArray();
-            $detailJson = (string) json_encode($detailRows);
-            $this->assertStringContainsString('Sesi 1', $detailJson);
-            $this->assertStringContainsString('Sesi 2', $detailJson);
-            $this->assertStringContainsString('Auto-Close (Lupa Pulang)', $detailJson);
-            $this->assertStringContainsString('Selesai (Lintas Hari)', $detailJson);
-            $this->assertStringContainsString('Tugas klien pagi', $detailJson);
-            $this->assertStringContainsString('Shift malam pabrik', $detailJson);
-            $this->assertStringContainsString('Menunggu ACC', $detailJson);
         } finally {
             if (is_file($tempFile)) {
                 @unlink($tempFile);
@@ -1087,6 +1092,14 @@ class MultiSessionAttendanceTest extends TestCase
 
         try {
             $spreadsheet = IOFactory::load($tempFile);
+            $this->assertSame(['Data Absensi', 'Rekap Harian', 'Info'], $spreadsheet->getSheetNames());
+
+            $dataAbsensiJson = (string) json_encode($spreadsheet->getSheetByName('Data Absensi')->toArray());
+            $this->assertStringContainsString('Sesi 1', $dataAbsensiJson);
+            $this->assertStringContainsString('Sesi 2', $dataAbsensiJson);
+            $this->assertStringContainsString('04:00:00', $dataAbsensiJson);
+            $this->assertStringContainsString('Auto-Close (Lupa Pulang)', $dataAbsensiJson);
+
             $rekapJson = (string) json_encode($spreadsheet->getSheetByName('Rekap Harian')->toArray());
             $this->assertStringContainsString('04:00:00', $rekapJson);
             $this->assertStringContainsString('Auto-Close (Sesi Terakhir)', $rekapJson);
@@ -1095,5 +1108,219 @@ class MultiSessionAttendanceTest extends TestCase
                 @unlink($tempFile);
             }
         }
+    }
+
+    /**
+     * 13. Rekap Absensi Harian, Detail Absensi (SuperAdmin, Admin, Karyawan), & Export Excel
+     *     memisahkan setiap sesi (Sesi 1 & Sesi 2) per baris/kartu beserta foto Masuk & Pulang masing-masing sesi.
+     */
+    public function test_rekap_detail_and_excel_separate_each_session_with_photos_and_total_day_duration(): void
+    {
+        $cabang = $this->createBranch();
+        $div = Division::create(['name' => 'Div PerSesi Foto ' . uniqid(), 'is_lapangan' => true]);
+        $superadmin = $this->createEmployeeUser($cabang, $div, null, true, Employe::SESSION_MODE_SINGLE, 1);
+        $admin = $this->createEmployeeUser($cabang, $div, null, true, Employe::SESSION_MODE_SINGLE, 2, null, ['absensi' => true]);
+        $staff = $this->createEmployeeUser($cabang, $div, null, false, Employe::SESSION_MODE_MULTI, 4);
+
+        $pngBinary = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $uid = uniqid('ps_');
+        $fotoS1In  = "absensi_images/2026-12/test_{$uid}_s1_in.png";
+        $fotoS1Out = "absensi_images/2026-12/test_{$uid}_s1_out.png";
+        $fotoS2In  = "absensi_images/2026-12/test_{$uid}_s2_in.png";
+        $fotoS2Out = "absensi_images/2026-12/test_{$uid}_s2_out.png";
+
+        foreach ([$fotoS1In, $fotoS1Out, $fotoS2In, $fotoS2Out] as $p) {
+            Storage::disk('public')->put($p, $pngBinary);
+            $this->createdFotoPaths[] = $p;
+        }
+
+        // Sesi 1: 09:06:37 - 09:07:04 (00:00:27)
+        $this->attendanceService->recordCheckIn($staff, [
+            'latitude'      => -6.200000,
+            'longitude'     => 106.816666,
+            'location_name' => 'Lokasi Masuk Sesi 1',
+            'foto'          => $fotoS1In,
+            'desc'          => 'Catatan masuk sesi 1',
+        ], Carbon::parse('2026-12-15 09:06:37', $this->tz), $this->tz);
+        $this->attendanceService->recordCheckOut($staff, [
+            'latitude'      => -6.200000,
+            'longitude'     => 106.816666,
+            'location_name' => 'Lokasi Pulang Sesi 1',
+            'foto'          => $fotoS1Out,
+            'desc'          => 'Catatan pulang sesi 1',
+        ], Carbon::parse('2026-12-15 09:07:04', $this->tz), $this->tz);
+
+        // Sesi 2: 09:08:01 - 09:08:20 (00:00:19) -> Total Hari = 00:00:46
+        $in2 = $this->attendanceService->recordCheckIn($staff, [
+            'latitude'      => -6.200000,
+            'longitude'     => 106.816666,
+            'location_name' => 'Lokasi Masuk Sesi 2',
+            'foto'          => $fotoS2In,
+            'desc'          => 'Catatan masuk sesi 2',
+        ], Carbon::parse('2026-12-15 09:08:01', $this->tz), $this->tz);
+        $this->attendanceService->recordCheckOut($staff, [
+            'latitude'      => -6.200000,
+            'longitude'     => 106.816666,
+            'location_name' => 'Lokasi Pulang Sesi 2',
+            'foto'          => $fotoS2Out,
+            'desc'          => 'Catatan pulang sesi 2',
+        ], Carbon::parse('2026-12-15 09:08:20', $this->tz), $this->tz);
+
+        $daily = $in2['absensi_harian']->fresh();
+        $this->assertSame('00:00:46', $daily->work_time);
+
+        // 1. Rekap Absensi (Admin & SuperAdmin): 2 baris sesi terpisah + Total Hari + 4 thumbnail foto sesi
+        foreach ([[$admin, '/admin/rekap-absensi'], [$superadmin, '/superadmin/absensi']] as [$actor, $baseUrl]) {
+            $rekapResp = $this->actingAs($actor)->get("{$baseUrl}?from=2026-12-15&to=2026-12-15&search={$staff->nip}");
+            $rekapResp->assertOk();
+            $rekapResp->assertSee('Sesi 1');
+            $rekapResp->assertSee('Sesi 2');
+            $rekapResp->assertSee('09:06:37');
+            $rekapResp->assertSee('09:07:04');
+            $rekapResp->assertSee('00:00:27');
+            $rekapResp->assertSee('09:08:01');
+            $rekapResp->assertSee('09:08:20');
+            $rekapResp->assertSee('00:00:19');
+            $rekapResp->assertSee('Total Hari: 00:00:46');
+            $rekapResp->assertSee($fotoS1In);
+            $rekapResp->assertSee($fotoS1Out);
+            $rekapResp->assertSee($fotoS2In);
+            $rekapResp->assertSee($fotoS2Out);
+        }
+
+        // 2. Detail Absensi (SuperAdmin /superadmin/absensi/{id} & Karyawan /absensi/detail/{id}):
+        //    ringkasan hari + Rincian Sesi Absensi 2 kolom lengkap dengan foto masing-masing sesi
+        foreach ([[$superadmin, "/superadmin/absensi/{$daily->id}"], [$staff, "/absensi/detail/{$daily->id}"]] as [$actor, $detailUrl]) {
+            $detailResp = $this->actingAs($actor)->get($detailUrl);
+            $detailResp->assertOk();
+            $detailResp->assertSee('Rincian Sesi Absensi');
+            $detailResp->assertSee('Sesi 1');
+            $detailResp->assertSee('Sesi 2');
+            $detailResp->assertSee('00:00:27');
+            $detailResp->assertSee('00:00:19');
+            $detailResp->assertSee('00:00:46');
+            $detailResp->assertSee($fotoS1In);
+            $detailResp->assertSee($fotoS1Out);
+            $detailResp->assertSee($fotoS2In);
+            $detailResp->assertSee($fotoS2Out);
+            $detailResp->assertSee('Catatan masuk sesi 1');
+            $detailResp->assertSee('Catatan pulang sesi 2');
+        }
+
+        // 3. Export Excel: Sheet 1 "Data Absensi" (2 baris sesi + hyperlink foto masing-masing) & Sheet 2 "Rekap Harian"
+        /** @var AbsensiExportService $exportService */
+        $exportService = app(AbsensiExportService::class);
+        $tempFile = $exportService->generate($superadmin, [
+            'from_date' => '2026-12-15',
+            'to_date'   => '2026-12-15',
+            'divisions' => [$div->id],
+        ]);
+
+        try {
+            $spreadsheet = IOFactory::load($tempFile);
+            $this->assertSame(['Data Absensi', 'Rekap Harian', 'Info'], $spreadsheet->getSheetNames());
+
+            $sheet1 = $spreadsheet->getSheetByName('Data Absensi');
+            $rows1 = $sheet1->toArray();
+            // Header di baris 5, Sesi 1 di baris 6, Sesi 2 di baris 7
+            $this->assertSame('Sesi 1', $sheet1->getCell('G6')->getValue());
+            $this->assertSame('09:06:37', $sheet1->getCell('I6')->getValue());
+            $this->assertSame('09:07:04', $sheet1->getCell('J6')->getValue());
+            $this->assertSame('00:00:27', $sheet1->getCell('K6')->getValue());
+            $this->assertSame('00:00:46', $sheet1->getCell('L6')->getValue());
+            $this->assertStringContainsString($fotoS1In, $sheet1->getCell('R6')->getHyperlink()->getUrl());
+            $this->assertStringContainsString($fotoS1Out, $sheet1->getCell('S6')->getHyperlink()->getUrl());
+
+            $this->assertSame('Sesi 2', $sheet1->getCell('G7')->getValue());
+            $this->assertSame('09:08:01', $sheet1->getCell('I7')->getValue());
+            $this->assertSame('09:08:20', $sheet1->getCell('J7')->getValue());
+            $this->assertSame('00:00:19', $sheet1->getCell('K7')->getValue());
+            $this->assertSame('00:00:46', $sheet1->getCell('L7')->getValue());
+            $this->assertStringContainsString($fotoS2In, $sheet1->getCell('R7')->getHyperlink()->getUrl());
+            $this->assertStringContainsString($fotoS2Out, $sheet1->getCell('S7')->getHyperlink()->getUrl());
+
+            $sheet2Json = (string) json_encode($spreadsheet->getSheetByName('Rekap Harian')->toArray());
+            $this->assertStringContainsString('00:00:46', $sheet2Json);
+        } finally {
+            if (is_file($tempFile)) {
+                @unlink($tempFile);
+            }
+        }
+    }
+
+    /**
+     * 14. Khusus Divisi Lapangan (Mode HP):
+     *     - Home menyembunyikan card "Absen Hari Ini" dengan header hijau ringkas (logo + profil saja) langsung ke Menu Utama.
+     *     - Bottom nav menampilkan tombol tengah ABSEN mengarah ke /absensi (baik punya shift maupun tanpa shift).
+     *     - Saat membuka /absensi (halaman absen terpisah dengan jam besar & riwayat absensi), bottom nav Home & Akun
+     *       tetap tampil dan HANYA tombol tengah ABSEN (FAB) yang disembunyikan; di /absensi/history tombol ABSEN tampil lagi.
+     *     - Divisi non-lapangan tetap menampilkan card "Absen Hari Ini" di Home dan perilaku bottom nav tidak berubah.
+     */
+    public function test_divisi_lapangan_mobile_home_hides_card_and_absensi_page_hides_bottom_nav(): void
+    {
+        $cabang = $this->createBranch();
+        $shift  = $this->createShift('08:00:00', '17:00:00');
+        $divLap = Division::create(['name' => 'Div Lapangan UI ' . uniqid(), 'is_lapangan' => true]);
+        $divReg = Division::create(['name' => 'Div Kantor UI ' . uniqid(), 'is_lapangan' => false]);
+
+        // Karyawan Divisi Lapangan (bahkan jika punya shift) -> Home sembunyikan card absen & tampilkan FAB ABSEN
+        $lapanganKaryawan = $this->createEmployeeUser($cabang, $divLap, $shift, false, Employe::SESSION_MODE_FOLLOW_DIVISION, 4);
+        $homeLap = $this->actingAs($lapanganKaryawan)->get('/karyawan/dashboard');
+        $homeLap->assertOk();
+        $homeLap->assertDontSee('Absen Hari Ini');
+        $homeLap->assertDontSee('Divisi Lapangan');
+        $homeLap->assertSee('Menu Utama');
+        $homeLap->assertSee('mobile-nav-container');
+        $homeLap->assertSee('data-bottom-nav-absen-btn', false);
+        $homeLap->assertSee('ABSEN');
+        $homeLap->assertSee(route('shared.absensi.index'), false);
+
+        // Di halaman /absensi: bottom nav (Home & Akun) TETAP tampil, HANYA tombol tengah ABSEN (FAB) yang disembunyikan
+        $absenLap = $this->actingAs($lapanganKaryawan)->get('/absensi');
+        $absenLap->assertOk();
+        $absenLap->assertSee('id="clock-mobile"', false);
+        $absenLap->assertSee('Riwayat Absensi');
+        $absenLap->assertSee('aria-label="Kembali ke Home"', false);
+        $absenLap->assertSee('mobile-nav-container');
+        $absenLap->assertSee('Home');
+        $absenLap->assertSee('Akun');
+        $absenLap->assertDontSee('data-bottom-nav-absen-btn', false);
+
+        // Di halaman /absensi/history: bottom nav & tombol ABSEN tetap tampil
+        $histLap = $this->actingAs($lapanganKaryawan)->get('/absensi/history');
+        $histLap->assertOk();
+        $histLap->assertSee('mobile-nav-container');
+        $histLap->assertSee('data-bottom-nav-absen-btn', false);
+
+        // Atasan Divisi Lapangan -> perilaku sama pada Home & /absensi
+        $lapanganAtasan = $this->createEmployeeUser($cabang, $divLap, $shift, false, Employe::SESSION_MODE_FOLLOW_DIVISION, 3);
+        $homeAtasan = $this->actingAs($lapanganAtasan)->get('/atasan/dashboard');
+        $homeAtasan->assertOk();
+        $homeAtasan->assertDontSee('Absen Hari Ini');
+        $homeAtasan->assertDontSee('Divisi Lapangan');
+        $homeAtasan->assertSee('Menu Utama');
+        $homeAtasan->assertSee('mobile-nav-container');
+        $homeAtasan->assertSee('data-bottom-nav-absen-btn', false);
+        $homeAtasan->assertSee('ABSEN');
+
+        $absenAtasan = $this->actingAs($lapanganAtasan)->get('/absensi');
+        $absenAtasan->assertOk();
+        $absenAtasan->assertSee('mobile-nav-container');
+        $absenAtasan->assertSee('Home');
+        $absenAtasan->assertSee('Akun');
+        $absenAtasan->assertDontSee('data-bottom-nav-absen-btn', false);
+        $absenAtasan->assertSee('aria-label="Kembali ke Home"', false);
+
+        // Karyawan Non-Lapangan -> Home tetap menampilkan card "Absen Hari Ini" & /absensi tetap menampilkan bottom nav
+        $kantorKaryawan = $this->createEmployeeUser($cabang, $divReg, $shift, true, Employe::SESSION_MODE_SINGLE, 4);
+        $homeReg = $this->actingAs($kantorKaryawan)->get('/karyawan/dashboard');
+        $homeReg->assertOk();
+        $homeReg->assertSee('Absen Hari Ini');
+        $homeReg->assertSee('mobile-nav-container');
+
+        $absenReg = $this->actingAs($kantorKaryawan)->get('/absensi');
+        $absenReg->assertOk();
+        $absenReg->assertSee('mobile-nav-container');
+        $absenReg->assertDontSee('aria-label="Kembali ke Home"', false);
     }
 }

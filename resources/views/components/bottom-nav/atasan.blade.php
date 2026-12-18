@@ -55,24 +55,25 @@
 $user = auth()->user();
 $employe = $user?->employe;
 
-// Cek apakah punya shift
+// Cek apakah punya shift atau termasuk Divisi Lapangan
 $hasShift = !empty($employe?->shift_id) || !empty($employe?->shift);
-
-// Jika punya shift -> tombol ABSEN di tengah hilang
-// Jika tidak punya shift -> tombol ABSEN di tengah tampil
-$showAbsenCenter = !$hasShift;
+$isDivisiLapangan = (bool) ($employe?->division?->is_lapangan ?? false);
 
 // Cek apakah foto/scan wajah sudah terdaftar
 $descriptor = $employe?->face_descriptor;
 $hasFace = !empty($descriptor) && $descriptor !== '[]' && $descriptor !== 'null';
 
-$showRegisterFaceCenter = $user && !$hasFace;
-$showCenterFab = $showRegisterFaceCenter || ($showAbsenCenter && $hasFace);
-
 $isDashboard = request()->routeIs('atasan.dashboard');
 $isAbsen = request()->routeIs('shared.absensi.*') && !request()->routeIs('shared.absensi.history*');
 $isProfile = request()->routeIs('profile.*');
 $isRegisterFace = request()->routeIs('profile.register-face*') || request()->routeIs('*.profile.register-face*');
+
+// Khusus Divisi Lapangan (atau tanpa shift) -> tombol ABSEN di tengah tampil menuju halaman absen terpisah,
+// namun saat berada di halaman absen hanya tombol ABSEN yang disembunyikan (Home & Akun tetap tampil)
+$showAbsenCenter = ($isDivisiLapangan || !$hasShift) && !($isDivisiLapangan && $isAbsen);
+
+$showRegisterFaceCenter = $user && !$hasFace;
+$showCenterFab = $showRegisterFaceCenter || ($showAbsenCenter && $hasFace);
 
 $routeAbsen = route('shared.absensi.index');
 $profileRoute = Route::has('profile.index') ? route('profile.index') : '#';
@@ -184,7 +185,7 @@ $registerFaceRoute = $profileRoute;
             </a>
             @elseif($showAbsenCenter && $hasFace)
             <!-- TOMBOL ABSEN (JIKA TIDAK PUNYA SHIFT & WAJAH SUDAH TERDAFTAR) -->
-            <a href="{{ $routeAbsen }}" class="flex flex-col items-center group outline-none">
+            <a href="{{ $routeAbsen }}" data-bottom-nav-absen-btn class="flex flex-col items-center group outline-none">
                 <div
                     class="w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center bg-gradient-to-b from-emerald-500 to-green-700 shadow-lg shadow-green-900/30 transition-transform duration-200 ease-out {{ $isAbsen ? 'fab-active-glow ring-4 ring-green-300' : '' }}">
                     <span

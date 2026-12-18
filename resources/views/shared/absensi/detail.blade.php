@@ -49,7 +49,7 @@ $timezone = $timezone ?? (Auth::user()->employe?->cabang?->timezone ?? config('a
 </div>
 
 {{-- Modal untuk melihat foto fullscreen --}}
-<div id="photoModal" class="fixed inset-0 z-50 hidden bg-black/90">
+<div id="photoModal" class="fixed inset-0 z-[60] hidden bg-black/90">
     <div class="flex flex-col items-center justify-center min-h-screen p-4">
         <div class="relative w-full max-w-4xl">
             <button type="button" onclick="closePhotoModal()"
@@ -85,15 +85,16 @@ $timezone = $timezone ?? (Auth::user()->employe?->cabang?->timezone ?? config('a
         }
     }
 
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('.photo-trigger').forEach(function (trigger) {
-            trigger.addEventListener('click', function (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                showPhotoModal(this.getAttribute('data-image'), this.getAttribute('data-caption'));
-            });
-        });
+    document.addEventListener('click', function (e) {
+        var trigger = e.target.closest('.photo-trigger');
+        if (trigger) {
+            e.preventDefault();
+            e.stopPropagation();
+            showPhotoModal(trigger.getAttribute('data-image'), trigger.getAttribute('data-caption'));
+        }
+    });
 
+    document.addEventListener('DOMContentLoaded', function () {
         var modalElement = document.getElementById('photoModal');
         if (modalElement) {
             modalElement.addEventListener('click', function (e) {

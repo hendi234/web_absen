@@ -14,6 +14,7 @@ $totalHadir = $totalHadirBulanIni ?? 0;
 
 $hasShift = !empty($shift) || !empty($employe?->shift_id) || !empty($employe?->shift);
 $isLapangan = (bool) ($isLapangan ?? app(\App\Services\AttendanceService::class)->isMultiSessionAllowed($employe));
+$isDivisiLapangan = (bool) ($employe?->division?->is_lapangan ?? false);
 $atasanIsOor = (bool) ($todayIsOutOfRadius ?? ($todayAbsensi->is_out_of_radius ?? false));
 $atasanApprovalStatus = $todayApprovalStatus ?? ($todayAbsensi->approval_status ?? null);
 $atasanIsCrossDay = (bool) ($isCrossDay ?? false);
@@ -176,11 +177,11 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
 
         {{-- Bagian Atas: Background Hijau Solid --}}
         <div
-            class="bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 pb-6 px-4 shadow-lg relative z-10 isolate"
+            class="bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 {{ $isDivisiLapangan ? 'pb-5' : 'pb-6' }} px-4 shadow-lg relative z-10 isolate"
             style="background-color: #0F6A3A;">
 
             {{-- Header Bar: Logo App & User Profile --}}
-            <div class="flex justify-between items-center mb-4">
+            <div class="flex justify-between items-center {{ $isDivisiLapangan ? '' : 'mb-4' }}">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm shrink-0">
                         <img src="{{ asset('images/LOGO_A.png') }}" alt="Logo PT" class="w-full h-full object-contain"
@@ -217,7 +218,8 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                 </div>
             </div>
 
-            {{-- Kartu Absen Hari Ini — Tampil untuk SEMUA Atasan (Bershift maupun Tanpa Shift / Jadwal Fleksibel) --}}
+            @if(!$isDivisiLapangan)
+            {{-- Kartu Absen Hari Ini — Tampil untuk Atasan non-Divisi Lapangan --}}
             <div class="bg-white rounded-2xl shadow-lg text-center text-slate-800 overflow-hidden">
                 <div class="p-5 pb-4">
                     <div class="flex flex-wrap justify-center gap-1.5 mb-2">
@@ -361,6 +363,7 @@ return $tgl ? \Carbon\Carbon::parse($tgl)->timezone($timezone)->year : null;
                         \Carbon\Carbon::now($timezone)->format('H:i') }})</span>
                 </div>
             </div>
+            @endif
         </div>
 
         {{-- Bagian Bawah: Menu Utama & Kabar Pengumuman --}}

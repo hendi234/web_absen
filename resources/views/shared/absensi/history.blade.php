@@ -250,6 +250,25 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
     </div>
 </div>
 
+{{-- Lightbox Foto dari Modal Detail --}}
+<div id="historyPhotoModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/85 p-4"
+    onclick="closeHistoryPhotoModal()">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700"
+        onclick="event.stopPropagation()">
+        <div class="px-4 py-3 bg-emerald-900 text-white flex items-center justify-between gap-3">
+            <h3 id="historyPhotoModalTitle" class="text-xs sm:text-sm font-bold truncate">Foto Absensi</h3>
+            <button type="button" onclick="closeHistoryPhotoModal()" class="text-white/80 hover:text-white cursor-pointer"
+                aria-label="Tutup">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div class="p-3 bg-slate-100 dark:bg-slate-950 flex justify-center">
+            <img id="historyPhotoModalImg" src="" alt="Preview Foto Absensi"
+                class="max-h-[75vh] w-auto rounded-xl object-contain">
+        </div>
+    </div>
+</div>
+
 <style>
 
 
@@ -835,6 +854,37 @@ $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
     }
 
     function closeDetailModal() { document.getElementById('detailModal').style.display = 'none'; }
+
+    function openHistoryPhotoModal(url, caption) {
+        const modal = document.getElementById('historyPhotoModal');
+        const img = document.getElementById('historyPhotoModalImg');
+        const title = document.getElementById('historyPhotoModalTitle');
+        if (!modal || !img) return;
+        img.src = url;
+        if (title) title.textContent = caption || 'Foto Absensi';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeHistoryPhotoModal() {
+        const modal = document.getElementById('historyPhotoModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    document.addEventListener('click', function (e) {
+        const trigger = e.target.closest('#detailContent .photo-trigger');
+        if (trigger) {
+            e.preventDefault();
+            e.stopPropagation();
+            openHistoryPhotoModal(trigger.getAttribute('data-image'), trigger.getAttribute('data-caption'));
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeHistoryPhotoModal();
+    });
 
 
     document.getElementById('filterBtn').addEventListener('click', () => loadHistory(1));

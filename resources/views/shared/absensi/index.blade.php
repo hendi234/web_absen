@@ -4,6 +4,8 @@
 
 @php
 $isLapangan = $isLapangan ?? app(\App\Services\AttendanceService::class)->isMultiSessionAllowed(Auth::user()->employe);
+$isDivisiLapangan = (bool) (Auth::user()?->employe?->division?->is_lapangan ?? false);
+$dashboardHomeUrl = route(Auth::user()?->dashboardRouteName() ?? 'dashboard');
 $timezone = Auth::user()->employe?->cabang?->timezone ?? config('app.timezone');
 $serverTimeIso = \Carbon\Carbon::now($timezone)->toIso8601String();
 $isSedangBekerja = $isSedangBekerja ?? false;
@@ -55,11 +57,18 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
     {{-- HEADER HIJAU GELAP --}}
     <div
         class="bg-gradient-to-br from-[#0F6A3A] via-emerald-700 to-teal-700 rounded-b-[2rem] {{ $shift ? 'pt-6 pb-20' : 'pt-6 pb-8' }} px-5 shadow-lg relative">
-        <div class="flex justify-center items-center mb-4 relative">
+        <div class="flex justify-center items-center mb-4 relative min-h-[36px]">
+            @if($isDivisiLapangan)
+            <a href="{{ $dashboardHomeUrl }}"
+                class="absolute left-0 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white transition-colors"
+                aria-label="Kembali ke Home" title="Kembali ke Home">
+                <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+            </a>
+            @endif
             <div
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/15 border border-white/20 rounded-full whitespace-nowrap">
-                <span class="material-symbols-outlined text-yellow-300 text-sm">wb_sunny</span>
-                <span class="text-[10px] text-white uppercase tracking-widest font-semibold">{{ $greeting }}, {{
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/15 border border-white/20 rounded-full {{ $isDivisiLapangan ? 'max-w-[calc(100%-5rem)]' : '' }} whitespace-nowrap">
+                <span class="material-symbols-outlined text-yellow-300 text-sm shrink-0">wb_sunny</span>
+                <span class="text-[10px] text-white uppercase tracking-widest font-semibold truncate">{{ $greeting }}, {{
                     Auth::user()->name }}</span>
             </div>
         </div>
@@ -70,7 +79,7 @@ if ($hour < 12) { $greeting='Selamat Pagi' ; } elseif ($hour < 18) { $greeting='
         <div class="flex justify-center mt-3">
             <span class="text-[10px] text-white/70 flex items-center gap-1">
                 <span class="material-symbols-outlined text-xs">rocket_launch</span>
-                {{ $isLapangan ? 'Divisi Lapangan 🛠️' : 'Semangat Kerja 🚀' }}
+                {{ ($isDivisiLapangan || $isLapangan) ? 'Divisi Lapangan 🛠️' : 'Semangat Kerja 🚀' }}
             </span>
         </div>
         @if($shift)

@@ -1194,6 +1194,26 @@ class AttendanceService
                 ? "{$jamKeluarShortBase} ({$outDateLabel})"
                 : $jamKeluarShortBase;
 
+            $branchRadius = (int) ($cabang?->radius_meter ?? 100);
+            $inAddress = $in->location_name;
+            if ($inDist !== null && $cabang && $inDist <= $branchRadius && !empty($cabang->address)) {
+                $inAddress = $cabang->address;
+            }
+            if (!$inAddress && $in->latitude && $in->longitude) {
+                $inAddress = "Lat: {$in->latitude}, Long: {$in->longitude}";
+            }
+
+            $outAddress = null;
+            if ($matchedOut && !$isAutoClosed) {
+                $outAddress = $matchedOut->location_name;
+                if ($outDist !== null && $cabang && $outDist <= $branchRadius && !empty($cabang->address)) {
+                    $outAddress = $cabang->address;
+                }
+                if (!$outAddress && $matchedOut->latitude && $matchedOut->longitude) {
+                    $outAddress = "Lat: {$matchedOut->latitude}, Long: {$matchedOut->longitude}";
+                }
+            }
+
             $sessions[] = [
                 'sesi_ke'                  => $idx + 1,
                 'in_id'                    => $in->id,
@@ -1222,6 +1242,8 @@ class AttendanceService
                 'out_lng'                  => $isAutoClosed ? null : $matchedOut?->longitude,
                 'in_location_name'         => $in->location_name,
                 'out_location_name'        => $isAutoClosed ? null : $matchedOut?->location_name,
+                'in_address'               => $inAddress,
+                'out_address'              => $outAddress,
                 'in_maps_url'              => ($in->latitude && $in->longitude) ? "https://www.google.com/maps?q={$in->latitude},{$in->longitude}" : null,
                 'out_maps_url'             => (!$isAutoClosed && $matchedOut?->latitude && $matchedOut?->longitude) ? "https://www.google.com/maps?q={$matchedOut->latitude},{$matchedOut->longitude}" : null,
                 'in_distance_meters'       => $inDist,

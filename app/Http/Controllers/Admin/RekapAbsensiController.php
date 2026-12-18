@@ -241,6 +241,7 @@ class RekapAbsensiController extends Controller
         }
 
         $hasShift = $user?->employe?->shift !== null;
+        $item->has_shift = $hasShift;
         $isActive = !$isFullDay && (bool) $item->status;
         $isKeluarAutoClosed = !$isFullDay && !$isActive && (bool) ($item->absenKeluar?->is_auto_closed ?? false);
 
@@ -340,11 +341,154 @@ class RekapAbsensiController extends Controller
         return $item;
     }
 
+    protected function buildRekapSessionRows($absensis): \Illuminate\Support\Collection
+    {
+        $rows = collect();
+
+        foreach ($absensis as $absensi) {
+            $sessions = is_array($absensi->sessions ?? null) ? $absensi->sessions : [];
+            $sessionCount = count($sessions);
+            $hasShift = (bool) ($absensi->has_shift ?? false);
+
+            if ($absensi->is_full_day_time_off || $sessionCount === 0) {
+                $rows->push((object) [
+                    'daily_id'              => $absensi->id,
+                    'daily'                 => $absensi,
+                    'is_time_off'           => (bool) $absensi->is_time_off,
+                    'is_full_day_time_off'  => (bool) $absensi->is_full_day_time_off,
+                    'is_partial_izin'       => (bool) $absensi->is_partial_izin,
+                    'time_off_label'        => $absensi->time_off_label,
+                    'nip'                   => $absensi->nip,
+                    'nama_karyawan'         => $absensi->nama_karyawan,
+                    'jabatan'               => $absensi->jabatan,
+                    'cabang_name'           => $absensi->cabang_name,
+                    'divisi_name'           => $absensi->divisi_name,
+                    'shift_name'            => $absensi->shift_name,
+                    'has_shift'             => $hasShift,
+                    'tanggal_absen'         => $absensi->tanggal_absen,
+                    'sesi_ke'               => null,
+                    'session_count'         => 0,
+                    'is_multi_session_day'  => false,
+                    'waktu_masuk'           => $absensi->waktu_masuk,
+                    'waktu_keluar'          => $absensi->waktu_keluar,
+                    'durasi_sesi'           => $absensi->durasi_kerja,
+                    'total_durasi_hari'     => $absensi->durasi_kerja,
+                    'is_active_session'     => (bool) $absensi->is_active_session,
+                    'is_auto_closed'        => (bool) $absensi->is_keluar_auto_closed,
+                    'is_cross_day'          => (bool) $absensi->is_cross_day,
+                    'out_date_label'        => $absensi->keluar_date_label,
+                    'status_ringkas'        => $absensi->status_ringkas,
+                    'status_tipe'           => $absensi->status_tipe,
+                    'is_out_of_radius'      => (bool) ($absensi->is_out_of_radius ?? false),
+                    'approval_status'       => $absensi->approval_status ?? 'approved',
+                    'rejection_reason'      => $absensi->rejection_reason ?? null,
+                    'in_foto'               => null,
+                    'in_foto_exists'        => false,
+                    'in_foto_url'           => null,
+                    'out_foto'              => null,
+                    'out_foto_exists'       => false,
+                    'out_foto_url'          => null,
+                    'ket_masuk'             => $absensi->ket_masuk ?: '-',
+                    'ket_keluar'            => $absensi->ket_keluar ?: '-',
+                    'in_distance_meters'    => null,
+                    'out_distance_meters'   => null,
+                ]);
+                continue;
+            }
+
+            $isMultiSessionDay = $sessionCount > 1;
+            $hasPriorWork = !empty($absensi->work_time) && trim((string) $absensi->work_time) !== '00:00:00';
+
+            foreach ($sessions as $idx => $sesi) {
+                $isFirst = ($idx === 0);
+                $isLast = ($idx === $sessionCount - 1);
+                $isSesiActive = (bool) ($sesi['is_active'] ?? false);
+                $isSesiAutoClosed = (bool) ($sesi['is_auto_closed'] ?? false);
+                $isSesiCrossDay = (bool) ($sesi['is_cross_day'] ?? false);
+
+                if ($isSesiActive) {
+                    $waktuKeluar = 'Sedang Bekerja';
+                } elseif ($isSesiAutoClosed) {
+                    $waktuKeluar = ($isMultiSessionDay && $isLast && $hasPriorWork)
+                        ? 'Auto-Close (Sesi Terakhir)'
+                        : 'Auto-Close (Lupa Pulang)';
+                } else {
+                    $waktuKeluar = $sesi['jam_keluar'] ?? 'Belum absen pulang';
+                }
+
+                if ($absensi->is_partial_izin && $isFirst) {
+                    $statusRingkas = $absensi->time_off_label ?: 'Izin';
+                    $statusTipe = 'izin';
+                } elseif ($isSesiActive) {
+                    $statusRingkas = 'Sedang Bekerja';
+                    $statusTipe = 'sedang_bekerja';
+                } elseif ($isSesiAutoClosed) {
+                    $statusRingkas = 'Auto-Close';
+                    $statusTipe = 'auto_close';
+                } elseif ($isFirst && $hasShift && $absensi->status_terlambat !== 'Tepat Waktu' && $absensi->status_terlambat !== '-') {
+                    $statusRingkas = $absensi->status_terlambat;
+                    $statusTipe = 'terlambat';
+                } elseif ($isLast && $hasShift && $absensi->status_pulang_cepat !== 'Normal' && $absensi->status_pulang_cepat !== '-') {
+                    $statusRingkas = 'Pulang Cepat';
+                    $statusTipe = 'pulang_cepat';
+                } else {
+                    $statusRingkas = $hasShift ? 'Tepat Waktu' : 'Selesai';
+                    $statusTipe = 'tepat_waktu';
+                }
+
+                $rows->push((object) [
+                    'daily_id'              => $absensi->id,
+                    'daily'                 => $absensi,
+                    'is_time_off'           => (bool) $absensi->is_time_off,
+                    'is_full_day_time_off'  => false,
+                    'is_partial_izin'       => (bool) $absensi->is_partial_izin,
+                    'time_off_label'        => $absensi->time_off_label,
+                    'nip'                   => $absensi->nip,
+                    'nama_karyawan'         => $absensi->nama_karyawan,
+                    'jabatan'               => $absensi->jabatan,
+                    'cabang_name'           => $absensi->cabang_name,
+                    'divisi_name'           => $absensi->divisi_name,
+                    'shift_name'            => $absensi->shift_name,
+                    'has_shift'             => $hasShift,
+                    'tanggal_absen'         => $absensi->tanggal_absen,
+                    'sesi_ke'               => (int) $sesi['sesi_ke'],
+                    'session_count'         => $sessionCount,
+                    'is_multi_session_day'  => $isMultiSessionDay,
+                    'waktu_masuk'           => $sesi['jam_masuk'] ?? '-',
+                    'waktu_keluar'          => $waktuKeluar,
+                    'durasi_sesi'           => $sesi['duration_formatted'] ?? '-',
+                    'total_durasi_hari'     => $absensi->durasi_kerja,
+                    'is_active_session'     => $isSesiActive,
+                    'is_auto_closed'        => $isSesiAutoClosed,
+                    'is_cross_day'          => $isSesiCrossDay,
+                    'out_date_label'        => $sesi['out_date_label'] ?? null,
+                    'status_ringkas'        => $statusRingkas,
+                    'status_tipe'           => $statusTipe,
+                    'is_out_of_radius'      => (bool) ($sesi['is_out_of_radius'] ?? false),
+                    'approval_status'       => $sesi['approval_status'] ?? 'approved',
+                    'rejection_reason'      => $absensi->rejection_reason ?? null,
+                    'in_foto'               => $sesi['in_foto'] ?? null,
+                    'in_foto_exists'        => (bool) ($sesi['in_foto_exists'] ?? false),
+                    'in_foto_url'           => $sesi['in_foto_url'] ?? null,
+                    'out_foto'              => $sesi['out_foto'] ?? null,
+                    'out_foto_exists'       => (bool) ($sesi['out_foto_exists'] ?? false),
+                    'out_foto_url'          => $sesi['out_foto_url'] ?? null,
+                    'ket_masuk'             => $sesi['in_desc'] ?: '-',
+                    'ket_keluar'            => $isSesiActive ? '-' : ($sesi['out_desc'] ?: ($isSesiAutoClosed ? 'Auto-Close (Lupa Absen Pulang)' : '-')),
+                    'in_distance_meters'    => $sesi['in_distance_meters'] ?? null,
+                    'out_distance_meters'   => $sesi['out_distance_meters'] ?? null,
+                ]);
+            }
+        }
+
+        return $rows;
+    }
+
     public function index(Request $request)
     {
         /** @var \App\Models\User $authUser */
         $authUser = Auth::user();
-        $isManagement = $authUser->id_roles == 3;
+        $isManagement = $authUser->isManagement();
 
         $query = AbsensiHarian::with([
             'user.employe.division',
@@ -403,6 +547,21 @@ class RekapAbsensiController extends Controller
             });
         }
 
+        $inCountsSub = DB::table('attendance_in')
+            ->selectRaw('daily_attendance_id, COUNT(*) as cnt')
+            ->whereNotNull('daily_attendance_id')
+            ->groupBy('daily_attendance_id');
+
+        $countBaseQuery = (clone $query)
+            ->setEagerLoads([])
+            ->leftJoinSub($inCountsSub, 'in_cnt', function ($join) {
+                $join->on('daily_attendance.id', '=', 'in_cnt.daily_attendance_id');
+            });
+
+        $totalSessionRows = (int) ($countBaseQuery->toBase()->selectRaw(
+            'SUM(CASE WHEN daily_attendance.id_attendance_in IS NOT NULL AND COALESCE(in_cnt.cnt, 0) > 1 THEN in_cnt.cnt ELSE 1 END) as total_rows'
+        )->value('total_rows') ?? 0);
+
         $sortBy    = $request->input('sort_by', 'nama');
         $sortOrder = $request->input('sort_order', 'asc');
 
@@ -422,19 +581,24 @@ class RekapAbsensiController extends Controller
 
         $absensis = $query->paginate(15);
         $absensis->getCollection()->transform(fn($item) => $this->enrichAbsensiRecord($item));
+        $sessionRows = $this->buildRekapSessionRows($absensis);
 
         $divisions = $this->getDivisionOptions();
 
-        $viewPath = $isManagement ? 'management.absensi.index' : 'admin.rekap-absensi.index';
+        $viewPath = ($isManagement && view()->exists('management.absensi.index'))
+            ? 'management.absensi.index'
+            : 'admin.rekap-absensi.index';
 
         return view($viewPath, [
-            'absensis'   => $absensis,
-            'from'       => $from,
-            'to'         => $to,
-            'jenis'      => $jenis,
-            'sort_by'    => $sortBy,
-            'sort_order' => $sortOrder,
-            'divisions'  => $divisions,
+            'absensis'         => $absensis,
+            'sessionRows'      => $sessionRows,
+            'totalSessionRows' => max($totalSessionRows, $sessionRows->count()),
+            'from'             => $from,
+            'to'               => $to,
+            'jenis'            => $jenis,
+            'sort_by'          => $sortBy,
+            'sort_order'       => $sortOrder,
+            'divisions'        => $divisions,
         ]);
     }
 
@@ -442,7 +606,7 @@ class RekapAbsensiController extends Controller
     {
         /** @var \App\Models\User $authUser */
         $authUser = Auth::user();
-        $isManagement = $authUser->id_roles == 3;
+        $isManagement = $authUser->isManagement();
 
         $absensi = AbsensiHarian::with([
             'user.employe.division',
@@ -496,7 +660,9 @@ class RekapAbsensiController extends Controller
             }
         }
 
-        $viewPath = $isManagement ? 'management.absensi.show' : 'admin.rekap-absensi.show';
+        $viewPath = ($isManagement && view()->exists('management.absensi.show'))
+            ? 'management.absensi.show'
+            : 'admin.rekap-absensi.show';
 
         return view($viewPath, compact('absensi'));
     }
@@ -509,9 +675,9 @@ class RekapAbsensiController extends Controller
         /** @var \App\Models\User $authUser */
         $authUser = Auth::user();
 
-        if ($authUser->id_roles == 1) {
+        if ($authUser->isSuperAdmin()) {
             $routePrefix = 'superadmin.';
-        } elseif ($authUser->id_roles == 3) {
+        } elseif ($authUser->isManagement()) {
             $routePrefix = 'management.';
         } else {
             $routePrefix = 'admin.';
@@ -525,7 +691,7 @@ class RekapAbsensiController extends Controller
         try {
             /** @var \App\Models\User $authUser */
             $authUser = Auth::user();
-            $isManagement = $authUser->id_roles == 3;
+            $isManagement = $authUser->isManagement();
 
             $tempFile = $this->exportService->generate($authUser, $request->all());
 

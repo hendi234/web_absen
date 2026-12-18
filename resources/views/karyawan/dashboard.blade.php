@@ -44,6 +44,8 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
 ? $menitTerlambatHariIni
 : ($todayAbsensi->menit_terlambat ?? 0)
 );
+
+$isDivisiLapangan = (bool) ($user?->employe?->division?->is_lapangan ?? false);
 @endphp
 
 {{-- ============================================================== --}}
@@ -53,11 +55,11 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
 
     {{-- Bagian Atas: Background Hijau Solid --}}
     <div
-        class="bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 pb-6 px-4 shadow-lg relative z-10 isolate"
+        class="bg-[#0F6A3A] text-white rounded-b-[2rem] pt-5 {{ $isDivisiLapangan ? 'pb-5' : 'pb-6' }} px-4 shadow-lg relative z-10 isolate"
         style="background-color: #0F6A3A;">
 
         {{-- Header Bar: Logo App & User Profile --}}
-        <div class="flex justify-between items-center mb-4">
+        <div class="flex justify-between items-center {{ $isDivisiLapangan ? '' : 'mb-4' }}">
             <div class="flex items-center gap-2">
                 <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm shrink-0">
                     <img src="{{ asset('images/LOGO_A.png') }}" alt="Logo PT" class="w-full h-full object-contain"
@@ -91,7 +93,8 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
             </div>
         </div>
 
-        {{-- Kartu Absen Hari Ini — Tampil untuk SEMUA karyawan (Bershift maupun Tanpa Shift / Jadwal Fleksibel) --}}
+        @if(!$isDivisiLapangan)
+        {{-- Kartu Absen Hari Ini — Tampil untuk karyawan non-Divisi Lapangan --}}
         <div class="bg-white rounded-2xl shadow-lg text-center text-slate-800 overflow-hidden">
             <div class="p-5 pb-4">
 
@@ -270,6 +273,7 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
                     \Carbon\Carbon::now($timezone)->format('H:i') }})</span>
             </div>
         </div>
+        @endif
     </div>
 
     {{-- Bagian Bawah: Background Putih / Abu-abu Muda --}}
@@ -629,6 +633,12 @@ $durasiTerlambatHariIni = $formatDurasiMenit(
                         <span class="material-symbols-outlined text-sm">schedule</span>
                         Shift Anda: {{ $shift->nama_shift }} ({{ \Carbon\Carbon::parse($shift->jam_masuk)->format('H:i')
                         }} - {{ \Carbon\Carbon::parse($shift->jam_pulang)->format('H:i') }})
+                    </div>
+                    @else
+                    <div
+                        class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-white/15 border border-white/20 text-white rounded-xl text-xs font-semibold">
+                        <span class="material-symbols-outlined text-sm">all_inclusive</span>
+                        Jadwal Fleksibel (Tanpa Shift)
                     </div>
                     @endif
                 </div>
